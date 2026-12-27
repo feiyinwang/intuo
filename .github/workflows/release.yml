@@ -1,0 +1,37 @@
+# A tag like v0.1.0 builds Intuo for Apple and Intel chips and puts it on the releases page.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: npm ci
+      - run: npm run build
+      - run: npx tauri build --config app/tauri.conf.json --target universal-apple-darwin --bundles dmg
+      - name: Install it from the file and see that it starts
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/intuo target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          cp -R /tmp/intuo/Intuo.app /tmp/Intuo.app
+          hdiutil detach /tmp/intuo
+          codesign --verify --deep --strict /tmp/Intuo.app
+          binary=$(find /tmp/Intuo.app/Contents/MacOS -type f)
+          lipo "$binary" -verify_arch arm64 x86_64
+          mkdir /tmp/notes
+          INTUO_NOTES=/tmp/notes INTUO_STATE=/tmp/state "$binary" & app=$!
+          sleep 10
+          kill -0 $app && kill $app
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp target/universal-apple-darwin/release/bundle/dmg/*.dmg Intuo.dmg
+          gh release create "$GITHUB_REF_NAME" Intuo.dmg --title "Intuo ${GITHUB_REF_NAME#v}" --notes "Early version for macOS 13.3 or newer. How to open it the first time: see the front page."

@@ -184,7 +184,7 @@
   "name": "Commands",
   "zh": "命令",
   "does": "One list of everything the app can do, with its shortcuts.",
-  "where": "⌘P",
+  "where": "⌘P, or the Intuo menu",
   "limit": null,
   "uses": [
    "features/picker"

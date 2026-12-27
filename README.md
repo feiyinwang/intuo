@@ -8,7 +8,19 @@ A fast, small notes app. Your notes are plain markdown files in a folder you cho
 - Your words are safe after a crash, and when another app changes the same note.
 - [MAP.md](MAP.md) shows every feature and where its code is.
 
-Early work. To build it you need Node 22 and Rust:
+## Download for Mac
+
+**[Download Intuo](https://github.com/feiyinwang/intuo/releases/latest/download/Intuo.dmg)** (macOS 13.3 or newer, Apple and Intel chips)
+
+1. Open the file and drag Intuo into Applications.
+2. Open Intuo. The first time, macOS says it can't check the app, because it isn't registered with Apple yet. Close that message, go to System Settings, Privacy & Security, scroll down and click **Open Anyway**.
+3. Your notes are in Documents, Intuo. To use a folder you already have, choose **Intuo, Choose Notes Folder…** in the menu bar.
+
+This is an early version. Make a copy of your notes before you open them with it.
+
+## Build it yourself
+
+You need Node 22 and Rust:
 
 ```sh
 npm install

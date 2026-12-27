@@ -32,6 +32,12 @@ test("the calendar marks days with notes and opens the one you click", async () 
   assert.equal(await title(), yesterday);
 });
 
+test("the button that closes the calendar stays on the page", async () => {
+  const place = async (part: string) => (await app.page.locator(part).boundingBox())!;
+  const [button, pane] = [await place('[aria-label^="Side panel"]'), await place(".pane")];
+  assert.ok(button.x > pane.x + pane.width - 60 && button.x + button.width < pane.x + pane.width);
+});
+
 test("a click with ⌘ opens the day beside, and an empty day makes no file until you write", async () => {
   const free = addDays(today, -today.getDate() - 3);
   await app.page.getByRole("button", { name: "Month before" }).click();

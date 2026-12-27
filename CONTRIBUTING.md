@@ -13,6 +13,8 @@ Rules the check enforces:
 - The engine compiles for iOS and Android.
 - No secrets.
 
+How we decide what good code is: [AGENTS.md](AGENTS.md).
+
 Rules for people:
 
 - Only `features/files` touches the disk.

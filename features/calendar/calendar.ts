@@ -13,7 +13,7 @@ export type Calendar = {
 };
 
 export function calendar(): Calendar {
-  const dom = el("section", { class: "calendar", ariaLabel: "Calendar" });
+  const dom = el("aside", { class: "calendar", ariaLabel: "Calendar" });
   let month = new Date();
   let open: Date | undefined;
   let drawn = 0;

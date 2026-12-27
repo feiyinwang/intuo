@@ -1,9 +1,9 @@
 import { calendar } from "../../features/calendar/calendar.ts";
 import { leaveCard, toggleAlone, toggleText } from "../../features/cards/card-actions.ts";
-import { addCommands, pickCommand } from "../../features/commands/commands.ts";
+import { addCommands, pickCommand, runCommand } from "../../features/commands/commands.ts";
 import { combineCards } from "../../features/combine/combine.ts";
 import { showToday } from "../../features/daily/daily.ts";
-import { chooseFolder, onChangedOutside, onLeaving } from "../../features/engine-link/link.ts";
+import { chooseFolder, onChangedOutside, onLeaving, onMenu } from "../../features/engine-link/link.ts";
 import { links } from "../../features/links/links.ts";
 import { find, findInNote } from "../../features/find/find.ts";
 import { el, icon, iconButton } from "../../features/look/dom.ts";
@@ -28,25 +28,23 @@ const settings = await loadSettings();
 const left = sidebar();
 // ⌘P opens this list, so only a device without a keyboard shows a button for it.
 left.dom.append(el("button", { class: "sidebar-row touch-only", onclick: pickCommand }, icon("more"), "All commands"));
-const days = calendar();
-const right = el("aside", { class: "side", ariaLabel: "Side panel" }, days.dom);
+const right = calendar();
 left.dom.hidden = !settings.sidebar;
-right.hidden = !settings.calendar;
+right.dom.hidden = !settings.calendar;
 
-function toggleSidebar(): void {
-  left.dom.hidden = !left.dom.hidden;
-  changeSettings({ sidebar: !left.dom.hidden });
+/** On a phone both lie over the page, so only one is open there. */
+function toggleSide(side: typeof left | typeof right, other: typeof left | typeof right): void {
+  side.dom.hidden = !side.dom.hidden;
+  if (matchMedia("(max-width: 700px)").matches) other.dom.hidden = true;
+  changeSettings({ sidebar: !left.dom.hidden, calendar: !right.dom.hidden });
   refreshSides();
 }
-function toggleSide(): void {
-  right.hidden = !right.hidden;
-  changeSettings({ calendar: !right.hidden });
-  refreshSides();
-}
+const toggleSidebar = () => toggleSide(left, right);
+const toggleCalendar = () => toggleSide(right, left);
 function refreshSides(): void {
   const open = activePage()?.path;
   if (!left.dom.hidden) void left.update(open);
-  if (!right.hidden) days.update(open);
+  if (!right.dom.hidden) right.update(open);
 }
 
 document.documentElement.classList.toggle("mac", "__TAURI_INTERNALS__" in window && /Mac/.test(navigator.platform));
@@ -58,9 +56,9 @@ document.body.append(
     iconButton("search", "Search ⌘O", searchNotes),
     iconButton("add", "New note ⌘N", newNote),
     el("div", { class: "top-space" }),
-    iconButton("panel", "Side panel ⌘]", toggleSide),
+    iconButton("panel", "Side panel ⌘]", toggleCalendar),
   ),
-  el("div", { class: "middle" }, left.dom, panesElement(), right),
+  el("div", { class: "middle" }, left.dom, panesElement(), right.dom),
 );
 
 const keepAll = async () => Promise.all((await openNotes()).map((note) => note.keepNow()));
@@ -71,7 +69,7 @@ addCommands(
   { name: "Search notes", keys: ["Mod-o", "Mod-Shift-f"], run: searchNotes },
   { name: "Open today", keys: ["Mod-t"], run: () => void showToday() },
   { name: "New note", keys: ["Mod-n"], run: newNote },
-  { name: "Show or hide the side panel with the calendar", keys: ["Mod-]"], run: toggleSide },
+  { name: "Show or hide the side panel with the calendar", keys: ["Mod-]"], run: toggleCalendar },
   { name: "Show or hide the sidebar", keys: ["Mod-\\", "Mod-["], run: toggleSidebar },
   { name: "Pin or unpin this note", run: () => (activePage() && togglePin(activePage()!.path), refreshSides()) },
   { name: "Open this note beside", run: () => activePage() && void show(activePage()!.path, true) },
@@ -120,6 +118,7 @@ onChangedOutside(async (paths) => {
   refreshSides();
 });
 onLeaving(keepAll);
+onMenu(runCommand);
 
 if (import.meta.env.MODE === "measure") Object.assign(window, { intuo: { show, active: () => activePage()?.view } });
 const asked = new URLSearchParams(location.search).getAll("note");

@@ -13,6 +13,10 @@ export function addCommands(...more: Command[]): void {
   for (const command of more) for (const keys of command.keys ?? []) byKey.set(keys, command);
 }
 
+export function runCommand(name: string): void {
+  commands.find((command) => command.name === name)?.run();
+}
+
 export function shownKeys(keys: string): string {
   return keys.split("-").map((part) => SIGNS[part] ?? part.toUpperCase()).join("");
 }

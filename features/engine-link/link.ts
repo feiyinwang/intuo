@@ -73,6 +73,11 @@ export function onChangedOutside(tell: (paths: string[]) => void): () => void {
   return () => removeEventListener("changed-outside", hear);
 }
 
+/** Someone picked a command in the menu of the computer. */
+export function onMenu(run: (command: string) => void): void {
+  if (isTauri()) void listen<string>("command", (event) => run(event.payload));
+}
+
 /** The app is about to close: send what is not sent yet, then answer. */
 export function onLeaving(prepare: () => Promise<unknown>): void {
   if (isTauri()) void listen("leaving", () => void prepare().finally(() => invoke("leave")));
