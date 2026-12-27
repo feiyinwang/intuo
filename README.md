@@ -4,6 +4,8 @@
 
 A fast, small notes app. Your notes are plain markdown files in a folder you choose.
 
+[![The first screen of intuo.site: "It’s due tomorrow. All you have is notes." above a window of Intuo with idea cards](docs/intuo-site.jpg)](https://intuo.site)
+
 - Everything is in memory, so search and links answer at once.
 - Your words are safe after a crash, and when another app changes the same note.
 - [MAP.md](MAP.md) shows every feature and where its code is.
