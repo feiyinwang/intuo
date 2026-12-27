@@ -1,0 +1,1 @@
+{ "name": "Search", "zh": "搜索", "does": "Finds notes by title and by any words in them.", "where": "⌘O", "limit": "searchMs" }

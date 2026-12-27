@@ -1,0 +1,48 @@
+type Props<Tag extends keyof HTMLElementTagNameMap> = Partial<Omit<HTMLElementTagNameMap[Tag], "style" | "dataset">> & { class?: string };
+
+/** Makes an element with its properties and children. */
+export function el<Tag extends keyof HTMLElementTagNameMap>(tag: Tag, props: Props<Tag> = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[Tag] {
+  const { class: name, ...rest } = props;
+  const element = Object.assign(document.createElement(tag), rest);
+  if (name) element.className = name;
+  element.append(...children);
+  return element;
+}
+
+const ICONS = {
+  back: "M10 3 5 8l5 5",
+  forward: "m6 3 5 5-5 5",
+  close: "m4 4 8 8m0-8-8 8",
+  sidebar: "M2.5 3.5h11v9h-11zM6 3.5v9",
+  panel: "M2.5 3.5h11v9h-11zM10 3.5v9",
+  search: "M7 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm3.5-1L14 14",
+  today: "M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8 1.5v1.5m0 10v1.5M1.5 8h1.5m10 0h1.5M3.5 3.5l1 1m7 7 1 1m0-9-1 1m-7 7-1 1",
+  note: "M4 2.5h5.5L12.5 5.5v8h-8.5zM6.5 7.5h3.5M6.5 10h3.5",
+  pin: "M6 2.5h4L9.5 7l2 2h-7l2-2zM8 9v4.5",
+  send: "M8 13V3M3.5 7.5 8 3l4.5 4.5",
+  more: "M2.9 8a.6.6 0 1 0 1.2 0 .6.6 0 1 0-1.2 0M7.4 8a.6.6 0 1 0 1.2 0 .6.6 0 1 0-1.2 0M11.9 8a.6.6 0 1 0 1.2 0 .6.6 0 1 0-1.2 0",
+  remove: "M3 4.5h10M6.5 4.5v-2h3v2M4.5 4.5l.5 9h6l.5-9M6.7 7v4M9.3 7v4",
+  add: "M8 3v10M3 8h10",
+  levels: "M8 2.5 14 5.5 8 8.5 2 5.5zM2 8l6 3 6-3M2 10.5l6 3 6-3",
+} as const;
+export type Icon = keyof typeof ICONS;
+
+export function icon(name: Icon): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  svg.appendChild(document.createElementNS(svg.namespaceURI!, "path")).setAttribute("d", ICONS[name]);
+  return svg;
+}
+
+/** A button that shows only an icon, and says its name to everyone else. */
+export function iconButton(name: Icon, label: string, onclick: (event: MouseEvent) => void): HTMLButtonElement {
+  return el("button", { class: "icon-button", title: label, ariaLabel: label, onclick }, icon(name));
+}
+
+/** Dragging this moves the window. */
+export function windowHandle<T extends HTMLElement>(part: T): T {
+  part.dataset.tauriDragRegion = "";
+  return part;
+}

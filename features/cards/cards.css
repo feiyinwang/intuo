@@ -1,0 +1,86 @@
+.stage {
+  .card-row { container-type: inline-size; display: flex; align-items: start; gap: 24px; margin-inline: -20px; padding: 11px 0; }
+  .card-cell { flex: 0 0 calc(50% - 12px); min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+  .card {
+    position: relative; isolation: isolate; height: 220px; border-radius: 18px;
+    rotate: var(--tilt); transition: rotate 420ms var(--spring), translate 420ms var(--spring); cursor: default; user-select: none; -webkit-user-select: none;
+  }
+  .card.slip { height: 103px; }
+  .card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .card:hover, .card.drop-into { translate: 0 -4px; & .sheet { transform: var(--fanned); } }
+  .card:active:not(:has(.icon-button:active)) .card-front { scale: 0.97; }
+  .card-front { transition: scale 100ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .card-title { flex: none; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.02em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+  .sentence .card-title { font-weight: 500; -webkit-line-clamp: 5; }
+  .slip .card-title { -webkit-line-clamp: 3; }
+  .card-preview { flex: 1; min-height: 0; margin-top: 8px; overflow: hidden; color: var(--ink-soft); font-size: 16px; line-height: 22px; mask-image: linear-gradient(#000 calc(100% - 44px), #0000); }
+  .card-preview p { margin: 0; overflow-wrap: anywhere; }
+  .card-preview p:not(:first-child) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-count { flex: none; margin-top: auto; padding-top: 8px; font-size: 14px; line-height: 20px; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--count); }
+  .card-tools { position: absolute; inset: auto 12px 12px auto; display: flex; gap: 6px; opacity: 0; transition: opacity 150ms ease; }
+  .card-tools .icon-button { width: 32px; height: 32px; border-radius: 50%; background: var(--strong); color: var(--on-strong); scale: 0.8; transition: scale 200ms var(--out); }
+  .card:is(:hover, :focus-within, :focus-visible) .card-tools { opacity: 1; & .icon-button { scale: 1; } }
+  .card.aimed .card-front { box-shadow: 0 0 0 2px var(--strong); }
+  .card.dragging { z-index: 5; transition: none; opacity: 0.85; pointer-events: none; }
+  .card:is(.dragging, .drop-into) .card-tools { opacity: 0; }
+  .card.dragging.small { opacity: 1; scale: 0.55; transition: scale 160ms var(--out); }
+  .card.drop-into .card-front { box-shadow: 0 0 0 2px var(--strong); }
+  .card.drop-before::before, .card.drop-after::before { content: ""; position: absolute; inset: 0 auto 0 -14px; width: 3px; border-radius: 3px; background: var(--ink); }
+  .card.drop-after::before { inset: 0 -14px 0 auto; }
+
+
+  .open-card.item { --own: calc((var(--depth) + 1) * var(--step)); padding-inline-start: var(--own); }
+  .open-item.item { --own: calc(var(--depth) * var(--step)); }
+  .open-item.item-title { --own: calc((var(--depth) - 1) * var(--step)); color: var(--ink); }
+  .open-card-first.item { --own: 0px; text-indent: -0.26em; color: var(--ink); & > .marker { display: none; } }
+  .between-lines { position: absolute; z-index: 4; width: 20px; height: 20px; border-radius: 50%; background: var(--strong); color: var(--on-strong); animation: appear 50ms; & .icon { width: 12px; height: 12px; } }
+  .between-lines[hidden] { display: none; }
+
+  .inner-row { margin-inline: 0; }
+}
+@media (hover: none) { .stage .card-tools { opacity: 1; & .icon-button { scale: 1; } } }
+@container (max-width: 499px) { .stage .card-row { flex-wrap: wrap; row-gap: 22px; } .stage .card-cell { flex-basis: 100%; } }
+
+.sheet, .card-front { border-radius: 18px; }
+.sheet { position: absolute; inset: 0; z-index: -1; background: var(--leaf); box-shadow: 0 0 0 1px var(--edge), 0 4px 10px -6px var(--shade); transition: transform 500ms var(--spring); transform: rotate(2deg) translate(4px, -3px); --fanned: rotate(5deg) translate(11px, -7px); }
+.sheet:nth-child(2) { transform: rotate(-1.9deg) translate(-4px, 2px); --fanned: rotate(-4.6deg) translate(-10px, -2px); }
+.sheet:nth-child(3) { transform: rotate(3.4deg) translate(7px, -5px); --fanned: rotate(8deg) translate(17px, -11px); }
+.sheet.flying { inset: 0 auto auto 0; overflow: hidden; transition: none; padding: 16px 20px; background: var(--sheet); font-size: 18px; line-height: 24px; transform-origin: 0 0; }
+.sheet.above { z-index: 2; }
+.card-front { height: 100%; display: flex; flex-direction: column; overflow: hidden; padding: 16px 20px 14px; background: var(--sheet); box-shadow: 0 0 0 1px var(--edge), 0 8px 20px -12px var(--shade); }
+.card-front.leaving { position: fixed; z-index: 20; }
+
+.stage.on-top {
+  position: absolute; z-index: 2; top: 58px; left: 50%; translate: -50% 0; width: min(796px, 100% - 54px); max-height: calc(100% - 58px - 122px); display: flex; padding: 0; isolation: isolate;
+  & > .cm-editor { flex: 1; min-width: 0; height: auto; }
+  & .cm-content { max-width: none; padding: 22px 68px 43px; min-height: 0; }
+  & .cm-line { padding-block: 4px; }
+  & .open-card-first.long { padding-top: 25px; }
+  & .page-head, & .page-remark { display: none; }
+}
+.open-paper { position: absolute; inset: 0; z-index: -1; }
+.open-paper > * { position: absolute; inset: 0; border-radius: 22px; }
+.open-paper > .card-front { box-shadow: 0 0 0 1px var(--edge), 0 26px 54px -24px var(--deep-shade); }
+.open-paper > .sheet { transform: rotate(1.3deg); }
+.open-paper > .sheet:nth-child(2) { transform: rotate(-1.1deg); }
+.open-tools { position: absolute; inset: 12px 14px auto auto; display: flex; gap: 4px; }
+.open-tools .icon-button { width: 32px; height: 32px; border-radius: 50%; color: var(--quiet); }
+.stage.whole-page {
+  position: relative; flex: 1; top: 0; left: 0; translate: none; width: 100%; max-height: none;
+  & .open-paper { display: none; }
+  & .cm-content { max-width: 740px; padding: 96px 40px 40px; }
+}
+.page:has(.whole-page) > .behind { display: none; }
+.sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 12px; padding: 12px 0; }
+.source { position: relative; display: flex; gap: 12px; min-height: 92px; padding: 14px 16px; border-radius: 16px; background: var(--card); cursor: default; user-select: none; -webkit-user-select: none; font-size: 14px; line-height: 20px; color: var(--ink-soft); &:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; } & > div { flex: 1; min-width: 0; } & p { margin: 2px 0 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } & img { order: 1; width: 64px; height: 64px; object-fit: cover; border-radius: 10px; } }
+.source-title { color: var(--ink); font-size: 16px; line-height: 22px; font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.source .take-out { margin: 6px 0 -6px -10px; min-height: 32px; padding: 0 10px; border-radius: 16px; font-size: 14px; color: var(--ink-soft); &:hover { background: var(--leaf); color: var(--ink); } }
+.behind { position: relative; flex: 1; min-height: 0; overflow: hidden; & * { pointer-events: none; } & .card-tools { display: none; } }
+.veil { position: absolute; inset: 0; background: var(--veil); }
+@media (max-width: 620px) { .stage.on-top:not(.whole-page) .cm-content { padding-inline: 28px; } }
+@media (prefers-reduced-motion: reduce) { .card, .sheet { transition: none !important; } .card { rotate: none !important; } }
+
+.fan-button { position: fixed; z-index: 40; width: 64px; height: 64px; display: grid; place-items: center; align-content: center; gap: 2px; border: 1px solid var(--line); border-radius: 50%; background: var(--sheet); color: var(--ink); box-shadow: var(--float); font-size: 11.5px; letter-spacing: -0.02em; font-weight: 600; line-height: 1; pointer-events: none; animation: fan 260ms var(--soft-out); transition: scale 160ms var(--out); & svg { width: 28px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } }
+.fan-button.aimed { scale: 1.08; border-color: transparent; background: var(--strong); color: var(--on-strong); }
+@keyframes fan { from { opacity: 0; transform: translate(var(--from-x), var(--from-y)) scale(0.3); } }
+@media (prefers-reduced-motion: reduce) { .fan-button { animation: none; } }

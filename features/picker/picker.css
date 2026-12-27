@@ -1,0 +1,15 @@
+.picker-shade { position: fixed; inset: 0; z-index: 20; display: grid; place-items: start center; padding: 12vh 12px 12px; }
+.picker {
+  width: min(620px, 100%); max-height: 66vh; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 48px #0003;
+}
+.picker-input { font: 500 18px/1.4 var(--text-font); color: inherit; background: none; border: 0; outline: 0; padding: 16px 18px 12px; }
+.picker-input::placeholder { color: var(--ink-soft); }
+.picker-list { overflow: auto; padding: 0 8px 8px; }
+.picker-list:empty { padding: 0; }
+.picker-row { display: flex; gap: 12px; align-items: baseline; padding: 8px 10px; border-radius: 9px; }
+.picker-row[aria-selected="true"] { background: var(--hover); }
+.picker-title { flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.picker-title:has(+ .picker-detail:not(:empty)) { max-width: 60%; }
+.picker-detail { flex: 1; min-width: 0; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+kbd { font: inherit; color: var(--ink-soft); }

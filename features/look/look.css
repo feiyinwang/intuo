@@ -1,0 +1,62 @@
+@font-face {
+  font-family: "Inter";
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+
+:root {
+  color-scheme: light dark;
+  --text-font: "Inter", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  --title-font: "Bodoni Moda", "Songti SC", "Noto Serif CJK SC", serif;
+  --paper: light-dark(#ffffff, #161513);
+  --frame: light-dark(#f2f1f0, #0f0e0d);
+  --hover: light-dark(#e4e3e0, #2a2927);
+  --sheet: light-dark(#ffffff, #292725);
+  --line-strong: light-dark(#c9c7c2, #4a4844);
+  --card: light-dark(#f7f6f4, #21201f);
+  --ink: light-dark(#0f0e0d, #fafaf9);
+  --ink-soft: light-dark(#706d66, #8f8b85);
+  --line: light-dark(#e4e2de, #34332f);
+  --leaf: light-dark(#f7f6f4, #211f1d);
+  --edge: light-dark(rgb(40 34 26 / 0.09), rgb(255 245 235 / 0.09));
+  --shade: light-dark(rgb(40 34 26 / 0.24), rgb(0 0 0 / 0.5));
+  --deep-shade: light-dark(rgb(40 34 26 / 0.4), rgb(0 0 0 / 0.5));
+  --float: 0 18px 40px -12px light-dark(rgb(40 34 26 / 0.24), rgb(0 0 0 / 0.7)), 0 2px 6px -2px light-dark(rgb(40 34 26 / 0.08), rgb(0 0 0 / 0.4));
+  --veil: light-dark(rgb(255 255 255 / 0.84), rgb(22 21 19 / 0.84));
+  --page-edge: light-dark(#e0dfdd, #272622);
+  --rim: light-dark(#cccac6, #33312c);
+  --count: light-dark(#33312c, #cccac6);
+  --focus: #3786c3;
+  --strong: light-dark(#0f0e0d, #fafaf9);
+  --on-strong: light-dark(#fafaf9, #0f0e0d);
+  --quiet: light-dark(#706d66, #8f8b85);
+  --soft-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  --selection: light-dark(#dcd9d2, #45433d);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--frame); color: var(--ink); font: 500 14px/1.4 var(--text-font); overflow: hidden; }
+
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: default; }
+:focus-visible { outline: 2px solid var(--ink-soft); outline-offset: 1px; }
+.icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.icon-button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--ink-soft); flex: none; }
+.icon-button:hover { background: var(--hover); color: var(--ink); }
+.icon-button:disabled { opacity: 0.35; background: none; }
+
+.popup {
+  position: fixed; inset: auto; margin: 0; z-index: 30; max-width: min(420px, calc(100vw - 16px)); max-height: 50vh; overflow: auto; padding: 6px;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 28px #0002;
+}
+
+@keyframes appear { from { opacity: 0; } }

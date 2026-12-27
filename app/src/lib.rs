@@ -1,0 +1,146 @@
+//! The window around the engine. No rules about notes live here.
+
+#[cfg(desktop)]
+mod leaving;
+#[cfg(desktop)]
+mod menu;
+#[cfg(desktop)]
+mod notes_folder;
+#[cfg(desktop)]
+mod watching;
+
+use intuo_engine::Engine;
+use intuo_engine::calls::Call;
+use serde_json::Value;
+use std::path::PathBuf;
+use std::sync::Arc;
+use tauri::http::Response;
+use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
+
+type Shared = Arc<Engine>;
+
+#[tauri::command(async)]
+fn call(engine: State<Shared>, call: Call) -> Result<Value, String> {
+    engine.call(call).map_err(|error| error.to_string())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let builder = tauri::Builder::default().setup(|app| start(app.handle())).register_asynchronous_uri_scheme_protocol(
+        "note",
+        |context, request, answer| {
+            let engine = context.app_handle().state::<Shared>().inner().clone();
+            std::thread::spawn(move || answer.respond(picture(&engine, request.uri().path())));
+        },
+    );
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_dialog::init());
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        call,
+        leave,
+        open_outside,
+        #[cfg(desktop)]
+        notes_folder::choose_folder,
+        #[cfg(feature = "measure")]
+        report
+    ]);
+    let app = builder.build(tauri::generate_context!()).expect("the window could not start");
+    app.run(|_app, _event| {
+        #[cfg(desktop)]
+        leaving::on_event(_app, &_event);
+    });
+}
+
+fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    let state = folder_from("INTUO_STATE").map_or_else(|| app.path().app_data_dir(), Ok)?;
+    let opened = notes_folder(app, &state).and_then(|notes| Engine::new(notes, state.clone())).and_then(|engine| {
+        let first = engine.first_answers()?;
+        Ok((Arc::new(engine), first))
+    });
+    let (engine, first): (Shared, _) = match opened {
+        Ok(opened) => opened,
+        #[cfg(desktop)]
+        Err(error) => {
+            notes_folder::explain(app, state, &error);
+            return Ok(());
+        }
+        #[cfg(mobile)]
+        Err(error) => return Err(error.into()),
+    };
+    let first = format!("window.firstAnswers = {first}");
+    app.manage(engine.clone());
+
+    let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default()).initialization_script(first);
+    #[cfg(desktop)]
+    let window =
+        window.disable_drag_drop_handler().title("Intuo").inner_size(1100.0, 780.0).min_inner_size(375.0, 400.0);
+    #[cfg(target_os = "macos")]
+    let window = window
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        .traffic_light_position(tauri::LogicalPosition::new(22.0, 33.0));
+    #[cfg(feature = "measure")]
+    let window = window.initialization_script(include_str!("../../tools/measure-in-app.js"));
+    window.build()?;
+
+    #[cfg(desktop)]
+    {
+        menu::build(app)?;
+        // Without it, changes made by other programs show when a note is opened again.
+        if let Err(error) = watching::start(app.clone(), engine.clone()) {
+            eprintln!("can't watch the notes folder: {error}");
+        }
+    }
+    std::thread::spawn(move || engine.read_all());
+    Ok(())
+}
+
+/// The one given for a test, the one the person chose, or `Intuo` among their documents.
+fn notes_folder(app: &AppHandle, _state: &std::path::Path) -> std::io::Result<PathBuf> {
+    if let Some(given) = folder_from("INTUO_NOTES") {
+        return Ok(given);
+    }
+    #[cfg(desktop)]
+    if let Some(chosen) = notes_folder::chosen(_state)? {
+        return Ok(chosen);
+    }
+    Ok(app.path().document_dir().map_err(std::io::Error::other)?.join("Intuo"))
+}
+
+fn folder_from(variable: &str) -> Option<PathBuf> {
+    std::env::var_os(variable).map(PathBuf::from)
+}
+
+fn picture(engine: &Engine, address: &str) -> Response<Vec<u8>> {
+    let (status, kind, bytes) = match engine.picture(address.trim_start_matches('/')) {
+        Ok(Some((bytes, kind))) => (200, kind, bytes),
+        _ => (404, "text/plain", Vec::new()),
+    };
+    Response::builder().status(status).header("content-type", kind).body(bytes).expect("a plain answer")
+}
+
+/// Web and mail addresses only, so a note can't start a program.
+#[tauri::command(async)]
+fn open_outside(address: &str) -> Result<(), String> {
+    let known = ["https://", "http://", "mailto:"].iter().any(|start| address.to_ascii_lowercase().starts_with(start));
+    if !known {
+        return Err(format!("not a web address: {address}"));
+    }
+    tauri_plugin_opener::open_url(address, None::<&str>).map_err(|error| error.to_string())
+}
+
+/// The interface has handed over every word, so the app may close.
+#[tauri::command(async)]
+fn leave(_app: AppHandle) {
+    #[cfg(desktop)]
+    leaving::leave(&_app);
+}
+
+#[cfg(feature = "measure")]
+#[tauri::command(async)]
+fn report(engine: State<Shared>, line: String) {
+    use std::io::Write;
+    let path = folder_from("INTUO_STATE").unwrap_or_else(|| engine.root().into()).join("measured.txt");
+    let _ =
+        std::fs::OpenOptions::new().create(true).append(true).open(path).and_then(|mut file| writeln!(file, "{line}"));
+}

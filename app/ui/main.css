@@ -1,0 +1,30 @@
+@import "../../features/look/look.css";
+@import "../../features/write/write.css";
+@import "../../features/links/links.css";
+@import "../../features/pictures/pictures.css";
+@import "../../features/cards/cards.css";
+@import "../../features/box/box.css";
+@import "../../features/combine/combine.css";
+@import "../../features/find/find.css";
+@import "../../features/page/page.css";
+@import "../../features/panes/panes.css";
+@import "../../features/sidebar/sidebar.css";
+@import "../../features/calendar/calendar.css";
+@import "../../features/picker/picker.css";
+@import "../../features/notice/notice.css";
+@import "../../features/software-map/software-map.css";
+
+body { display: flex; flex-direction: column; }
+.top { display: flex; align-items: center; gap: 4px; position: absolute; z-index: 6; inset: 9px 9px auto; height: 48px; padding: 0 10px; pointer-events: none; & > .icon-button { pointer-events: auto; } }
+.top-space { flex: 1; }
+.mac .top { padding-inline-start: 84px; }
+/* The buttons above lie on whatever is at the left and right edge. */
+.middle > :is(.sidebar, .side) { padding-top: 52px; }
+.middle:has(> .sidebar[hidden]) .pane:first-child .pane-head { padding-inline-start: 106px; }
+.mac .middle:has(> .sidebar[hidden]) .pane:first-child .pane-head { padding-inline-start: 180px; }
+.middle:has(> .side[hidden]) .pane:last-child .pane-head { padding-inline-end: 42px; }
+.middle { flex: 1; min-height: 0; display: flex; gap: 8px; padding: 8px; }
+.side { flex: none; width: 304px; padding: 10px 16px; overflow: auto; }
+.side[hidden] { display: none; }
+.side > .calendar { padding-bottom: 14px; }
+@media (max-width: 700px) { .side { position: fixed; inset: 62px 10px auto auto; z-index: 10; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 36px #0003; } .middle > .side { padding: 12px; } }

@@ -1,0 +1,88 @@
+import type { ChangeSpec, EditorState, Line, StateCommand } from "@codemirror/state";
+import { EditorSelection, EditorState as State } from "@codemirror/state";
+import { indentStep, listLine, nextMarker } from "./list-line.ts";
+import { placeId } from "./place-id.ts";
+
+/** Enter goes on with the list. On an empty item it steps out, and at the edge it ends the list. A name at the end stays with the first half. */
+export const continueList: StateCommand = ({ state, dispatch }) => {
+  const { main } = state.selection;
+  const line = state.doc.lineAt(main.head);
+  const item = listLine(line.text);
+  const own = placeId(line.text);
+  const named = own && main.from >= line.from && main.to <= line.from + own.from ? own : null;
+  if ((!item && !named) || state.selection.ranges.length > 1 || main.from < line.from + (item?.start ?? 0)) return false;
+  if (item?.start === line.length) {
+    if (item.indent) return outdent({ state, dispatch });
+    dispatch(state.update({ changes: { from: line.from, to: line.to }, userEvent: "delete" }));
+    return true;
+  }
+  const start = item ? `\n${item.indent}${nextMarker(item.marker)} ${item.task && "[ ] "}` : "\n";
+  const insert = named ? `${line.text.slice(named.from)}${start}` : start;
+  dispatch(
+    state.update({
+      changes: [{ from: main.from, to: main.to, insert }, ...(named ? [{ from: line.from + named.from, to: line.to }] : [])],
+      selection: EditorSelection.cursor(main.from + insert.length),
+      scrollIntoView: true,
+      userEvent: "input",
+    }),
+  );
+  return true;
+};
+
+/** Backspace right before the words of an item steps out, then removes the bullet. */
+export const deleteBullet: StateCommand = ({ state, dispatch }) => {
+  const { main } = state.selection;
+  const line = state.doc.lineAt(main.head);
+  const item = listLine(line.text);
+  if (!item || !main.empty || main.head !== line.from + item.start) return false;
+  if (item.indent) return outdent({ state, dispatch });
+  dispatch(state.update({ changes: { from: line.from, to: main.head }, userEvent: "delete" }));
+  return true;
+};
+
+export const indent: StateCommand = ({ state, dispatch }) => {
+  const lines = selectedLines(state);
+  const step = indentStep(nearby(state, lines[0]!));
+  const onlyWords = lines.length === 1 && !listLine(lines[0]!.text);
+  const changes: ChangeSpec = onlyWords ? { from: state.selection.main.head, insert: "\t" } : lines.map((line) => ({ from: line.from, insert: step }));
+  const change = state.changes(changes);
+  dispatch(state.update({ changes: change, selection: state.selection.map(change, 1), userEvent: "input.indent" }));
+  return true;
+};
+
+export const outdent: StateCommand = ({ state, dispatch }) => {
+  const changes = selectedLines(state).flatMap((line) => {
+    const step = /^(\t| {1,2}(?! *\t))/.exec(line.text)?.[0].length ?? 0;
+    return step ? [{ from: line.from, to: line.from + step }] : [];
+  });
+  if (changes.length) dispatch(state.update({ changes, userEvent: "delete.dedent" }));
+  return true;
+};
+
+export function selectedLines(state: EditorState): Line[] {
+  const { from, to } = state.selection.main;
+  const lines = [state.doc.lineAt(from)];
+  while (lines.at(-1)!.to < to) lines.push(state.doc.line(lines.at(-1)!.number + 1));
+  return lines;
+}
+
+const NEARBY = 100;
+
+function* nearby(state: EditorState, line: Line): Generator<string> {
+  for (let away = 1; away < NEARBY; away++) {
+    if (line.number - away >= 1) yield state.doc.line(line.number - away).text;
+    if (line.number + away <= state.doc.lines) yield state.doc.line(line.number + away).text;
+  }
+}
+
+/** The cursor never rests in front of a bullet: it goes to the words, or on to the line above. */
+export const keepOffMarkers = State.transactionFilter.of((transaction) => {
+  const { selection, newDoc, startState } = transaction;
+  if (!selection?.main.empty || selection.ranges.length > 1 || transaction.docChanged) return transaction;
+  const { head } = selection.main;
+  const line = newDoc.lineAt(head);
+  const words = line.from + (listLine(line.text)?.start ?? 0);
+  if (head >= words) return transaction;
+  const leaving = startState.selection.main.head === words && line.from > 0;
+  return [transaction, { selection: EditorSelection.cursor(leaving ? line.from - 1 : words), sequential: true }];
+});

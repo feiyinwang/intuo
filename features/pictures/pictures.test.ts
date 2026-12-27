@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { test, type TestContext } from "node:test";
+import { type App, launch } from "../../tools/page.ts";
+import { placeFor } from "./add-pictures.ts";
+import { picturesIn } from "./picture.ts";
+
+const DOT = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="red"/></svg>`;
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+async function open(t: TestContext, text: string): Promise<App> {
+  const app = await launch({ "Ideas/Trip.md": text, "Pictures/red dot.svg": DOT });
+  t.after(() => app.close());
+  await app.start("/?note=Ideas/Trip.md");
+  await app.text.waitFor();
+  app.page.setDefaultTimeout(5000);
+  return app;
+}
+const loaded = (app: App, where: string) => app.page.waitForFunction((where) => document.querySelector<HTMLImageElement>(where)?.naturalWidth, where);
+
+/** Pastes a picture like a screenshot tool does. */
+const paste = (app: App, where: string) =>
+  app.page.evaluate(([where, png]) => {
+    const bytes = Uint8Array.from(atob(png!), (sign) => sign.charCodeAt(0));
+    const data = new DataTransfer();
+    data.items.add(new File([bytes], "image.png", { type: "image/png" }));
+    document.querySelector(where!)!.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  }, [where, PNG]);
+
+test("reads every way a note names a picture", () => {
+  const sources = (line: string) => picturesIn(line).map((one) => one.source);
+  assert.deepEqual(sources("a ![[b c.png|300]] ![x](<d e.jpg>) ![](f%20g.webp) ![](https://a.b/c)"), ["b c.png", "d e.jpg", "f g.webp", "https://a.b/c"]);
+  assert.deepEqual(sources("![[Other note]] ![[talk.mp4]] [no](a.png)"), []);
+});
+
+test("names a new picture by note and moment", () => {
+  const place = placeFor("Ideas/My trip.md", "image/jpeg", new Date(Date.UTC(2026, 11, 27, 10, 45, 12)), 0.5);
+  assert.deepEqual(place, { path: "Ideas/My trip-assets/20261227-104512-8000.jpg", link: "<My trip-assets/20261227-104512-8000.jpg>" });
+});
+
+test("pictures show in the note and on a card, and a lost one says so", async (t) => {
+  const text = "See ![[red dot.svg|300]] here\n\n![](gone.png)\n\n- Card\n  - ![](../Pictures/red%20dot.svg)\n";
+  const app = await open(t, text);
+  await loaded(app, ".picture");
+  await loaded(app, ".card-picture");
+  await app.page.getByText("Picture not found: gone.png").waitFor();
+  await app.page.locator(".picture").first().click();
+  await app.page.locator(".large-picture").waitFor();
+  await app.page.keyboard.press("Escape");
+  await app.page.locator(".large-picture").waitFor({ state: "detached" });
+  assert.equal(app.read("Ideas/Trip.md"), text);
+});
+
+test("a pasted picture is stored beside the note", async (t) => {
+  const app = await open(t, "Words");
+  await paste(app, ".box .cm-content");
+  await loaded(app, ".box .picture");
+  await app.page.keyboard.press("ControlOrMeta+Enter");
+  await loaded(app, ".card-picture");
+  await app.page.waitForTimeout(700);
+  const text = app.read("Ideas/Trip.md");
+  const link = /^Words\n\n- !\[image\.png\]\((Trip-assets\/\d{8}-\d{6}-[0-9a-f]{4}\.png)\)$/.exec(text)?.[1];
+  assert.ok(link, text);
+  assert.match(app.read(`Ideas/${link}`), /PNG/);
+});

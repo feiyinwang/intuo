@@ -1,0 +1,79 @@
+import { convertFileSrc, invoke, isTauri } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+
+export type Opened = { text: string; exists: boolean; writable: boolean };
+export type Change = { from: number; to: number; insert: string };
+export type Typed = { changes: Change[]; length: number };
+export type Saved = { changes: Change[]; gone: boolean };
+export type Hit = { path: string; line: string; number: number };
+export type Settings = { dailyFolder: string; pinned: string[]; open: string[]; sidebar: boolean; calendar: boolean };
+
+/** A line in another note that links here, and the line of this note it is about, from 1. */
+export type Mention = { path: string; link: string; line: string; about: number | null };
+
+type Calls = {
+  open: [{ path: string }, Opened];
+  draft: [{ path: string }, string];
+  keepDraft: [{ path: string; text: string }, null];
+  keep: [{ path: string; typed: Typed }, null];
+  save: [{ path: string; typed: Typed }, Saved];
+  close: [{ path: string }, null];
+  search: [{ query: string; limit: number }, Hit[]];
+  find: [{ names: string[] }, (string | null)[]];
+  names: [{ query: string; limit: number }, { path: string; link: string }[]];
+  withIdeas: [{ limit: number }, string[]];
+  mentions: [{ path: string }, { mentions: Mention[]; lines: number }];
+  peek: [{ link: string }, { path: string; text: string; linked: number } | null];
+  move: [{ from: string; to: string | null }, { path: string; changed: string[] }];
+  addPicture: [{ path: string; data: string }, null];
+  settings: [Record<never, never>, Settings];
+  changeSettings: [{ settings: Settings }, null];
+};
+
+/** What the window knew before it asked, by the call's name and path. Each answer is used once. */
+const first = (globalThis as { firstAnswers?: Record<string, unknown> }).firstAnswers ?? {};
+
+/** Asks the engine. In a plain browser the same call goes to `tools/serve.rs`. */
+export async function engine<Name extends keyof Calls>(name: Name, args: Calls[Name][0]): Promise<Calls[Name][1]> {
+  const known = "path" in args ? `${name} ${args.path}` : name;
+  if (known in first) {
+    const answer = first[known];
+    delete first[known];
+    return answer as Calls[Name][1];
+  }
+  const call = { call: name, ...args };
+  if (isTauri()) return invoke("call", { call });
+  const response = await fetch("/call", { method: "POST", body: JSON.stringify(call) });
+  if (!response.ok) throw new Error(await response.text());
+  return response.json();
+}
+
+/** Where the window gets the bytes of a picture. */
+export function pictureAddress(wanted: string): string {
+  return isTauri() ? convertFileSrc(wanted, "note") : `/picture/${encodeURIComponent(wanted)}`;
+}
+
+/** Opens a web address in the person's browser. */
+export async function openOutside(address: string): Promise<void> {
+  if (isTauri()) await invoke("open_outside", { address });
+  else open(address, "_blank", "noopener");
+}
+
+/** Only a computer lets the person choose where notes are. The app starts again with the new folder. */
+export const chooseFolder = isTauri() && !/iPhone|iPad|Android/.test(navigator.userAgent) ? () => invoke("choose_folder") : undefined;
+
+/** Tells which notes changed on the disk without us. Returns how to stop. */
+export function onChangedOutside(tell: (paths: string[]) => void): () => void {
+  if (isTauri()) {
+    const listening = listen<string[]>("changed", (event) => tell(event.payload));
+    return () => void listening.then((stop) => stop());
+  }
+  const hear = (event: Event) => tell((event as CustomEvent<string[]>).detail);
+  addEventListener("changed-outside", hear);
+  return () => removeEventListener("changed-outside", hear);
+}
+
+/** The app is about to close: send what is not sent yet, then answer. */
+export function onLeaving(prepare: () => Promise<unknown>): void {
+  if (isTauri()) void listen("leaving", () => void prepare().finally(() => invoke("leave")));
+}

@@ -1,0 +1,96 @@
+import { type EditorState, type Extension, type Range, StateField } from "@codemirror/state";
+import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view";
+import { wordsOf } from "../cards/behind.ts";
+import { cardEvents, rewrite, showLine } from "../cards/card-actions.ts";
+import { cardsField, linesOf } from "../cards/folds.ts";
+import { type Behind, sourcesIn } from "../cards/tucked.ts";
+import { openLink } from "../links/follow.ts";
+import { el } from "../look/dom.ts";
+import { addressOf, notePath, picturesIn } from "../pictures/picture.ts";
+import { linkLine } from "../write/link-line.ts";
+import { titleAndRest } from "../write/title-and-rest.ts";
+import { withoutSource } from "./link-cards.ts";
+
+/** The cards that the open one was made from, in the place of the line that names them. */
+class Sources extends WidgetType {
+  readonly behind: Behind[];
+  private readonly key: string;
+  constructor(behind: Behind[]) {
+    super();
+    this.behind = behind;
+    this.key = JSON.stringify(behind);
+  }
+  override eq(other: Sources): boolean {
+    return other.key === this.key;
+  }
+  override get estimatedHeight(): number {
+    return 130;
+  }
+  override ignoreEvent(): boolean {
+    return true;
+  }
+  toDOM(view: EditorView): HTMLElement {
+    const dom = el("div", { class: "sources" });
+    dom.append(...this.behind.map((one, index) => this.card(view, dom, one, index)));
+    return dom;
+  }
+
+  private card(view: EditorView, dom: HTMLElement, one: Behind, index: number): HTMLElement {
+    const path = view.state.facet(notePath);
+    const enter = () => (one.line === null ? void openLink({ kind: "wiki", target: one.target }, path) : showLine(view, one.line));
+    const words = el("p", {}, one.text === "" ? "Not there any more" : "");
+    const out = el("button", { class: "take-out", ariaLabel: `Take out ${one.shown}`, onclick: (event) => (event.stopPropagation(), takeOut(view, view.posAtDOM(dom), index, one)) }, "Take out");
+    const card = el(
+      "div",
+      { class: "source", tabIndex: 0, role: "button", ariaLabel: `Open card: ${one.shown}`, onclick: enter, onkeydown: (event) => {
+        if (event.target !== card || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        enter();
+      } },
+      el("div", {}, el("div", { class: "source-title" }, one.shown), words, ...(view.state.readOnly ? [] : [out])),
+    );
+    void wordsOf(path, one).then((found) => {
+      const { rest } = titleAndRest(found.text.split("\n").filter((line) => !linkLine(line)).join("\n"));
+      words.textContent = found.text ? rest.slice(0, 2).join(" ").slice(0, 160) : "Not there any more";
+      const picture = found.text.split("\n").flatMap(picturesIn)[0];
+      if (!picture) return;
+      const image = el("img", { src: addressOf(found.path, picture.source), alt: "", draggable: false });
+      image.onerror = () => image.remove();
+      card.prepend(image);
+    }, () => {});
+    return card;
+  }
+}
+
+/** The card goes back to its place on the page. The one made from it stays. */
+function takeOut(view: EditorView, at: number, index: number, { shown }: Behind): void {
+  const { open } = view.state.field(cardsField);
+  const lines = linesOf(view.state.doc);
+  rewrite(view, withoutSource(lines, view.state.doc.lineAt(at).number - 1, index), open?.from ?? null);
+  for (const { did } of view.state.facet(cardEvents)) did(`Took out ${shown}`);
+}
+
+function sourcesOf(state: EditorState): DecorationSet {
+  const { open, folds } = state.field(cardsField);
+  if (!open) return Decoration.none;
+  const { doc } = state;
+  const [first, last] = [doc.lineAt(open.from).number, doc.lineAt(open.to).number];
+  const found: Range<Decoration>[] = [];
+  let lines: string[] | undefined;
+  for (let number = first; number <= last; number++) {
+    const { from, to, text } = doc.line(number);
+    if (!text.includes("[[") || linkLine(text) !== "From" || folds.some((fold) => fold.from <= from && to <= fold.to)) continue;
+    lines ??= linesOf(doc);
+    const behind = sourcesIn(lines, number - 1, number - 1);
+    if (behind.length) found.push(Decoration.replace({ block: true, widget: new Sources(behind) }).range(from, to));
+  }
+  return Decoration.set(found);
+}
+
+/** Shows the cards that the open one was made from. */
+export const sources: Extension = StateField.define<DecorationSet>({
+  create: sourcesOf,
+  update: (shown, transaction) => (transaction.docChanged || transaction.state.field(cardsField) !== transaction.startState.field(cardsField) ? sourcesOf(transaction.state) : shown),
+  provide: (field) => [EditorView.decorations.from(field), EditorView.atomicRanges.of((view) => view.state.field(field))],
+});

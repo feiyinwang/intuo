@@ -1,0 +1,1 @@
+{ "name": "Files", "zh": "文件读写", "does": "Reads and writes the notes folder. The only code that touches the disk.", "where": "Behind everything" }

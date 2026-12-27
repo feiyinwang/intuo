@@ -1,0 +1,42 @@
+import { pick } from "../picker/picker.ts";
+
+/** `keys` like "Mod-Shift-o". Mod is ⌘ on a Mac and Ctrl elsewhere. */
+export type Command = { name: string; keys?: string[]; run: () => void };
+
+const commands: Command[] = [];
+const byKey = new Map<string, Command>();
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+const SIGNS: Record<string, string> = { ArrowLeft: "←", ArrowRight: "→", ...(MAC ? { Mod: "⌘", Shift: "⇧", Alt: "⌥" } : { Mod: "Ctrl ", Shift: "Shift ", Alt: "Alt " }) };
+
+export function addCommands(...more: Command[]): void {
+  commands.push(...more);
+  for (const command of more) for (const keys of command.keys ?? []) byKey.set(keys, command);
+}
+
+export function shownKeys(keys: string): string {
+  return keys.split("-").map((part) => SIGNS[part] ?? part.toUpperCase()).join("");
+}
+
+export function pickCommand(): void {
+  pick({
+    placeholder: "What do you want to do?",
+    find: (query) =>
+      commands
+        .filter((command) => command.name.toLowerCase().includes(query.trim().toLowerCase()))
+        .map(({ name, keys, run }) => ({ title: name, ...(keys?.[0] && { keys: shownKeys(keys[0]) }), pick: run })),
+  });
+}
+
+addEventListener(
+  "keydown",
+  (event) => {
+    if (event.isComposing || !(MAC ? event.metaKey : event.ctrlKey)) return;
+    const key = /^(?:Key|Digit)/.test(event.code) ? event.code.replace(/^(?:Key|Digit)/, "").toLowerCase() : event.code === "Period" ? "." : event.key;
+    const command = byKey.get(`Mod-${event.shiftKey ? "Shift-" : ""}${event.altKey ? "Alt-" : ""}${key}`);
+    if (!command) return;
+    event.preventDefault();
+    event.stopPropagation();
+    command.run();
+  },
+  true,
+);

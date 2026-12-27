@@ -1,0 +1,1 @@
+{ "name": "Rename and delete", "zh": "改名和删除笔记", "does": "Renames a note and every link to it. A deleted note goes to a hidden .trash folder and can come back.", "where": "Click the title, or ⌘P" }

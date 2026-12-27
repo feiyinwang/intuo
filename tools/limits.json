@@ -1,0 +1,7 @@
+{
+  "typeMs": 8,
+  "openMs": 16,
+  "searchMs": 16,
+  "mapMs": 16,
+  "coreLines": 15000
+}

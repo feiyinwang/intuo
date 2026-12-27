@@ -1,0 +1,752 @@
+[
+ {
+  "id": "app",
+  "folder": "app",
+  "name": "Window",
+  "zh": "窗口",
+  "does": "Starts the app, shows the window and menu, watches the folder, and leaves without losing words.",
+  "where": "The app itself",
+  "limit": null,
+  "uses": [
+   "engine",
+   "features/box",
+   "features/calendar",
+   "features/cards",
+   "features/combine",
+   "features/commands",
+   "features/daily",
+   "features/engine-link",
+   "features/find",
+   "features/links",
+   "features/look",
+   "features/moving",
+   "features/notice",
+   "features/page",
+   "features/panes",
+   "features/picker",
+   "features/pictures",
+   "features/saving",
+   "features/search",
+   "features/settings",
+   "features/sidebar",
+   "features/software-map",
+   "features/write",
+   "plugins/map"
+  ],
+  "usedBy": [],
+  "tests": []
+ },
+ {
+  "id": "engine",
+  "folder": "engine",
+  "name": "Engine",
+  "zh": "引擎",
+  "does": "Joins the engine parts of all features into one library.",
+  "where": "Behind everything",
+  "limit": null,
+  "uses": [
+   "features/box",
+   "features/engine-link",
+   "features/files",
+   "features/links",
+   "features/moving",
+   "features/notes",
+   "features/pictures",
+   "features/saving",
+   "features/search",
+   "features/settings"
+  ],
+  "usedBy": [
+   "app",
+   "tools"
+  ],
+  "tests": []
+ },
+ {
+  "id": "box",
+  "folder": "features/box",
+  "name": "The box",
+  "zh": "底部输入框",
+  "does": "Write an idea and send it into the note as a card. Words you haven't sent stay, also after quitting.",
+  "where": "Bottom of every note",
+  "limit": null,
+  "uses": [
+   "features/cards",
+   "features/engine-link",
+   "features/files",
+   "features/links",
+   "features/look",
+   "features/pictures",
+   "features/saving",
+   "features/write"
+  ],
+  "usedBy": [
+   "app",
+   "engine",
+   "features/combine",
+   "features/engine-link",
+   "features/page",
+   "plugins/map",
+   "tools"
+  ],
+  "tests": [
+   "features/box/box.test.ts",
+   "features/box/compose.test.ts",
+   "features/box/drafts.rs"
+  ]
+ },
+ {
+  "id": "calendar",
+  "folder": "features/calendar",
+  "name": "Calendar",
+  "zh": "日历",
+  "does": "Click a day to open its note. Days with a note have a dot.",
+  "where": "Side panel on the right, ⌘]",
+  "limit": null,
+  "uses": [
+   "features/daily",
+   "features/look",
+   "features/page"
+  ],
+  "usedBy": [
+   "app"
+  ],
+  "tests": []
+ },
+ {
+  "id": "cards",
+  "folder": "features/cards",
+  "name": "Cards",
+  "zh": "卡片",
+  "does": "Folds each idea of a note into a small stack of paper, two in a row. Click to lay it open over the note, drag onto another to join, drag beside to reorder, plus to add, bin to delete.",
+  "where": "In a note, for its bullets, lists and headings",
+  "limit": null,
+  "uses": [
+   "features/engine-link",
+   "features/links",
+   "features/look",
+   "features/pictures",
+   "features/saving",
+   "features/write"
+  ],
+  "usedBy": [
+   "app",
+   "features/box",
+   "features/combine",
+   "features/find",
+   "features/links",
+   "features/page",
+   "plugins/map",
+   "tools"
+  ],
+  "tests": [
+   "features/cards/cards.test.ts",
+   "features/cards/headings.test.ts",
+   "features/cards/move-cards.test.ts",
+   "features/cards/no-word-lost.test.ts",
+   "features/cards/read-cards.test.ts",
+   "features/cards/tucked.test.ts"
+  ]
+ },
+ {
+  "id": "combine",
+  "folder": "features/combine",
+  "name": "Combine ideas",
+  "zh": "合并想法",
+  "does": "Hold a card over another and two round buttons open: Drop in, or Combine. Combine asks what connects them. Words become a new card on today's page with the two tucked behind it, no words only link the two. Open it to see them, or to take one out.",
+  "where": "In a note, when a card rests on another",
+  "limit": null,
+  "uses": [
+   "features/box",
+   "features/cards",
+   "features/daily",
+   "features/engine-link",
+   "features/links",
+   "features/look",
+   "features/notice",
+   "features/page",
+   "features/pictures",
+   "features/saving",
+   "features/write"
+  ],
+  "usedBy": [
+   "app",
+   "plugins/map"
+  ],
+  "tests": [
+   "features/combine/combine.test.ts",
+   "features/combine/link-cards.test.ts"
+  ]
+ },
+ {
+  "id": "commands",
+  "folder": "features/commands",
+  "name": "Commands",
+  "zh": "命令",
+  "does": "One list of everything the app can do, with its shortcuts.",
+  "where": "⌘P",
+  "limit": null,
+  "uses": [
+   "features/picker"
+  ],
+  "usedBy": [
+   "app",
+   "plugins/map"
+  ],
+  "tests": []
+ },
+ {
+  "id": "daily",
+  "folder": "features/daily",
+  "name": "Daily notes",
+  "zh": "每日笔记",
+  "does": "Opens the note of today or any other day, week, month, quarter or year, wherever it is.",
+  "where": "⌘T",
+  "limit": null,
+  "uses": [
+   "features/engine-link",
+   "features/panes",
+   "features/settings"
+  ],
+  "usedBy": [
+   "app",
+   "features/calendar",
+   "features/combine",
+   "features/links",
+   "features/moving",
+   "features/sidebar",
+   "plugins/map"
+  ],
+  "tests": [
+   "features/daily/daily.test.ts",
+   "features/daily/dates.test.ts"
+  ]
+ },
+ {
+  "id": "engine-link",
+  "folder": "features/engine-link",
+  "name": "Engine link",
+  "zh": "界面和引擎的通道",
+  "does": "Every question the interface can ask the engine.",
+  "where": "Behind everything",
+  "limit": null,
+  "uses": [
+   "features/box",
+   "features/files",
+   "features/links",
+   "features/moving",
+   "features/notes",
+   "features/pictures",
+   "features/saving",
+   "features/search",
+   "features/settings"
+  ],
+  "usedBy": [
+   "app",
+   "engine",
+   "features/box",
+   "features/cards",
+   "features/combine",
+   "features/daily",
+   "features/links",
+   "features/moving",
+   "features/page",
+   "features/pictures",
+   "features/saving",
+   "features/search",
+   "features/settings",
+   "features/sidebar",
+   "plugins/map"
+  ],
+  "tests": [
+   "features/engine-link/calls.rs"
+  ]
+ },
+ {
+  "id": "files",
+  "folder": "features/files",
+  "name": "Files",
+  "zh": "文件读写",
+  "does": "Reads and writes the notes folder. The only code that touches the disk.",
+  "where": "Behind everything",
+  "limit": null,
+  "uses": [],
+  "usedBy": [
+   "engine",
+   "features/box",
+   "features/engine-link",
+   "features/moving",
+   "features/notes",
+   "features/pictures",
+   "features/saving"
+  ],
+  "tests": [
+   "features/files/files.rs"
+  ]
+ },
+ {
+  "id": "find",
+  "folder": "features/find",
+  "name": "Find in a note",
+  "zh": "在笔记里查找",
+  "does": "Finds and replaces words in the open note.",
+  "where": "⌘F, or ⌘P",
+  "limit": null,
+  "uses": [
+   "features/cards"
+  ],
+  "usedBy": [
+   "app"
+  ],
+  "tests": [
+   "features/find/find.test.ts"
+  ]
+ },
+ {
+  "id": "links",
+  "folder": "features/links",
+  "name": "Links and backlinks",
+  "zh": "双向链接",
+  "does": "Reads [[links]] and knows which notes point to a note. Select words and press [ twice to make them a card.",
+  "where": "In the text of a note",
+  "limit": null,
+  "uses": [
+   "features/cards",
+   "features/daily",
+   "features/engine-link",
+   "features/look",
+   "features/notes",
+   "features/notice",
+   "features/page",
+   "features/panes",
+   "features/saving",
+   "features/search",
+   "features/write"
+  ],
+  "usedBy": [
+   "app",
+   "engine",
+   "features/box",
+   "features/cards",
+   "features/combine",
+   "features/engine-link",
+   "features/moving",
+   "features/notes",
+   "plugins/map"
+  ],
+  "tests": [
+   "features/links/find-part.test.ts",
+   "features/links/links.rs",
+   "features/links/links.test.ts",
+   "features/links/mentions.rs"
+  ]
+ },
+ {
+  "id": "look",
+  "folder": "features/look",
+  "name": "Look",
+  "zh": "外观",
+  "does": "Colours for light and dark, and the fonts.",
+  "where": "Everywhere",
+  "limit": null,
+  "uses": [],
+  "usedBy": [
+   "app",
+   "features/box",
+   "features/calendar",
+   "features/cards",
+   "features/combine",
+   "features/links",
+   "features/notice",
+   "features/page",
+   "features/panes",
+   "features/picker",
+   "features/pictures",
+   "features/sidebar",
+   "features/software-map",
+   "plugins/map"
+  ],
+  "tests": []
+ },
+ {
+  "id": "moving",
+  "folder": "features/moving",
+  "name": "Rename and delete",
+  "zh": "改名和删除笔记",
+  "does": "Renames a note and every link to it. A deleted note goes to a hidden .trash folder and can come back.",
+  "where": "Click the title, or ⌘P",
+  "limit": null,
+  "uses": [
+   "features/daily",
+   "features/engine-link",
+   "features/files",
+   "features/links",
+   "features/notes",
+   "features/notice",
+   "features/page",
+   "features/panes",
+   "features/picker",
+   "features/saving",
+   "features/search",
+   "features/settings"
+  ],
+  "usedBy": [
+   "app",
+   "engine",
+   "features/engine-link"
+  ],
+  "tests": [
+   "features/moving/moving.test.ts"
+  ]
+ },
+ {
+  "id": "notes",
+  "folder": "features/notes",
+  "name": "All notes in memory",
+  "zh": "笔记库",
+  "does": "Holds every note's text, so search and links answer at once, and finds a note by its name.",
+  "where": "Behind search and links",
+  "limit": null,
+  "uses": [
+   "features/files",
+   "features/links"
+  ],
+  "usedBy": [
+   "engine",
+   "features/engine-link",
+   "features/links",
+   "features/moving",
+   "features/saving",
+   "features/search"
+  ],
+  "tests": [
+   "features/notes/notes.rs"
+  ]
+ },
+ {
+  "id": "notice",
+  "folder": "features/notice",
+  "name": "Notice",
+  "zh": "提示",
+  "does": "A short line at the bottom that says what happened, with a button to take it back.",
+  "where": "Bottom of the window",
+  "limit": null,
+  "uses": [
+   "features/look"
+  ],
+  "usedBy": [
+   "app",
+   "features/combine",
+   "features/links",
+   "features/moving",
+   "features/page",
+   "features/pictures",
+   "plugins/map"
+  ],
+  "tests": []
+ },
+ {
+  "id": "page",
+  "folder": "features/page",
+  "name": "Note page",
+  "zh": "一篇笔记的页面",
+  "does": "Puts the title and the text of one note on a page.",
+  "where": "In every pane",
+  "limit": "16 ms",
+  "uses": [
+   "features/box",
+   "features/cards",
+   "features/engine-link",
+   "features/look",
+   "features/notice",
+   "features/saving",
+   "features/write"
+  ],
+  "usedBy": [
+   "app",
+   "features/calendar",
+   "features/combine",
+   "features/links",
+   "features/moving",
+   "features/panes",
+   "features/search",
+   "features/sidebar",
+   "plugins/map"
+  ],
+  "tests": []
+ },
+ {
+  "id": "panes",
+  "folder": "features/panes",
+  "name": "Panes",
+  "zh": "窗格",
+  "does": "Shows several notes side by side, each with back and forward.",
+  "where": "The middle of the window; ⌘ and click opens one on the right",
+  "limit": null,
+  "uses": [
+   "features/look",
+   "features/page"
+  ],
+  "usedBy": [
+   "app",
+   "features/daily",
+   "features/links",
+   "features/moving",
+   "features/search",
+   "features/sidebar",
+   "plugins/map"
+  ],
+  "tests": [
+   "features/panes/panes.test.ts"
+  ]
+ },
+ {
+  "id": "picker",
+  "folder": "features/picker",
+  "name": "Picker",
+  "zh": "选择框",
+  "does": "The box in the middle where you type and pick from a list.",
+  "where": "Used by search, commands and links",
+  "limit": null,
+  "uses": [
+   "features/look"
+  ],
+  "usedBy": [
+   "app",
+   "features/commands",
+   "features/moving",
+   "features/search",
+   "features/software-map"
+  ],
+  "tests": []
+ },
+ {
+  "id": "pictures",
+  "folder": "features/pictures",
+  "name": "Pictures",
+  "zh": "图片",
+  "does": "Shows pictures in notes and cards, and stores pasted or dropped ones beside the note.",
+  "where": "In the text of a note, on cards and in the box",
+  "limit": null,
+  "uses": [
+   "features/engine-link",
+   "features/files",
+   "features/look",
+   "features/notice",
+   "features/write"
+  ],
+  "usedBy": [
+   "app",
+   "engine",
+   "features/box",
+   "features/cards",
+   "features/combine",
+   "features/engine-link",
+   "plugins/map"
+  ],
+  "tests": [
+   "features/pictures/pictures.rs",
+   "features/pictures/pictures.test.ts"
+  ]
+ },
+ {
+  "id": "saving",
+  "folder": "features/saving",
+  "name": "Saving",
+  "zh": "自动保存，不丢字",
+  "does": "Saves while you write. Keeps your words after a crash, and both versions when another app changed the note.",
+  "where": "Always on, no button",
+  "limit": null,
+  "uses": [
+   "features/engine-link",
+   "features/files",
+   "features/notes"
+  ],
+  "usedBy": [
+   "app",
+   "engine",
+   "features/box",
+   "features/cards",
+   "features/combine",
+   "features/engine-link",
+   "features/links",
+   "features/moving",
+   "features/page",
+   "features/write",
+   "plugins/map"
+  ],
+  "tests": [
+   "features/saving/merge.rs",
+   "features/saving/saving.rs",
+   "features/saving/saving.test.ts"
+  ]
+ },
+ {
+  "id": "search",
+  "folder": "features/search",
+  "name": "Search",
+  "zh": "搜索",
+  "does": "Finds notes by title and by any words in them.",
+  "where": "⌘O",
+  "limit": "16 ms",
+  "uses": [
+   "features/engine-link",
+   "features/notes",
+   "features/page",
+   "features/panes",
+   "features/picker",
+   "features/write"
+  ],
+  "usedBy": [
+   "app",
+   "engine",
+   "features/engine-link",
+   "features/links",
+   "features/moving",
+   "features/sidebar",
+   "plugins/map"
+  ],
+  "tests": [
+   "features/search/search.rs"
+  ]
+ },
+ {
+  "id": "settings",
+  "folder": "features/settings",
+  "name": "Settings",
+  "zh": "设置",
+  "does": "Remembers choices on this device, outside the notes.",
+  "where": "⌘,",
+  "limit": null,
+  "uses": [
+   "features/engine-link"
+  ],
+  "usedBy": [
+   "app",
+   "engine",
+   "features/daily",
+   "features/engine-link",
+   "features/moving",
+   "features/sidebar"
+  ],
+  "tests": []
+ },
+ {
+  "id": "sidebar",
+  "folder": "features/sidebar",
+  "name": "Sidebar",
+  "zh": "左侧栏",
+  "does": "Search, today, pinned and recent notes. Hidden until you want it.",
+  "where": "Left, ⌘\\",
+  "limit": null,
+  "uses": [
+   "features/daily",
+   "features/engine-link",
+   "features/look",
+   "features/page",
+   "features/panes",
+   "features/search",
+   "features/settings"
+  ],
+  "usedBy": [
+   "app"
+  ],
+  "tests": []
+ },
+ {
+  "id": "software-map",
+  "folder": "features/software-map",
+  "name": "Software map",
+  "zh": "软件地图",
+  "does": "Lists every feature: what it does, where it is, its code and what it depends on.",
+  "where": "⌘P, then Software map",
+  "limit": null,
+  "uses": [
+   "features/look",
+   "features/picker"
+  ],
+  "usedBy": [
+   "app"
+  ],
+  "tests": []
+ },
+ {
+  "id": "write",
+  "folder": "features/write",
+  "name": "Writing",
+  "zh": "写",
+  "does": "The page you type on: bullets, to-dos, headings, bold and other marks shown as they read.",
+  "where": "The note itself",
+  "limit": "8 ms",
+  "uses": [
+   "features/saving"
+  ],
+  "usedBy": [
+   "app",
+   "features/box",
+   "features/cards",
+   "features/combine",
+   "features/links",
+   "features/page",
+   "features/pictures",
+   "features/search",
+   "plugins/map"
+  ],
+  "tests": [
+   "features/write/format.test.ts",
+   "features/write/inline.test.ts",
+   "features/write/place-id.test.ts",
+   "features/write/write.test.ts"
+  ]
+ },
+ {
+  "id": "map",
+  "folder": "plugins/map",
+  "name": "Map",
+  "zh": "地图",
+  "does": "Shows the ideas of a page, with those of others that link to it, or of the newest pages, as levels of dots and as cards on a table. A click on a level brings its cards, a double click on a dot or card goes into it. Drop a card on another, or pick two: it goes inside, or both are combined into a new idea, the same as on a page.",
+  "where": "The Map button beside a title",
+  "limit": "16 ms",
+  "uses": [
+   "features/box",
+   "features/cards",
+   "features/combine",
+   "features/commands",
+   "features/daily",
+   "features/engine-link",
+   "features/links",
+   "features/look",
+   "features/notice",
+   "features/page",
+   "features/panes",
+   "features/pictures",
+   "features/saving",
+   "features/search",
+   "features/write"
+  ],
+  "usedBy": [
+   "app"
+  ],
+  "tests": [
+   "plugins/map/edits.test.ts",
+   "plugins/map/map.test.ts",
+   "plugins/map/tree.test.ts"
+  ]
+ },
+ {
+  "id": "tools",
+  "folder": "tools",
+  "name": "Checks",
+  "zh": "提交前检查",
+  "does": "Runs before each commit: map, tests, speed, size and secrets.",
+  "where": "Not in the app",
+  "limit": null,
+  "uses": [
+   "engine",
+   "features/box",
+   "features/cards"
+  ],
+  "usedBy": [],
+  "tests": []
+ }
+]

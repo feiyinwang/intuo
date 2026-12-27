@@ -1,0 +1,91 @@
+import assert from "node:assert/strict";
+import { test, type TestContext } from "node:test";
+import { type App, launch } from "../../tools/page.ts";
+
+const TRIP = "The plan.\n\n- Buy a bike\n\t- check the size\n- Passport\n";
+
+async function open(t: TestContext, text: string, size?: { width: number; height: number }): Promise<App> {
+  const app = await launch({ "a.md": text, "b.md": "other" }, size);
+  t.after(() => app.close());
+  await app.start("/?note=a.md");
+  await app.page.locator(".box").waitFor();
+  return app;
+}
+
+const saved = async (app: App, text: string) => {
+  for (let tries = 0; app.read("a.md") !== text && tries < 100; tries++) await app.page.waitForTimeout(20);
+  assert.equal(app.read("a.md"), text);
+};
+const inBox = (app: App) => app.page.locator(".box .cm-content").innerText();
+
+test("an idea with points becomes a card at the end, and ⌘Z puts it back in the box", async (t) => {
+  const app = await open(t, TRIP);
+  const { keyboard } = app.page;
+  await keyboard.type("Book the train");
+  await keyboard.press("Enter");
+  await keyboard.press("Tab");
+  await keyboard.type("window seat 靠窗");
+  await keyboard.press("ControlOrMeta+Enter");
+  await saved(app, `${TRIP.trimEnd()}\n- Book the train\n\t- window seat 靠窗\n`);
+  assert.equal(await app.cards.count(), 3);
+  await keyboard.press("ControlOrMeta+z");
+  await saved(app, TRIP);
+  assert.match(await inBox(app), /Book the train\n.*window seat 靠窗/s);
+});
+
+test("Enter on an empty line steps out, then sends", async (t) => {
+  const app = await open(t, "");
+  for (const key of ["O", "n", "e", "Enter", "Tab", "a", "Enter", "Enter", "Enter"]) await app.page.keyboard.press(key);
+  await saved(app, "- One\n  - a");
+  assert.equal(await app.page.locator(".box.has-words").count(), 0);
+});
+
+test("words go into the open card until it is let go", async (t) => {
+  const app = await open(t, TRIP);
+  await app.cards.filter({ hasText: "Buy a bike" }).click();
+  await app.page.getByText("Add to Buy a bike").waitFor();
+  await app.page.keyboard.type("ask Tom");
+  await app.page.keyboard.press("ControlOrMeta+Enter");
+  const added = "The plan.\n\n- Buy a bike\n\t- check the size\n\t- ask Tom\n- Passport\n";
+  await saved(app, added);
+  await app.page.getByRole("button", { name: "Write a new card instead" }).click();
+  await app.page.keyboard.type("New");
+  await app.page.getByRole("button", { name: "Send" }).click();
+  await saved(app, `${added}- New\n`);
+});
+
+test("the plus sends the next words into that card, once", async (t) => {
+  const app = await open(t, TRIP);
+  await app.cards.filter({ hasText: "Passport" }).getByRole("button", { name: "Add to Passport" }).click();
+  await app.page.getByText("Add to Passport").waitFor();
+  await app.page.keyboard.type("photo");
+  await app.page.keyboard.press("ControlOrMeta+Enter");
+  await saved(app, `${TRIP}\t- photo\n`);
+  assert.equal(await app.page.locator(".open-card").count(), 0);
+  assert.equal(await app.page.locator(".box-target").innerText(), "");
+  await app.page.keyboard.type("New");
+  await app.page.keyboard.press("ControlOrMeta+Enter");
+  await saved(app, `${TRIP}\t- photo\n- New\n`);
+});
+
+test("unsent words are there after another note and after a crash", async (t) => {
+  const app = await open(t, TRIP);
+  await app.page.keyboard.type("half an id");
+  await app.page.waitForTimeout(150);
+  await app.crash();
+  await app.start("/?note=b.md");
+  await app.page.locator(".box").waitFor();
+  assert.doesNotMatch(await inBox(app), /half/);
+  await app.start("/?note=a.md");
+  await app.page.locator(".box.has-words").waitFor();
+  assert.match(await inBox(app), /half an id/);
+  assert.equal(app.read("a.md"), TRIP);
+});
+
+test("sending works by touch size too", async (t) => {
+  const app = await open(t, TRIP, { width: 375, height: 700 });
+  await app.page.keyboard.type("From the phone");
+  await app.page.getByRole("button", { name: "Send" }).click();
+  await saved(app, `${TRIP}- From the phone\n`);
+  assert.ok(await app.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});

@@ -1,0 +1,6 @@
+.notice {
+  position: fixed; inset: 16px 16px auto; margin: auto; width: fit-content; max-width: calc(100% - 32px); z-index: 30;
+  display: flex; gap: 14px; height: 42px; align-items: center; font-size: 15px; padding: 0 16px; border-radius: 8px; background: light-dark(#ffffff, #2a2826); color: var(--ink);
+  box-shadow: 0 0 0 1px light-dark(#0000000f, #ffffff1a), 0 6px 24px #0000001f;
+}
+.notice-action { font-weight: 700; }
