@@ -26,14 +26,10 @@ extendPages((path) => [links(path), pictures(path), find, combineCards(path), ma
 addMap();
 const settings = await loadSettings();
 const left = sidebar();
+// ⌘P opens this list, so only a device without a keyboard shows a button for it.
+left.dom.append(el("button", { class: "sidebar-row touch-only", onclick: pickCommand }, icon("more"), "All commands"));
 const days = calendar();
-const right = el(
-  "aside",
-  { class: "side", ariaLabel: "Side panel" },
-  days.dom,
-  el("button", { class: "sidebar-row", onclick: (event) => void showToday(event.metaKey) }, icon("today"), "Today", el("kbd", {}, "⌘T")),
-  el("button", { class: "sidebar-row", onclick: pickCommand }, icon("more"), "All commands", el("kbd", {}, "⌘P")),
-);
+const right = el("aside", { class: "side", ariaLabel: "Side panel" }, days.dom);
 left.dom.hidden = !settings.sidebar;
 right.hidden = !settings.calendar;
 

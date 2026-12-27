@@ -18,13 +18,14 @@ body { display: flex; flex-direction: column; }
 .top { display: flex; align-items: center; gap: 4px; position: absolute; z-index: 6; inset: 9px 9px auto; height: 48px; padding: 0 10px; pointer-events: none; & > .icon-button { pointer-events: auto; } }
 .top-space { flex: 1; }
 .mac .top { padding-inline-start: 84px; }
-/* The buttons above lie on whatever is at the left and right edge. */
-.middle > :is(.sidebar, .side) { padding-top: 52px; }
+/* The buttons above lie on the sidebar at the left, and on the last page at the right. */
+.middle > .sidebar { padding-top: 52px; }
+@media (min-width: 701px) { .top:has(+ .middle > .side:not([hidden])) { inset-inline-end: 321px; } }
 .middle:has(> .sidebar[hidden]) .pane:first-child .pane-head { padding-inline-start: 106px; }
 .mac .middle:has(> .sidebar[hidden]) .pane:first-child .pane-head { padding-inline-start: 180px; }
-.middle:has(> .side[hidden]) .pane:last-child .pane-head { padding-inline-end: 42px; }
+.pane:last-child .pane-head { padding-inline-end: 42px; }
 .middle { flex: 1; min-height: 0; display: flex; gap: 8px; padding: 8px; }
 .side { flex: none; width: 304px; padding: 10px 16px; overflow: auto; }
 .side[hidden] { display: none; }
-.side > .calendar { padding-bottom: 14px; }
-@media (max-width: 700px) { .side { position: fixed; inset: 62px 10px auto auto; z-index: 10; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 36px #0003; } .middle > .side { padding: 12px; } }
+@media (max-width: 700px) { .side { position: fixed; inset: 62px 10px auto auto; z-index: 10; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 12px; box-shadow: 0 12px 36px #0003; } .pane .pane-head { padding-inline-end: 42px; } }
+@media (hover: hover) { .touch-only { display: none; } }

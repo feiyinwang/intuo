@@ -53,6 +53,7 @@ test("everything fits a phone", async () => {
   await app.text.waitFor();
   for (const name of ["Sidebar ⌘\\", "Search ⌘O", "Side panel ⌘]"]) assert.ok(await app.page.getByRole("button", { name }).isVisible(), name);
   await app.page.getByRole("button", { name: "Side panel ⌘]" }).click();
-  for (const name of ["Month before", "Today", "All commands"]) await app.page.locator(".side").getByRole("button", { name }).waitFor();
+  await app.page.getByRole("button", { name: "Month before" }).waitFor();
+  assert.equal(await app.page.locator(".sidebar .touch-only").count(), 1);
   assert.ok(await app.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
