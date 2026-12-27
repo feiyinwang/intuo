@@ -1,6 +1,6 @@
 # Rules for every change
 
-For people and for coding agents. They follow the 24 principles of [pstack](https://github.com/cursor/plugins/tree/main/pstack#principles) by Lauren Tan, in our words. What the check can measure, it enforces. The rest is read against the diff before each commit.
+For people and for coding agents. They follow the 24 principles of [pstack](https://github.com/cursor/plugins/tree/main/pstack#principles), in our words. What the check can measure, it enforces. The rest is read against the diff before each commit.
 
 ## Before writing
 
