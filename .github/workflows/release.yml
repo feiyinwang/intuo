@@ -1,12 +1,28 @@
-# A tag like v0.1.0 builds Intuo for Apple and Intel chips and puts it on the releases page.
+# A new version number in app/tauri.conf.json builds Intuo for Apple and Intel chips and puts it on the releases page.
 name: Release
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: [app/tauri.conf.json, .github/workflows/release.yml]
 permissions:
   contents: write
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.read.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(jq -r .version app/tauri.conf.json)"
+          existing=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          grep -qxF "$tag" <<< "$existing" || echo "tag=$tag" >> "$GITHUB_OUTPUT"
   mac:
+    needs: version
+    if: needs.version.outputs.tag
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -32,6 +48,7 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
           cp target/universal-apple-darwin/release/bundle/dmg/*.dmg Intuo.dmg
-          gh release create "$GITHUB_REF_NAME" Intuo.dmg --title "Intuo ${GITHUB_REF_NAME#v}" --notes "Early version for macOS 13.3 or newer. How to open it the first time: see the front page."
+          gh release create "$TAG" Intuo.dmg --target "$GITHUB_SHA" --title "Intuo ${TAG#v}" --notes "Early version for macOS 13.3 or newer. How to open it the first time: see the front page."
