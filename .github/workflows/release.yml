@@ -1,7 +1,9 @@
 # Every push that changes the app builds it for Apple and Intel chips and puts it on the releases page.
 # The version is the one in app/tauri.conf.json, with the number of commits as its last part.
+# GitHub refuses a release of a commit whose copy of this file is not the newest, so change it only when no release is on its way.
 name: Release
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: [.github/workflows/release.yml, package-lock.json, Cargo.lock, "app/**", "engine/**", "features/**", "plugins/**", "!**/*.test.ts"]
