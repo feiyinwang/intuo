@@ -21,6 +21,31 @@ test("a newer version shows what changed, and Later puts it away", async () => {
   assert.equal(await card().count(), 0);
 });
 
+test("an open app hears of each new version, and a version put away waits a day", async () => {
+  let news: unknown = null;
+  await app.page.unroute("**/version-news");
+  await app.page.route("**/version-news", (route) => route.fulfill({ json: news }));
+  await app.page.clock.install();
+  await app.start("/?note=One.md");
+  await app.cards.first().waitFor();
+  const minutesLater = async (minutes: number) => {
+    const answer = app.page.waitForResponse("**/version-news");
+    await app.page.clock.fastForward(minutes * 60 * 1000);
+    await answer;
+  };
+  news = { version: "9.1.0", changes: ["Cards can sing"] };
+  await minutesLater(10);
+  await button("Later").click();
+  await minutesLater(10);
+  assert.equal(await card().count(), 0);
+  news = { version: "9.2.0", changes: ["Cards can dance"] };
+  await minutesLater(10);
+  await card().filter({ hasText: "9.2.0" }).waitFor();
+  await button("Later").click();
+  await minutesLater(24 * 60);
+  await card().filter({ hasText: "9.2.0" }).waitFor();
+});
+
 test("the engine has the last words before the app closes for the update", async () => {
   await start({ version: "9.1.0", changes: [] });
   let known: (text: string) => void;

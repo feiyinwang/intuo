@@ -21,5 +21,6 @@ Rules for people:
 - Never reformat a note. Opening and saving without an edit leaves every byte as it was.
 - Every action has a button or menu item. A shortcut is only a shortcut.
 - Everything works at 375 pixels wide.
+- The first line of a commit says what changed for a person. Everyone who has Intuo reads it on the update card.
 
 Before a contribution from outside can be merged, its author has to sign a contributor agreement. That keeps a phone version in the app stores possible. The agreement is not written yet, so please open an issue first.

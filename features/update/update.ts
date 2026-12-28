@@ -1,21 +1,27 @@
-import { type News, openOutside, update, versionNews } from "../engine-link/link.ts";
+import { openOutside, update, versionNews } from "../engine-link/link.ts";
 import { el, iconButton } from "../look/dom.ts";
 
+const OFTEN = 10 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
 const SHOWN_FOR = 8000;
 
 let shown: HTMLElement | undefined;
+let offered: { version: string; until: number } | undefined;
 
-/** Asks at the start and once a day. `keep` hands over the last words before the app closes. */
+/** Asks at the start and while the app is open. `keep` hands over the last words before the app closes. */
 export function watchVersions(keep: () => Promise<unknown>): void {
   const ask = async () => {
     // Without internet there is no news, and nothing to tell.
     const news = await versionNews().catch(() => null);
-    if (news?.changes) offer(news.version, news.changes, keep);
-    else if (news) welcome(news);
+    if (!news) return;
+    if (!news.changes) return welcome(news.version);
+    // A version that was put away comes back after a day, a newer one at once.
+    if (news.version === offered?.version && Date.now() < offered.until) return;
+    offered = { version: news.version, until: Date.now() + DAY };
+    offer(news.version, news.changes, keep);
   };
   void ask();
-  setInterval(ask, DAY);
+  setInterval(() => shown?.classList.contains("loading") || ask(), OFTEN);
 }
 
 function offer(version: string, changes: string[], keep: () => Promise<unknown>): void {
@@ -33,7 +39,7 @@ function offer(version: string, changes: string[], keep: () => Promise<unknown>)
   card("", `Intuo ${version} is ready`, el("ul", {}, ...changes.map((change) => el("li", {}, change))), row);
 }
 
-function welcome({ version }: News): void {
+function welcome(version: string): void {
   card("", `You’re on Intuo ${version}`, el("p", {}, "It opened where you left off."));
   const own = shown;
   setTimeout(() => own === shown && close(), SHOWN_FOR);

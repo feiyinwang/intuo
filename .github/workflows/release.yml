@@ -1,38 +1,28 @@
-# A new version number in app/tauri.conf.json, with what is new in CHANGES.md, builds Intuo for Apple and Intel chips and puts it on the releases page.
+# Every push that changes the app builds it for Apple and Intel chips and puts it on the releases page.
+# The version is the one in app/tauri.conf.json, with the number of commits as its last part.
 name: Release
 on:
   push:
     branches: [main]
-    paths: [app/tauri.conf.json, .github/workflows/release.yml]
+    paths: [.github/workflows/release.yml, package-lock.json, Cargo.lock, "app/**", "engine/**", "features/**", "plugins/**", "!**/*.test.ts"]
 permissions:
   contents: write
+concurrency: release
 jobs:
-  version:
-    runs-on: ubuntu-latest
-    outputs:
-      tag: ${{ steps.read.outputs.tag }}
-    steps:
-      - uses: actions/checkout@v7
-      - id: read
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="v$(jq -r .version app/tauri.conf.json)"
-          existing=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
-          grep -qxF "$tag" <<< "$existing" || echo "tag=$tag" >> "$GITHUB_OUTPUT"
   mac:
-    needs: version
-    if: needs.version.outputs.tag
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: echo "VERSION=$(jq -r .version app/tauri.conf.json | cut -d. -f1-2).$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - run: npm ci
       - run: npm run build
-      - run: npx tauri build --config app/tauri.conf.json --target universal-apple-darwin --bundles dmg
+      - run: npx tauri build --config app/tauri.conf.json --config "{\"version\":\"$VERSION\"}" --target universal-apple-darwin --bundles dmg
       - name: Install it from the file and see that it starts
         run: |
           hdiutil attach -nobrowse -mountpoint /tmp/intuo target/universal-apple-darwin/release/bundle/dmg/*.dmg
@@ -47,10 +37,12 @@ jobs:
           kill -0 $app && kill $app
       - name: Update an app from the file
         run: INTUO_IMAGE=$(ls "$PWD"/target/universal-apple-darwin/release/bundle/dmg/*.dmg) cargo test -p intuo-app -- --include-ignored
-      - name: Publish
+      - name: Publish, with what the commits since the last version say
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.version.outputs.tag }}
         run: |
           cp target/universal-apple-darwin/release/bundle/dmg/*.dmg Intuo.dmg
-          gh release create "$TAG" Intuo.dmg --target "$GITHUB_SHA" --title "Intuo ${TAG#v}" --notes-file CHANGES.md
+          last=$(gh release view --json tagName --jq .tagName)
+          git log "$last..HEAD" --format="- %s" -- app engine features plugins > changes.md
+          printf '\nFor macOS 13.3 or newer. How to open it the first time: see the front page.\n' >> changes.md
+          gh release create "v$VERSION" Intuo.dmg --target "$GITHUB_SHA" --title "Intuo $VERSION" --notes-file changes.md
