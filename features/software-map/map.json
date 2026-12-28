@@ -617,7 +617,6 @@
    "features/engine-link",
    "features/links",
    "features/moving",
-   "features/sidebar",
    "plugins/map"
   ],
   "tests": [
@@ -650,7 +649,7 @@
   "folder": "features/sidebar",
   "name": "Sidebar",
   "zh": "左侧栏",
-  "does": "Search, today, pinned and recent notes. Hidden until you want it.",
+  "does": "Intuo's name, search, today, pinned and recent notes. Hidden until you want it.",
   "where": "Left, ⌘[",
   "limit": null,
   "uses": [
@@ -660,7 +659,6 @@
    "features/look",
    "features/page",
    "features/panes",
-   "features/search",
    "features/settings"
   ],
   "usedBy": [

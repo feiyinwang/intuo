@@ -36,13 +36,18 @@ test("the icons stand on the page, and without the sidebar they make room for th
     await page.waitForFunction((fills) => document.documentElement.classList.contains("window-buttons") !== fills, fills);
   };
   const inOrder = async (from: number, closed: boolean) => {
-    const [sidebar, search, back] = [await box("Sidebar"), await box("Search"), await box("Back")];
+    // An open sidebar has a search of its own.
+    const row = await Promise.all(["Sidebar", ...(closed ? ["Search"] : []), "Back"].map(box));
+    const [sidebar, back] = [row[0]!, row.at(-1)!];
     assert.ok(sidebar.x >= from && sidebar.x < from + 20, `${closed ? "closed" : "open"}: ${sidebar.x}`);
-    assert.ok(search.x >= sidebar.x + sidebar.width && back.x >= search.x + search.width && back.x < search.x + search.width + 10, `${search.x} ${back.x}`);
-    assert.equal(back.y, search.y);
+    for (const [index, one] of row.slice(1).entries()) {
+      const gap = one.x - row[index]!.x - row[index]!.width;
+      assert.ok(gap >= 0 && gap < 10, `${gap}`);
+    }
+    assert.equal(back.y, sidebar.y);
   };
   await page.getByRole("button", { name: "Search", exact: true }).waitFor();
-  const row = page.locator(".sidebar-row").first();
+  const head = page.locator(".sidebar-head");
   const pageLeft = async () => (await page.locator(".pane").boundingBox())!.x;
 
   await inOrder(84, true);
@@ -52,9 +57,9 @@ test("the icons stand on the page, and without the sidebar they make room for th
   await page.getByRole("button", { name: "Sidebar", exact: true }).click();
   assert.ok((await pageLeft()) > 200);
   await inOrder(await pageLeft(), false);
-  const [first, icon] = [(await row.boundingBox())!, await box("Search")];
-  assert.ok(Math.abs(first.y + first.height / 2 - icon.y - icon.height / 2) < 2, "the first row is level with the icons");
+  const [first, icon] = [(await head.boundingBox())!, await box("Sidebar")];
+  assert.ok(Math.abs(first.y + first.height / 2 - icon.y - icon.height / 2) < 2, "Intuo's name is level with the icons");
   await fill(false);
   await inOrder(await pageLeft(), false);
-  assert.ok((await row.boundingBox())!.y > 48, "the window buttons stay free");
+  assert.ok((await head.boundingBox())!.y > 48, "the window buttons stay free");
 });

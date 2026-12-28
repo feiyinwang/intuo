@@ -1,10 +1,15 @@
 :root { --sidebar: 236px; }
 .sidebar { flex: none; width: var(--sidebar); padding: 8px 4px; overflow: auto; }
 .sidebar[hidden] { display: none; }
+.sidebar-head {
+  display: flex; align-items: center; gap: 4px; height: 34px; padding-inline: 10px 6px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em;
+  &::before { content: ""; width: 18px; height: 18px; margin-inline-end: 4px; background: url("../../app/icons/logo.svg") center / contain; }
+  & > :first-child { margin-inline-start: auto; }
+  & > :last-child { border-radius: 50%; background: var(--hover); color: var(--ink); }
+}
 .sidebar h2 { font: inherit; font-size: 12px; color: var(--ink-soft); margin: 18px 10px 4px; }
 .sidebar-row { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 7px 10px; border-radius: 9px; text-align: start; }
-.sidebar-row .icon, .sidebar-row kbd { color: var(--ink-soft); }
-.sidebar-row kbd { margin-inline-start: auto; }
+.sidebar-row .icon { color: var(--ink-soft); }
 .sidebar-row:hover, .sidebar-row[aria-current] { background: var(--hover); }
 .sidebar-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sidebar-item { position: relative; }

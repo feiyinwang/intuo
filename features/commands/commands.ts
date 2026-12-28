@@ -1,4 +1,4 @@
-import { el, type Icon, iconButton } from "../look/dom.ts";
+import { type Icon, iconButton } from "../look/dom.ts";
 import { pick } from "../picker/picker.ts";
 
 /** `keys` like "Mod-Shift-o". Mod is ⌘ on a Mac and Ctrl elsewhere. */
@@ -18,7 +18,7 @@ export function runCommand(name: string): void {
   commands.find((command) => command.name === name)?.run();
 }
 
-function commandCalled(name: string): Command {
+export function commandCalled(name: string): Command {
   const command = commands.find((command) => command.name === name);
   if (!command) throw new Error(`no command called ${name}`);
   return command;
@@ -28,11 +28,6 @@ function commandCalled(name: string): Command {
 export function commandButton(icon: Icon, label: string, name: string): HTMLButtonElement {
   const { run, keys } = commandCalled(name);
   return iconButton(icon, label, run, keys?.[0]);
-}
-
-/** The shortcut of a command, for the end of a row. */
-export function keysOf(name: string): HTMLElement {
-  return el("kbd", {}, shownKeys(commandCalled(name).keys![0]!));
 }
 
 export function shownKeys(keys: string): string {

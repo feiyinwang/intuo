@@ -26,7 +26,9 @@ body { display: flex; flex-direction: column; }
 @media (min-width: 701px) {
   .top:has(+ .middle > .sidebar:not([hidden])) { inset-inline-start: calc(var(--sidebar) + 17px); padding-inline-start: 10px; }
   .top:has(+ .middle > .calendar:not([hidden])) { inset-inline-end: calc(var(--calendar) + 17px); }
-  .middle:has(> .sidebar:not([hidden])) .pane:first-child .pane-head { padding-inline-start: 74px; }
+  /* The open sidebar has a search of its own. */
+  .top:has(+ .middle > .sidebar:not([hidden])) > [aria-label="Search"] { display: none; }
+  .middle:has(> .sidebar:not([hidden])) .pane:first-child .pane-head { padding-inline-start: 42px; }
   .window-buttons .middle > .sidebar { padding-top: 52px; }
 }
 .pane:last-child .pane-head { padding-inline-end: 42px; }

@@ -1,10 +1,9 @@
-import { keysOf } from "../commands/commands.ts";
+import { commandButton, commandCalled } from "../commands/commands.ts";
 import { engine } from "../engine-link/link.ts";
 import { showToday } from "../daily/daily.ts";
-import { el, icon, iconButton } from "../look/dom.ts";
+import { el, icon, iconButton, windowHandle } from "../look/dom.ts";
 import { titleOf } from "../page/title.ts";
 import { show } from "../panes/panes.ts";
-import { searchNotes } from "../search/search.ts";
 import { changeSettings, settings } from "../settings/settings.ts";
 
 const RECENT = 12;
@@ -16,8 +15,15 @@ export function sidebar(): Sidebar {
   const dom = el(
     "nav",
     { class: "sidebar", ariaLabel: "Notes" },
-    el("button", { class: "sidebar-row", onclick: searchNotes }, icon("search"), "Search", keysOf("Search notes")),
-    el("button", { class: "sidebar-row", onclick: (event) => void showToday(event.metaKey) }, icon("today"), "Today", keysOf("Open today")),
+    windowHandle(
+      el(
+        "header",
+        { class: "sidebar-head" },
+        "Intuo",
+        commandButton("search", "Search", "Search notes"),
+        iconButton("today", "Today", (event) => void showToday(event.metaKey), commandCalled("Open today").keys![0]),
+      ),
+    ),
     lists,
   );
   let asked = 0;
