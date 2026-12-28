@@ -7,7 +7,10 @@ const LOOK_EVERY = 1000;
 /** The folder Intuo found missing when it started. It starts again once that is back. */
 const atStart = (globalThis as { missingFolder?: string }).missingFolder;
 
-/** Looks when something fails, changes or the person comes back. `keep` makes unsaved words safe, `after` goes on. */
+/**
+ * Looks every second, as nothing tells of an ejected disk, and at once when something fails or changes.
+ * `keep` makes unsaved words safe, `after` goes on.
+ */
 export async function watchFolder(keep: () => Promise<unknown>, after: () => void): Promise<void> {
   const choose = chooseFolder && (() => void keep().then(chooseFolder));
   if (atStart !== undefined) {
@@ -15,14 +18,14 @@ export async function watchFolder(keep: () => Promise<unknown>, after: () => voi
     return new Promise(() => {});
   }
   let shown: HTMLElement | undefined;
-  let again: ReturnType<typeof setTimeout> | undefined;
+  let again = setTimeout(() => look(), LOOK_EVERY);
   const cover = (covered: boolean) => document.querySelectorAll<HTMLElement>(".top, .middle").forEach((part) => (part.inert = covered));
 
   const look = async () => {
     const missing = await engine("missingFolder", {});
     clearTimeout(again);
+    again = setTimeout(look, LOOK_EVERY);
     if (missing !== null) {
-      again = setTimeout(look, LOOK_EVERY);
       if (shown) return;
       shown = screen(missing, choose);
       document.body.append(shown);
@@ -37,7 +40,6 @@ export async function watchFolder(keep: () => Promise<unknown>, after: () => voi
   };
   onTrouble(look);
   onChangedOutside(look);
-  addEventListener("focus", look);
 }
 
 function screen(folder: string, choose: (() => void) | undefined): HTMLElement {

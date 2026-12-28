@@ -35,10 +35,9 @@ test("while the notes folder is away a page says so, no new folder is made, and 
   assert.equal((await page.locator(".box .cm-content").innerText()).trim(), "on");
 });
 
-test("coming back to the window is enough to hear of it", async (t) => {
+test("a folder that goes away in silence, like a disk that is ejected, is noticed too", async (t) => {
   const { app, folder, away } = await started(t);
   renameSync(folder, away);
-  await app.page.evaluate(() => dispatchEvent(new Event("focus")));
   await app.page.getByRole("alert").waitFor();
 });
 
