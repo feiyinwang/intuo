@@ -22,12 +22,31 @@ export type App = {
   start(address?: string): Promise<void>;
   /** Ends the engine at once, like a crash. */
   crash(): Promise<void>;
+  /** Fails when the page had an error of its own. */
   close(): Promise<void>;
 };
 
 /** Waits until something is there and has stopped moving, so that a click meets it. */
 export async function atRest(one: Locator): Promise<void> {
   await one.evaluate((one) => Promise.all(one.getAnimations().map((moving) => moving.finished)));
+}
+
+/** Where something is, once it has stood still for a few pictures. A plain `boundingBox` also answers while it is being laid out or drawn anew. */
+export async function placeOf(one: Locator): Promise<DOMRect> {
+  for (;;) {
+    await one.waitFor();
+    const found: DOMRect | null = await one.evaluate(async (one) => {
+      let place = one.getBoundingClientRect();
+      for (let still = 0; still < 6; ) {
+        await new Promise(requestAnimationFrame);
+        const now = one.getBoundingClientRect();
+        still = now.x === place.x && now.y === place.y ? still + 1 : 0;
+        place = now;
+      }
+      return one.isConnected ? place.toJSON() : null;
+    });
+    if (found) return found;
+  }
 }
 
 /** The real interface and engine in a browser of their own, on invented notes or on a folder that is only a copy. */
@@ -52,7 +71,8 @@ export async function launch(notes: Record<string, string> | string, size = { wi
   let engine = await serve();
   const browser = await chromium.launch(process.platform === "linux" ? { executablePath: "/usr/bin/google-chrome" } : { channel: "chrome" });
   const page = await browser.newPage({ viewport: size });
-  page.on("pageerror", (error) => console.error("page error:", error.stack));
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
   return {
     page,
     browser,
@@ -80,6 +100,7 @@ export async function launch(notes: Record<string, string> | string, size = { wi
       await browser.close();
       engine.kill("SIGKILL");
       rmSync(folder, { recursive: true, force: true });
+      if (errors.length) throw new AggregateError(errors, `error on the page: ${errors[0]!.stack}`);
     },
   };
 }

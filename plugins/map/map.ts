@@ -205,6 +205,7 @@ class MapView {
     const notes = await Promise.all(others.map(openNote));
     // The page's own cards are on screen first.
     if (this.connects && !query) await new Promise((painted) => requestAnimationFrame(() => setTimeout(painted)));
+    while (this.board.pressed) await new Promise(requestAnimationFrame);
     if (ask !== this.asked) return;
     this.refresh();
     const { root, held: card } = this.place;
@@ -474,7 +475,7 @@ class MapView {
     if (plate !== FIRST) return found(this.row());
     if (held === null || kids.length > 1 || query) return unique([...found(kids), ...guests]);
     const { depth } = tree.dot(held);
-    return unique([...kids, ...guests, ...tree.dots.filter((dot) => dot.depth === depth && tree.isInside(dot.id, NOTE)).map((dot) => dot.id)]);
+    return unique([...kids, ...guests, ...tree.dots.filter((dot) => dot.id !== NOTE && dot.depth === depth && tree.isInside(dot.id, NOTE)).map((dot) => dot.id)]);
   }
 
   /** The dots of the level that is on the table. */
@@ -748,7 +749,8 @@ class MapView {
     const { kids } = this.tree.dot(id);
     const face = this.tree.face(id);
     if (this.tree.dot(id).form === "page") face.title = this.nameOf(id);
-    if (!face.words) face.words = kids.slice(0, 2).map((kid) => this.tree.title(kid)).join("\n");
+    if (!face.words) face.words = kids.map((kid) => this.tree.title(kid)).filter(Boolean).slice(0, 2).join("\n");
+    face.picture ||= kids.map((kid) => this.tree.face(kid).picture).find(Boolean) ?? "";
     const { path } = this.noteOf(id);
     return { id, face, name: this.nameOf(id, 40), address: face.picture && addressOf(path, face.picture), tag: face.page && !tag ? "has its own page" : tag, inside: kids.length };
   }

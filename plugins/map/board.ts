@@ -74,6 +74,8 @@ export class Board {
   private search: HTMLInputElement;
   private cards = new Map<number, HTMLElement>();
   private scene: Scene | undefined;
+  /** A card is under the finger, so it can't be drawn again now. */
+  pressed = false;
   private shown = FIRST_SHOWN;
   private drawn = 0;
   /** How far the table was scrolled before a card was held, and how many cards it had. */
@@ -249,6 +251,7 @@ export class Board {
     });
     let near: Near = null;
     let carried = false;
+    this.pressed = true;
     const move = (event: PointerEvent) => {
       const [x, y] = [event.clientX - down.clientX, event.clientY - down.clientY];
       if (!carried && Math.hypot(x, y) < FAR_ENOUGH) return;
@@ -275,6 +278,7 @@ export class Board {
       for (const [one, other] of this.cards) other.classList.toggle("near", near?.how === "card" && near.id === one);
     };
     const up = (event: PointerEvent) => {
+      this.pressed = false;
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
       removeEventListener("pointercancel", up);

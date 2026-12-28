@@ -8,6 +8,7 @@ import { completeLinks } from "../links/complete.ts";
 import { toCard } from "../links/to-card.ts";
 import { flyFrom, rise, slipBehind } from "../look/motion.ts";
 import { el, iconButton } from "../look/dom.ts";
+import { choosePictures } from "../pictures/add-pictures.ts";
 import { pictures } from "../pictures/pictures.ts";
 import type { OpenNote } from "../saving/open-note.ts";
 import { titleAndRest } from "../write/title-and-rest.ts";
@@ -123,13 +124,14 @@ export class Box {
           EditorView.contentAttributes.of({ spellcheck: "true", autocorrect: "on", autocapitalize: "sentences", "aria-label": "Write an idea" }),
           EditorView.updateListener.of((update) => {
             if (!update.docChanged) return;
-            this.dom.classList.toggle("has-words", this.words.trim() !== "");
             this.keeping ??= this.keep();
           }),
         ],
       }),
     });
-    this.dom = el("div", { class: `box${draft.trim() ? " has-words" : ""}` }, this.target, this.view.dom, iconButton("send", "Send", () => (this.send(), this.focus()), "Mod-Enter"));
+    const send = iconButton("send", "Send", () => (this.send(), this.focus()), "Mod-Enter");
+    send.classList.add("send");
+    this.dom = el("div", { class: "box" }, this.target, iconButton("add", "Add pictures", () => choosePictures(this.view)), this.view.dom, send);
     this.dom.onpointerdown = (event) => {
       if (event.target !== this.dom) return;
       event.preventDefault();

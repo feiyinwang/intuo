@@ -148,3 +148,10 @@ test("a new line at the end of an open card stays in it", async (t) => {
   await app.page.keyboard.type("closed");
   await saved(app, TRIP.replace("Main St", "Main St\n\t\t- closed"));
 });
+
+test("on a phone every card has a row of its own, in sight", async (t) => {
+  const app = await open(t);
+  await app.page.setViewportSize({ width: 375, height: 700 });
+  const [first, next] = [(await card(app, "Buy a bike").boundingBox())!, (await app.cards.nth(1).boundingBox())!];
+  assert.ok(next.y > first.y + first.height && next.x + next.width <= 375, JSON.stringify(next));
+});

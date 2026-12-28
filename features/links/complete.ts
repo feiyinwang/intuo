@@ -6,7 +6,8 @@ import { el } from "../look/dom.ts";
 import { popup, putBeside } from "../look/popup.ts";
 import { noteName } from "../search/note-name.ts";
 
-type Offer = { title: string; detail: string; link: string };
+/** A new page has no link here: it is called what stands there when it is taken. */
+type Offer = { title: string; detail: string; link?: string };
 type Asked = { from: number; query: string; sign: string };
 
 const MOST = 8;
@@ -30,7 +31,7 @@ async function offers({ query, sign }: Asked): Promise<Offer[]> {
   const notes = (await engine("names", { query, limit: MOST })).map(({ path, link }) => ({ title: link.slice(link.lastIndexOf("/") + 1), detail: path.slice(0, Math.max(path.lastIndexOf("/"), 0)), link }));
   const name = noteName(query);
   const known = notes.some(({ title }) => title.toLowerCase() === name.toLowerCase());
-  const added = name && !known && sign !== "@" ? [{ title: `New page “${name}”`, detail: "", link: name }] : [];
+  const added = name && !known && sign !== "@" ? [{ title: `New page “${name}”`, detail: "" }] : [];
   return words || sign === "@" ? [...days, ...notes, ...added] : [...notes, ...days];
 }
 
@@ -120,10 +121,10 @@ class Menu {
     const { state } = this.view;
     const offer = this.found[index];
     if (!offer || !this.asked) return;
-    const { from } = this.asked;
+    const { from, query } = this.asked;
     const { head } = state.selection.main;
     const to = state.sliceDoc(head, head + 2) === "]]" ? head + 2 : head;
-    const insert = `[[${offer.link}]]`;
+    const insert = `[[${offer.link ?? noteName(query)}]]`;
     this.view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, userEvent: "input.complete" });
     this.close();
   }

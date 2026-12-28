@@ -1,5 +1,5 @@
 import type { Extension } from "@codemirror/state";
-import type { EditorView } from "@codemirror/view";
+import { EditorView } from "@codemirror/view";
 import { undo } from "@codemirror/commands";
 import { Box } from "../box/box.ts";
 import { cardEvents } from "../cards/card-actions.ts";
@@ -31,8 +31,10 @@ export async function openPage(path: string): Promise<Page> {
     did: (what) => notice(what, { name: "Undo", run: () => (undo(view), view.focus()) }),
     say: (words) => box.say(words),
   });
+  /** What the box covers doesn't count as in sight. */
+  const underBox = EditorView.scrollMargins.of(({ scrollDOM }) => ({ bottom: note.writable ? Math.max(0, scrollDOM.getBoundingClientRect().bottom - box.dom.getBoundingClientRect().top) : 0 }));
   const stage = dom.appendChild(el("div", { class: "stage" }));
-  const view = editor(note, stage, [cards, events, extensions(path)]);
+  const view = editor(note, stage, [cards, events, underBox, extensions(path)]);
   const box = new Box(view, note, draft);
   const head = el("div", { class: "page-head" }, el("h1", { class: "page-title" }, titleOf(path)));
   view.scrollDOM.prepend(head);

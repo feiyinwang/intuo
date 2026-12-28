@@ -50,6 +50,23 @@ test("pictures show in the note and on a card, and a lost one says so", async (t
   assert.equal(app.read("Ideas/Trip.md"), text);
 });
 
+test("a card's picture keeps the same margin of paper on three sides", async (t) => {
+  const app = await open(t, "- ![[red dot.svg]] Card\n");
+  await loaded(app, ".card-picture");
+  const margins = await app.page.locator(".card-picture").evaluate((image: HTMLElement) => {
+    const front = image.parentElement!;
+    return [image.offsetLeft, image.offsetTop, front.clientWidth - image.offsetLeft - image.offsetWidth];
+  });
+  assert.deepEqual(margins, [8, 8, 8]);
+});
+
+test("the plus in the box adds a picture from the device", async (t) => {
+  const app = await open(t, "Words");
+  const [chooser] = await Promise.all([app.page.waitForEvent("filechooser"), app.page.getByRole("button", { name: "Add pictures", exact: true }).click()]);
+  await chooser.setFiles({ name: "dot.svg", mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>') });
+  await loaded(app, ".box .picture");
+});
+
 test("a pasted picture is stored beside the note", async (t) => {
   const app = await open(t, "Words");
   await paste(app, ".box .cm-content");

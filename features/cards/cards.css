@@ -1,5 +1,6 @@
 .stage {
-  .card-row { container-type: inline-size; display: flex; align-items: start; gap: 24px; margin-inline: -20px; padding: 11px 0; }
+  .cm-scroller { container-type: inline-size; }
+  .card-row { display: flex; align-items: start; gap: 24px; margin-inline: -20px; padding: 11px 0; }
   .card-cell { flex: 0 0 calc(50% - 12px); min-width: 0; display: flex; flex-direction: column; gap: 14px; }
   .card {
     position: relative; isolation: isolate; height: 220px; border-radius: 18px;
@@ -39,7 +40,7 @@
   .inner-row { margin-inline: 0; }
 }
 @media (hover: none) { .stage .card-tools { opacity: 1; & .icon-button { scale: 1; } } }
-@container (max-width: 499px) { .stage .card-row { flex-wrap: wrap; row-gap: 22px; } .stage .card-cell { flex-basis: 100%; } }
+@container (max-width: 539px) { .stage .card-row { flex-wrap: wrap; row-gap: 22px; } .stage .card-cell { flex-basis: 100%; } }
 
 .sheet, .card-front { border-radius: 18px; }
 .sheet { position: absolute; inset: 0; z-index: -1; background: var(--leaf); box-shadow: 0 0 0 1px var(--edge), 0 4px 10px -6px var(--shade); transition: transform 500ms var(--spring); transform: rotate(2deg) translate(4px, -3px); --fanned: rotate(5deg) translate(11px, -7px); }
@@ -68,7 +69,7 @@
 .stage.whole-page {
   position: relative; flex: 1; top: 0; left: 0; translate: none; width: 100%; max-height: none;
   & .open-paper { display: none; }
-  & .cm-content { max-width: 740px; padding: 96px 40px 40px; }
+  & .cm-content { max-width: 740px; padding: 96px 40px 120px; }
 }
 .page:has(.whole-page) > .behind { display: none; }
 .sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 12px; padding: 12px 0; }

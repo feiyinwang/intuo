@@ -56,6 +56,16 @@ test("[[ and @ offer pages and days, in the note and in the box", async (t) => {
   await saved(app, "b.md", `${line} and [[New place]]`);
 });
 
+test("a letter typed just before a new page is taken is not lost", async (t) => {
+  const app = await open(t, "b.md");
+  await app.page.keyboard.type("[[New plac");
+  await app.page.locator(".link-menu", { hasText: "New page" }).waitFor();
+  await app.page.route("**/call", async (route) => (await new Promise((later) => setTimeout(later, 300)), route.continue()));
+  await app.page.keyboard.type("e");
+  await app.page.keyboard.press("Tab");
+  assert.equal(await app.page.locator(".box .cm-content").innerText(), "[[New place]]");
+});
+
 test("a click opens the page, and a page that isn't there starts beside the note", async (t) => {
   const app = await open(t, "Ideas/Trip.md");
   await app.page.locator(".wiki", { hasText: "Lisbon" }).click();

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { dayName } from "../../features/daily/dates.ts";
-import { type App, atRest, launch } from "../../tools/page.ts";
+import { type App, atRest, launch, placeOf } from "../../tools/page.ts";
 
 const TODAY = `${dayName(new Date())}.md`;
 const COFFEE = "Some words first.\n\n- Grind\n\t- fine\n- Time\n\t- 28 s\n- Heat\n";
@@ -24,7 +24,7 @@ async function toMap(app: App): Promise<void> {
 const find = (app: App, words: string) => app.page.getByRole("searchbox").fill(words);
 /** Clicks the dot with this name beside it. */
 async function dot(app: App, name: string): Promise<void> {
-  const label = (await app.page.locator(".map-label", { hasText: new RegExp(`^${name}$`) }).boundingBox())!;
+  const label = await placeOf(app.page.locator(".map-label", { hasText: new RegExp(`^${name}$`) }));
   await app.page.mouse.click(label.x - 12, label.y + 10);
 }
 const loose = (app: App, name: string) => app.page.locator(".map-queue .idea").filter({ has: app.page.locator(".idea-title", { hasText: name }) });
@@ -46,7 +46,7 @@ async function file(app: App, wanted: string | RegExp, path = "a.md"): Promise<v
 const fan = (app: App) => app.page.locator(".fan-button.fan-combine");
 /** Holds one card over another until the two buttons come. */
 async function hold(app: App, one: string, other: string): Promise<void> {
-  const [from, to] = [(await loose(app, one).boundingBox())!, (await loose(app, other).boundingBox())!];
+  const [from, to] = [await placeOf(loose(app, one)), await placeOf(loose(app, other))];
   const { mouse } = app.page;
   await mouse.move(from.x + 60, from.y + 60);
   await mouse.down();
@@ -78,7 +78,7 @@ test("pick a card, then another: the two buttons put it inside or combine them",
 test("dragging does the same: a rest opens the buttons, a quick drop goes inside, the slot combines", async (t) => {
   const app = await open(t, { "a.md": COFFEE });
   await hold(app, "Heat", "Grind");
-  const place = (await fan(app).boundingBox())!;
+  const place = await placeOf(fan(app));
   await app.page.mouse.move(place.x + 32, place.y + 32, { steps: 4 });
   await app.page.mouse.up();
   await app.page.locator(".meet textarea").waitFor();
@@ -94,14 +94,29 @@ test("dragging does the same: a rest opens the buttons, a quick drop goes inside
   await file(app, "Some words first.\n\n- Grind\n\t- fine\n\t- Heat\n- Time\n\t- 28 s\n");
 });
 
+test("linked cards that arrive while a card is held wait until it is let go", async (t) => {
+  const app = await open(t, { "a.md": COFFEE });
+  await app.page.route("**/call", async (route) => (await new Promise((later) => setTimeout(later, 500)), route.continue()));
+  await find(app, "28");
+  const grip = await placeOf(loose(app, "Heat"));
+  await app.page.mouse.move(grip.x + 60, grip.y + 60);
+  await app.page.mouse.down();
+  await app.page.mouse.move(grip.x + 90, grip.y + 90, { steps: 3 });
+  await app.page.waitForTimeout(900);
+  assert.equal(await app.page.locator(".idea.carried").count(), 1);
+  assert.equal(await app.page.locator(".map-queue .idea").count(), 3, "with the place it came from");
+  await app.page.mouse.up();
+  await app.page.waitForFunction(() => document.querySelectorAll(".map-queue .idea").length === 1);
+});
+
 test("a card dropped on nothing stays there and changes no byte", async (t) => {
   const app = await open(t, { "a.md": COFFEE });
-  const before = (await loose(app, "Heat").boundingBox())!;
+  const before = await placeOf(loose(app, "Heat"));
   await app.page.mouse.move(before.x + 60, before.y + 60);
   await app.page.mouse.down();
   await app.page.mouse.move(before.x + 20, before.y + 360, { steps: 5 });
   await app.page.mouse.up();
-  const after = (await loose(app, "Heat").boundingBox())!;
+  const after = await placeOf(loose(app, "Heat"));
   assert.ok(Math.abs(after.y - before.y - 300) < 4, `${after.y - before.y}`);
   await app.page.waitForTimeout(700);
   assert.equal(app.read("a.md"), COFFEE);
@@ -284,8 +299,11 @@ test("a file that isn't plain text can be looked at, not changed", async (t) => 
 });
 
 test("a picture is shown, and a card that is a link opens its page", async (t) => {
-  const app = await open(t, { "a.md": "- ![[dot.svg]]\n- [[Kettle]]\n", "Kettle.md": "hot", "dot.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9"/></svg>' });
+  const app = await open(t, { "a.md": "- ![[dot.svg]]\n- [[Kettle]]\n- Cup\n\t- ![[dot.svg]]\n\t- blue\n", "Kettle.md": "hot", "dot.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9"/></svg>' });
   await app.page.waitForFunction(() => document.querySelector<HTMLImageElement>(".idea-picture")?.naturalWidth === 9);
+  const cup = loose(app, "Cup");
+  assert.equal(await cup.locator(".idea-picture").count(), 1, "also one on a line inside");
+  assert.equal(await cup.locator(".idea-words").innerText(), "blue");
   await loose(app, "Kettle").first().click();
   await button(app, "Open its page").click();
   await app.page.locator(".page-title", { hasText: "Kettle" }).waitFor();
@@ -346,7 +364,7 @@ test("two cards of different pages are combined on today's page", async (t) => {
   await find(app, "t");
   await loose(app, "Bread").waitFor();
   await hold(app, "Time", "Bread");
-  const place = (await fan(app).boundingBox())!;
+  const place = await placeOf(fan(app));
   await app.page.mouse.move(place.x + 32, place.y + 32, { steps: 4 });
   await app.page.mouse.up();
   await app.page.locator(".meet textarea").waitFor();
@@ -456,7 +474,7 @@ test("a second click on a card or a dot goes into it", async (t) => {
   await button(app, "Add").click();
   await file(app, `${COFFEE.trimEnd()}\n\t- rises\n`);
   await app.page.keyboard.press("Escape");
-  const label = (await app.page.locator(".map-label", { hasText: /^Kiln/ }).boundingBox())!;
+  const label = await placeOf(app.page.locator(".map-label", { hasText: /^Kiln/ }));
   await app.page.mouse.dblclick(label.x - 12, label.y + 10);
   await here("Kiln");
   await loose(app, "a").waitFor();

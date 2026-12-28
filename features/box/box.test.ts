@@ -37,7 +37,7 @@ test("Enter on an empty line steps out, then sends", async (t) => {
   const app = await open(t, "");
   for (const key of ["O", "n", "e", "Enter", "Tab", "a", "Enter", "Enter", "Enter"]) await app.page.keyboard.press(key);
   await saved(app, "- One\n  - a");
-  assert.equal(await app.page.locator(".box.has-words").count(), 0);
+  assert.match(await inBox(app), /^Write an idea/);
 });
 
 test("words go into the open card until it is let go", async (t) => {
@@ -77,7 +77,7 @@ test("unsent words are there after another note and after a crash", async (t) =>
   await app.page.locator(".box").waitFor();
   assert.doesNotMatch(await inBox(app), /half/);
   await app.start("/?note=a.md");
-  await app.page.locator(".box.has-words").waitFor();
+  await app.page.locator(".box").getByText("half an id").waitFor();
   assert.match(await inBox(app), /half an id/);
   assert.equal(app.read("a.md"), TRIP);
 });
@@ -88,4 +88,16 @@ test("sending works by touch size too", async (t) => {
   await app.page.getByRole("button", { name: "Send" }).click();
   await saved(app, `${TRIP}- From the phone\n`);
   assert.ok(await app.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});
+
+test("a card sent into a long note is not hidden by the box over it", async (t) => {
+  const app = await open(t, Array.from({ length: 30 }, (_, index) => `- Idea ${index}\n`).join(""));
+  await app.page.keyboard.type("The last one");
+  await app.page.keyboard.press("ControlOrMeta+Enter");
+  const sent = app.cards.filter({ hasText: "The last one" });
+  await sent.waitFor();
+  await app.page.waitForTimeout(700);
+  const [card, box, page] = [(await sent.boundingBox())!, (await app.page.locator(".box").boundingBox())!, (await app.page.locator(".stage").boundingBox())!];
+  assert.ok(card.y + card.height <= box.y, `${card.y + card.height} ${box.y}`);
+  assert.ok(page.y + page.height > box.y + box.height, "the note goes on under the box");
 });

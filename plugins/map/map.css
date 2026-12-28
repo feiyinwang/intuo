@@ -75,7 +75,7 @@
 .idea-mark { color: var(--ink-soft); margin-inline-end: 6px; }
 /* Lines that don't fit go to a second column, out of sight, so none is cut in half. */
 .idea-words { white-space: pre-line; flex: 1 1 0; min-height: 0; margin-top: 4px; columns: 1; column-fill: auto; font-size: 14px; line-height: 1.4; font-weight: 400; color: var(--count); overflow: hidden; overflow-wrap: anywhere; &.code { font: 12px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; background: var(--leaf); border-radius: 7px; padding: 6px 8px; } }
-.idea-picture { flex: 1 1 60px; min-height: 0; width: calc(100% + 32px); margin: -14px -16px 8px; object-fit: cover; &:last-child { margin-bottom: -12px; } & ~ .idea-title { -webkit-line-clamp: 1; } & ~ .idea-words { flex: none; height: 1.4em; } }
+.idea-picture { flex: 1 1 60px; min-height: 0; width: calc(100% + 18px); margin: -7px -9px 8px; border-radius: 9px; object-fit: cover; &:last-child { margin-bottom: -5px; } & ~ .idea-title { -webkit-line-clamp: 1; } & ~ .idea-words { flex: none; height: 1.4em; } }
 .idea-steps { display: flex; gap: 12px; margin-top: auto; padding-top: 6px; font-size: 13px; color: var(--ink-soft); }
 .idea-step:hover { color: var(--ink); }
 .idea-tag { flex: none; margin-top: auto; padding-top: 6px; font-size: 13px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
