@@ -5,6 +5,7 @@ import { cardShown, leaveCard, rewrite } from "../cards/card-actions.ts";
 import { aimAt, cardAt, cardsField, linesOf } from "../cards/folds.ts";
 import { engine } from "../engine-link/link.ts";
 import { completeLinks } from "../links/complete.ts";
+import { linkChips } from "../link-chips/link-chips.ts";
 import { toCard } from "../links/to-card.ts";
 import { flyFrom, rise, slipBehind } from "../look/motion.ts";
 import { el, iconButton } from "../look/dom.ts";
@@ -120,6 +121,7 @@ export class Box {
           levels,
           completeLinks,
           toCard(note.path),
+          linkChips,
           pictures(note.path, "as a thing"),
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({ spellcheck: "true", autocorrect: "on", autocapitalize: "sentences", "aria-label": "Write an idea" }),

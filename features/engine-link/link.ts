@@ -12,6 +12,9 @@ export type Settings = { dailyFolder: string; pinned: string[]; open: string[]; 
 /** A line in another note that links here, and the line of this note it is about, from 1. */
 export type Mention = { path: string; link: string; line: string; about: number | null };
 
+/** What a page on the web says about itself. Any part but the title can be empty. */
+export type WebPage = { title: string; about: string; site: string; picture: string; icon: string };
+
 type Calls = {
   open: [{ path: string }, Opened];
   draft: [{ path: string }, string];
@@ -26,6 +29,7 @@ type Calls = {
   peek: [{ link: string }, { path: string; text: string; linked: number } | null];
   move: [{ from: string; to: string | null }, { path: string; changed: string[] }];
   addPicture: [{ path: string; data: string }, null];
+  webPage: [{ address: string }, WebPage | null];
   settings: [Record<never, never>, Settings];
   changeSettings: [{ settings: Settings }, null];
 };

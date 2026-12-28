@@ -1,0 +1,21 @@
+.link-chip {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: 26px; padding: 0 9px 0 7px; vertical-align: -2px; border-radius: 13px; text-indent: 0;
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--line); font-size: 0.85em; cursor: pointer;
+  & span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.link-chip:hover { background: var(--hover); }
+.link-chip.asked { color: var(--ink-soft); animation: asked 1s ease-in-out infinite alternate; }
+@keyframes asked { to { opacity: 0.55; } }
+.link-sign, .link-chip .icon, .link-site .icon { width: 14px; height: 14px; flex: none; border-radius: 3px; }
+.cm-editor .cm-panels:has(.link-previews) { background: none; color: inherit; border: 0; }
+.link-previews { display: grid; gap: 6px; max-height: 30vh; overflow: auto; }
+.link-previews:not(:empty) { padding-top: 10px; }
+.link-preview { position: relative; width: 100%; max-width: 440px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); letter-spacing: 0; font-size: 14px; line-height: 20px; animation: unfold 200ms var(--out); transform-origin: top left; }
+@keyframes unfold { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+.link-open { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 40px 10px 14px; text-align: start; color: var(--ink-soft); cursor: pointer; border-radius: inherit; }
+.link-words { flex: 1; min-width: 0; display: grid; & > *, & { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } & strong { color: var(--ink); font-size: 15px; font-weight: 600; } }
+.link-site { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.link-picture { flex: none; width: 104px; height: 64px; object-fit: cover; border-radius: 10px; }
+.link-preview > .icon-button { position: absolute; inset: 6px 6px auto auto; }
+@media (max-width: 500px) { .link-open { padding-inline-end: 34px; } .link-picture { width: 48px; height: 48px; } }
+@media (prefers-reduced-motion: reduce) { .link-chip.asked, .link-preview { animation: none; } }

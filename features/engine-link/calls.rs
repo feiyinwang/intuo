@@ -7,6 +7,7 @@ use crate::pictures::{Pictures, add};
 use crate::saving::{Saving, Typed};
 use crate::search::{Hit, by_name, search};
 use crate::settings::{FILE, Settings};
+use crate::web_page::web_page;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashSet;
@@ -69,6 +70,10 @@ pub enum Call {
     AddPicture {
         path: String,
         data: String,
+    },
+    /// What a page on the web says it is about, or null.
+    WebPage {
+        address: String,
     },
     Settings,
     ChangeSettings {
@@ -151,6 +156,7 @@ impl Engine {
             Call::Peek { link } => json!(peek(&self.notes(), &link)),
             Call::Move { from, to } => self.move_note(&from, to)?,
             Call::AddPicture { path, data } => json!(add(&self.folder, &path, &data)?),
+            Call::WebPage { address } => json!(web_page(&address)?),
             Call::Settings => json!(self.settings()?),
             Call::ChangeSettings { settings } => {
                 json!(self.state.stash(FILE, &serde_json::to_vec_pretty(&settings)?)?)

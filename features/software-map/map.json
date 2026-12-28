@@ -17,6 +17,7 @@
    "features/daily",
    "features/engine-link",
    "features/find",
+   "features/link-chips",
    "features/links",
    "features/look",
    "features/moving",
@@ -53,6 +54,7 @@
    "features/box",
    "features/engine-link",
    "features/files",
+   "features/link-chips",
    "features/links",
    "features/moving",
    "features/notes",
@@ -79,6 +81,7 @@
    "features/cards",
    "features/engine-link",
    "features/files",
+   "features/link-chips",
    "features/links",
    "features/look",
    "features/pictures",
@@ -242,6 +245,7 @@
   "uses": [
    "features/box",
    "features/files",
+   "features/link-chips",
    "features/links",
    "features/moving",
    "features/notes",
@@ -257,6 +261,7 @@
    "features/cards",
    "features/combine",
    "features/daily",
+   "features/link-chips",
    "features/links",
    "features/moving",
    "features/page",
@@ -310,6 +315,30 @@
   ],
   "tests": [
    "features/find/find.test.ts"
+  ]
+ },
+ {
+  "id": "link-chips",
+  "folder": "features/link-chips",
+  "name": "Link chips",
+  "zh": "链接小卡",
+  "does": "Turns a web address into its page's name, and shows what the page is about below the words.",
+  "where": "In the box, after you paste a web address or type one and a space",
+  "limit": null,
+  "uses": [
+   "features/engine-link",
+   "features/look",
+   "features/write"
+  ],
+  "usedBy": [
+   "app",
+   "engine",
+   "features/box",
+   "features/engine-link"
+  ],
+  "tests": [
+   "features/link-chips/link-chips.test.ts",
+   "features/link-chips/web_page.rs"
   ]
  },
  {
@@ -367,6 +396,7 @@
    "features/cards",
    "features/combine",
    "features/commands",
+   "features/link-chips",
    "features/links",
    "features/notice",
    "features/page",
@@ -741,6 +771,7 @@
    "features/box",
    "features/cards",
    "features/combine",
+   "features/link-chips",
    "features/links",
    "features/page",
    "features/pictures",

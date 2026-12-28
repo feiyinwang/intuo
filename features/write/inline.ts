@@ -4,7 +4,8 @@ export type Kind = "strong" | "emphasis" | "struck" | "code" | "wiki" | "embed" 
 export type Span = { kind: Kind; from: number; to: number; marks: [number, number][]; target: string };
 
 const WORD = /[\p{L}\p{N}_]/u;
-const ADDRESS = /https?:\/\/[^\s<>\]]*[^\s<>\].,;:!?'"，。；：！？）]/y;
+/** Ends before a sign that belongs to the sentence. A pair of brackets inside is part of it. */
+const ADDRESS = /https?:\/\/[^\s<>\]]*(?:\([^\s<>()\]]*\)|[^\s<>\].,;:!?'"，。；：！？）])/y;
 const LINK = /(!?)\[((?:\\.|[^\]\\])*)\]\((<[^>\n]*>|(?:[^\s()]|\([^\s()]*\))*)(?:\s+"[^"]*")?\)/y;
 const WIKI = /(!?)\[\[((?:(?!\[\[|\]\]).)+)\]\]/y;
 const KINDS: Record<string, Kind> = { "**": "strong", __: "strong", "*": "emphasis", _: "emphasis", "~~": "struck" };
