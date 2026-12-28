@@ -1,7 +1,7 @@
 import { openOutside, update, versionNews } from "../engine-link/link.ts";
 import { el, iconButton } from "../look/dom.ts";
 
-const OFTEN = 10 * 60 * 1000;
+const OFTEN = 20 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
 const SHOWN_FOR = 8000;
 
@@ -11,12 +11,12 @@ let offered: { version: string; until: number } | undefined;
 /** Asks at the start and while the app is open. `keep` hands over the last words before the app closes. */
 export function watchVersions(keep: () => Promise<unknown>): void {
   const ask = async () => {
+    // A version that was put away comes back after a day, a newer one at once.
+    const known = offered && Date.now() < offered.until ? offered.version : null;
     // Without internet there is no news, and nothing to tell.
-    const news = await versionNews().catch(() => null);
+    const news = await versionNews(known).catch(() => null);
     if (!news) return;
     if (!news.changes) return welcome(news.version);
-    // A version that was put away comes back after a day, a newer one at once.
-    if (news.version === offered?.version && Date.now() < offered.until) return;
     offered = { version: news.version, until: Date.now() + DAY };
     offer(news.version, news.changes, keep);
   };

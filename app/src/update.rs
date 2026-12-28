@@ -12,6 +12,9 @@ use std::process::Command;
 use tauri::{AppHandle, Manager};
 
 const LATEST: &str = "https://api.github.com/repos/feiyinwang/intuo/releases/latest";
+/// Leads to the newest version. GitHub answers this as often as we like, and
+/// the address above only 60 times an hour.
+const NEWEST: &str = "https://github.com/feiyinwang/intuo/releases/latest";
 /// There from the swap until the new app has told about itself.
 const SWAPPED: &str = "updated.txt";
 
@@ -22,21 +25,24 @@ pub struct News {
     changes: Option<Vec<String>>,
 }
 
-/// Tells once that this version is new, or that there is a newer one.
+/// Tells once that this version is new, or that there is a newer one than
+/// this and the one that is `known`.
 #[tauri::command(async)]
-pub fn version_news(app: AppHandle) -> Result<Option<News>, String> {
+pub fn version_news(app: AppHandle, known: Option<String>) -> Result<Option<News>, String> {
     let news = || {
         let state = state(&app)?;
         if state.read(SWAPPED)?.is_some() {
             state.remove(SWAPPED)?;
             return Ok(Some(News { version: app.package_info().version.to_string(), changes: None }));
         }
-        let latest = latest()?;
+        let leads = run("curl", &["-fsS", "--proto", "=https", "--max-time", "20", "-w", "%{redirect_url}", NEWEST])?;
+        let leads = String::from_utf8_lossy(&leads);
+        let version = leads.rsplit_once("/v").map_or("", |(_, version)| version);
         let own = &app.package_info().version;
-        let Some(version) = text(&latest, "/tag_name")?.strip_prefix('v') else { return Ok(None) };
-        if numbers(version) <= Some([own.major, own.minor, own.patch]) {
+        if numbers(version) <= Some([own.major, own.minor, own.patch]) || known.as_deref() == Some(version) {
             return Ok(None);
         }
+        let latest = latest()?;
         let changes = text(&latest, "/body")?.lines().filter_map(|line| line.strip_prefix("- "));
         Ok(Some(News { version: version.into(), changes: Some(changes.map(|line| line.trim().into()).collect()) }))
     };

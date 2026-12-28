@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { test, type TestContext } from "node:test";
-import { type App, launch } from "../../tools/page.ts";
+import { type App, atRest, launch } from "../../tools/page.ts";
 import { dayName } from "../daily/dates.ts";
 
 const TODAY = `${dayName(new Date())}.md`;
@@ -31,7 +31,7 @@ async function hold(app: App, one: string, other: string, rest = true): Promise<
   await mouse.down();
   await mouse.move(to.x + to.width / 2 - 30, to.y + to.height / 2, { steps: 6 });
   await mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 3 });
-  if (rest) await app.page.locator(".fan-combine").waitFor();
+  if (rest) await atRest(app.page.locator(".fan-combine"));
 }
 async function combine(app: App, one: string, other: string): Promise<void> {
   await hold(app, one, other);

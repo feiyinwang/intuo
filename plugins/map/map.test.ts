@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { dayName } from "../../features/daily/dates.ts";
-import { type App, launch } from "../../tools/page.ts";
+import { type App, atRest, launch } from "../../tools/page.ts";
 
 const TODAY = `${dayName(new Date())}.md`;
 const COFFEE = "Some words first.\n\n- Grind\n\t- fine\n- Time\n\t- 28 s\n- Heat\n";
@@ -54,7 +54,7 @@ async function hold(app: App, one: string, other: string): Promise<void> {
   await mouse.down();
   await mouse.move(to.x + 50, to.y + 60, { steps: 5 });
   await mouse.move(to.x + 60, to.y + 60, { steps: 2 });
-  await fan(app).waitFor();
+  await atRest(fan(app));
 }
 
 test("pick a card, then another: the two buttons put it inside or combine them", async (t) => {

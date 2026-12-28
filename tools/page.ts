@@ -25,6 +25,11 @@ export type App = {
   close(): Promise<void>;
 };
 
+/** Waits until something is there and has stopped moving, so that a click meets it. */
+export async function atRest(one: Locator): Promise<void> {
+  await one.evaluate((one) => Promise.all(one.getAnimations().map((moving) => moving.finished)));
+}
+
 /** The real interface and engine in a browser of their own, on invented notes or on a folder that is only a copy. */
 export async function launch(notes: Record<string, string> | string, size = { width: 1200, height: 800 }): Promise<App> {
   const folder = mkdtempSync(join(tmpdir(), "intuo-page-"));
