@@ -59,7 +59,7 @@ addCommands(
   { name: "Open today", keys: ["Mod-t"], run: () => void showToday() },
   { name: "New note", keys: ["Mod-n"], run: newNote },
   { name: "Show or hide the side panel with the calendar", keys: ["Mod-]"], run: toggleCalendar },
-  { name: "Show or hide the sidebar", keys: ["Mod-\\", "Mod-["], run: toggleSidebar },
+  { name: "Show or hide the sidebar", keys: ["Mod-[", "Mod-\\"], run: toggleSidebar },
   { name: "Pin or unpin this note", run: () => (activePage() && togglePin(activePage()!.path), refreshSides()) },
   { name: "Open this note beside", run: () => activePage() && void show(activePage()!.path, true) },
   { name: "Show cards as text, or fold them again", keys: ["Mod-Shift-t"], run: onPage((page) => toggleText(page.view)) },

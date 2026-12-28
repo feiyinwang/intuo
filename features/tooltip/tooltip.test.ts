@@ -14,7 +14,7 @@ const tip = () => app.page.getByRole("tooltip");
 const button = (name: string) => app.page.getByRole("button", { name, exact: true });
 
 test("resting on an icon says what it does and its shortcut, inside the window", async () => {
-  for (const [name, keys] of [["Sidebar", "\\"], ["Search", "O"], ["Side panel", "]"]] as const) {
+  for (const [name, keys] of [["Sidebar", "["], ["Search", "O"], ["Side panel", "]"]] as const) {
     await button(name).hover();
     await tip().filter({ hasText: name }).waitFor();
     assert.ok((await tip().innerText()).endsWith(keys), name);
