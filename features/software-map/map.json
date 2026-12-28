@@ -379,7 +379,9 @@
    "features/update",
    "plugins/map"
   ],
-  "tests": []
+  "tests": [
+   "features/look/press.test.ts"
+  ]
  },
  {
   "id": "moving",

@@ -20,7 +20,7 @@
 
 .link-count {
   float: right; min-width: 20.5px; height: 18px; margin: 5px 0 0 8px; padding: 0 6px; border-radius: 10px; text-indent: 0; letter-spacing: 0;
-  font: 600 13px/18px var(--text-font); color: var(--ink-soft); background: color-mix(in srgb, var(--ink) 9%, transparent); transition: background 50ms; text-align: center;
+  font: 600 13px/18px var(--text-font); color: var(--ink-soft); background: color-mix(in srgb, var(--ink) 9%, transparent); transition: background 50ms, var(--press); text-align: center;
 }
 .link-count:hover { background: color-mix(in srgb, var(--ink) 22%, transparent); color: var(--ink); }
 .page-title .link-count { margin-top: 14px; }

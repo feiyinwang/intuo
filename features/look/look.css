@@ -39,6 +39,7 @@
   --on-strong: light-dark(#fafaf9, #0f0e0d);
   --quiet: light-dark(#706d66, #8f8b85);
   --soft-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --press: transform 160ms var(--out);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   --selection: light-dark(#dcd9d2, #45433d);
 }
@@ -48,6 +49,9 @@ html, body { height: 100%; margin: 0; }
 body { background: var(--frame); color: var(--ink); font: 500 14px/1.4 var(--text-font); overflow: hidden; }
 
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: default; }
+/* Whatever is pressed gives way a little. This is `transform`, so it adds to a `scale` or `translate` of its own. */
+button, .pressable { transition: var(--press); }
+@media (prefers-reduced-motion: no-preference) { :is(button, .pressable):active:not(:disabled, :has(button:active)) { transform: scale(0.97); } }
 :focus-visible { outline: 2px solid var(--ink-soft); outline-offset: 1px; }
 .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .icon-button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--ink-soft); flex: none; }

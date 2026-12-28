@@ -42,7 +42,7 @@ class Sources extends WidgetType {
     const out = el("button", { class: "take-out", ariaLabel: `Take out ${one.shown}`, onclick: (event) => (event.stopPropagation(), takeOut(view, view.posAtDOM(dom), index, one)) }, "Take out");
     const card = el(
       "div",
-      { class: "source", tabIndex: 0, role: "button", ariaLabel: `Open card: ${one.shown}`, onclick: enter, onkeydown: (event) => {
+      { class: "source pressable", tabIndex: 0, role: "button", ariaLabel: `Open card: ${one.shown}`, onclick: enter, onkeydown: (event) => {
         if (event.target !== card || (event.key !== "Enter" && event.key !== " ")) return;
         event.preventDefault();
         event.stopPropagation();

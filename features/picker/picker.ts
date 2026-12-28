@@ -49,7 +49,7 @@ export function pick({ placeholder, value = "", find }: Options): void {
       ...choices.map((choice, index) =>
         el(
           "div",
-          { class: "picker-row", role: "option", onpointermove: () => index !== chosen && mark(index), onclick: (event) => take(index, event.metaKey || event.ctrlKey) },
+          { class: "picker-row pressable", role: "option", onpointermove: () => index !== chosen && mark(index), onclick: (event) => take(index, event.metaKey || event.ctrlKey) },
           el("span", { class: "picker-title" }, choice.title),
           el("span", { class: "picker-detail" }, choice.detail ?? ""),
           ...(choice.keys ? [el("kbd", {}, choice.keys)] : []),
