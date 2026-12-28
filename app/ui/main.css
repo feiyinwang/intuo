@@ -21,15 +21,13 @@ body { display: flex; flex-direction: column; }
 .top-space { flex: 1; }
 .window-buttons .top { padding-inline-start: 84px; }
 .window-buttons .pane:first-child .pane-head { padding-inline-start: 148px; }
-/* The buttons above lie on the first page at the left, and on the last page at the right. */
+/* The buttons above lie on the first page at the left, or on the open sidebar, and on the last page at the right. */
 .pane:first-child .pane-head { padding-inline-start: 74px; }
 @media (min-width: 701px) {
-  .top:has(+ .middle > .sidebar:not([hidden])) { inset-inline-start: calc(var(--sidebar) + 17px); padding-inline-start: 10px; }
   .top:has(+ .middle > .calendar:not([hidden])) { inset-inline-end: calc(var(--calendar) + 17px); }
   /* The open sidebar has a search of its own. */
   .top:has(+ .middle > .sidebar:not([hidden])) > [aria-label="Search"] { display: none; }
-  .middle:has(> .sidebar:not([hidden])) .pane:first-child .pane-head { padding-inline-start: 42px; }
-  .window-buttons .middle > .sidebar { padding-top: 52px; }
+  .middle:has(> .sidebar:not([hidden])) .pane:first-child .pane-head { padding-inline-start: 10px; }
 }
 .pane:last-child .pane-head { padding-inline-end: 42px; }
 .middle { flex: 1; min-height: 0; display: flex; gap: 8px; padding: 8px; }

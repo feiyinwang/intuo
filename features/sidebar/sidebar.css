@@ -1,12 +1,12 @@
 :root { --sidebar: 236px; }
-.sidebar { flex: none; width: var(--sidebar); padding: 8px 4px; overflow: auto; }
+.sidebar { flex: none; display: flex; flex-direction: column; width: var(--sidebar); padding: 8px 4px; }
 .sidebar[hidden] { display: none; }
+/* The Sidebar button of the bar above stands at the left of this row. */
 .sidebar-head {
-  display: flex; align-items: center; gap: 4px; height: 34px; padding-inline: 10px 6px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em;
-  &::before { content: ""; width: 18px; height: 18px; margin-inline-end: 4px; background: url("../../app/icons/logo.svg") center / contain; }
-  & > :first-child { margin-inline-start: auto; }
+  display: flex; align-items: center; justify-content: flex-end; gap: 4px; flex: none; height: 34px; padding-inline-end: 6px;
   & > :last-child { border-radius: 50%; background: var(--hover); color: var(--ink); }
 }
+.sidebar-lists { flex: 1; min-height: 0; overflow: auto; }
 .sidebar h2 { font: inherit; font-size: 12px; color: var(--ink-soft); margin: 18px 10px 4px; }
 .sidebar-row { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 7px 10px; border-radius: 9px; text-align: start; }
 .sidebar-row .icon { color: var(--ink-soft); }

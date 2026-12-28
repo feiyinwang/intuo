@@ -19,7 +19,6 @@ export function sidebar(): Sidebar {
       el(
         "header",
         { class: "sidebar-head" },
-        "Intuo",
         commandButton("search", "Search", "Search notes"),
         iconButton("today", "Today", (event) => void showToday(event.metaKey), commandCalled("Open today").keys![0]),
       ),

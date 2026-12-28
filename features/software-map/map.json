@@ -651,7 +651,7 @@
   "folder": "features/sidebar",
   "name": "Sidebar",
   "zh": "左侧栏",
-  "does": "Intuo's name, search, today, pinned and recent notes. Hidden until you want it.",
+  "does": "Search, today, pinned and recent notes. Hidden until you want it.",
   "where": "Left, ⌘[",
   "limit": null,
   "uses": [
