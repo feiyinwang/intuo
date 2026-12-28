@@ -15,15 +15,13 @@ async function open(t: TestContext, notes: Record<string, string>, address = "/?
   await toMap(app);
   return app;
 }
-/** The map of the page itself. With fewer than two cards all ideas come first, then it is the page's dot. */
-async function toMap(app: App, name = "a"): Promise<void> {
+async function toMap(app: App): Promise<void> {
   await app.page.locator(".cm-content").last().waitFor();
   await app.page.waitForFunction(() => document.querySelector(".pane.active .cm-content"));
   await app.page.keyboard.press("ControlOrMeta+Shift+m");
   await app.page.locator(".map[data-mode]").waitFor();
-  if ((await app.page.locator(".map-name").innerText()) === "All ideas") await dot(app, name);
 }
-const toAll = (app: App) => app.page.locator(".map-trail button", { hasText: "All ideas" }).click();
+const find = (app: App, words: string) => app.page.getByRole("searchbox").fill(words);
 /** Clicks the dot with this name beside it. */
 async function dot(app: App, name: string): Promise<void> {
   const label = (await app.page.locator(".map-label", { hasText: new RegExp(`^${name}$`) }).boundingBox())!;
@@ -132,13 +130,14 @@ test("the keyboard does it all", async (t) => {
     await page.keyboard.press("Escape");
     assert.equal(await page.locator(".idea.core").count(), left && 0);
   }
-  await page.locator(".map-name", { hasText: "All ideas" }).waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator(".map-name").innerText(), "a", "at the top there is nowhere further out");
   await page.keyboard.press("ControlOrMeta+Shift+m");
   await page.locator(".map").waitFor({ state: "detached" });
   assert.ok(await app.text.isVisible());
 });
 
-test("a dot goes down a level, and × comes back up", async (t) => {
+test("a dot goes down a level, × puts the card back and Escape comes back up", async (t) => {
   const app = await open(t, { "a.md": "- a\n\t- b\n\t\t- c\n\t\t- d\n\t- e\n- f\n" });
   await loose(app, "a").click();
   await button(app, "2 inside").click();
@@ -180,13 +179,7 @@ test("a click on a plate brings its cards, and a held one can meet them", async 
   await app.page.keyboard.press("Escape");
   await app.page.keyboard.press("Escape");
   assert.deepEqual(await names(app), ["a", "f"]);
-  await plate(app, 0);
-  await app.page.locator(".map-name", { hasText: "All ideas" }).waitFor();
-  await plate(app, 1);
-  assert.deepEqual(await names(app), ["a"]);
-  assert.equal(await loose(app, "a").locator(".idea-tag").innerText(), "2 cards");
-  await plate(app, 3);
-  assert.deepEqual(await names(app), ["g", "b", "e"]);
+  await plate(app, 2);
   await loose(app, "g").click();
   await meet(app, "b");
   await button(app, "Drop in").click();
@@ -194,7 +187,7 @@ test("a click on a plate brings its cards, and a held one can meet them", async 
   await app.page.locator("div.map-plates").focus();
   await app.page.keyboard.press("PageUp");
   assert.equal(await app.page.locator(".idea.core .idea-title").innerText(), "g");
-  assert.deepEqual(await names(app), ["f", "a"]);
+  assert.deepEqual(await names(app), ["a", "f"]);
 });
 
 test("a level with one card is passed over, and its card meets others as deep", async (t) => {
@@ -229,10 +222,12 @@ test("many cards can be searched, the linked first", async (t) => {
   const many = Array.from({ length: 130 }, (_, index) => `- Card ${index}${index === 1 ? " about filters" : index === 99 ? " with a filter" : ""}${index === 1 ? "\n\t- ↔ [[#Card 120|Card 120]]: so" : ""}`).join("\n");
   const app = await open(t, { "a.md": many });
   assert.equal(await app.page.locator(".map-count").innerText(), "130 cards");
-  await app.page.getByRole("searchbox").fill("card 12");
-  assert.equal(await app.page.locator(".map-count").innerText(), "11 of 130");
+  await find(app, "card 12");
+  await app.page.locator(".map-count", { hasText: /^13 cards$/ }).waitFor();
   await loose(app, "Card 121").click();
-  assert.equal(await app.page.locator(".map-count").innerText(), "129 cards");
+  assert.equal(await app.page.locator(".map-count").innerText(), "12 cards", "the words stay while a card is held");
+  await find(app, "");
+  await app.page.locator(".map-count", { hasText: "129 cards" }).waitFor();
   await button(app, "Put it back").click();
   const scrolled = () => app.page.evaluate(() => document.querySelector(".map-queue")!.scrollTop);
   await loose(app, "Card 20").scrollIntoViewIfNeeded();
@@ -255,7 +250,7 @@ test("a note of paragraphs shows its words, and one step makes them cards", asyn
   await app.page.getByRole("button", { name: "Undo" }).click();
   await file(app, "One.\nMore.\n\nTwo.\n");
   await app.start("/?note=b.md");
-  await toMap(app, "b");
+  await toMap(app);
   await app.page.getByRole("textbox", { name: "Write a card" }).fill("First");
   await app.page.keyboard.press("Enter");
   await file(app, "- First", "b.md");
@@ -291,7 +286,7 @@ test("a file that isn't plain text can be looked at, not changed", async (t) => 
 test("a picture is shown, and a card that is a link opens its page", async (t) => {
   const app = await open(t, { "a.md": "- ![[dot.svg]]\n- [[Kettle]]\n", "Kettle.md": "hot", "dot.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9"/></svg>' });
   await app.page.waitForFunction(() => document.querySelector<HTMLImageElement>(".idea-picture")?.naturalWidth === 9);
-  await loose(app, "Kettle").click();
+  await loose(app, "Kettle").first().click();
   await button(app, "Open its page").click();
   await app.page.locator(".page-title", { hasText: "Kettle" }).waitFor();
   assert.equal(await app.page.locator(".map").count(), 0);
@@ -321,75 +316,35 @@ test("everything fits a phone, and two taps let cards meet", async (t) => {
 const DAY = "- Bread\n\t- slow night\n- Walks ^walk\n\t- see [[#Bread|it]]\n";
 const MANY = { [TODAY]: DAY, "a.md": COFFEE, "Clay.md": "- Kiln\n- Glaze\n\t- Linked to [[#^k|Kiln]]\n".replace("Kiln\n", "Kiln ^k\n"), "Text.md": "Only words about bread.\n", "Links.md": "See [[Clay#^k|the kiln]].\n" };
 
-test("all ideas: the newest first, from today, this page and those with cards", async (t) => {
-  const app = await launch(MANY);
-  t.after(() => app.close());
-  await app.start("/?note=a.md");
-  await app.page.locator(".face-button", { hasText: "Map" }).click();
-  await toAll(app);
-  await loose(app, "Kiln").waitFor();
-  assert.deepEqual((await names(app)).slice(0, 5), ["Walks", "Bread", "Heat", "Time", "Grind"]);
-  assert.deepEqual(new Set((await app.page.locator(".map-label").allInnerTexts())), new Set(["Today", "a", "Clay"]));
-  assert.equal(await loose(app, "Glaze").locator(".idea-tag").innerText(), "Linked to Kiln");
-  assert.equal(await loose(app, "Walks").locator(".idea-tag").innerText(), "Today");
-  await app.page.getByRole("searchbox").fill("glaze");
-  await app.page.waitForFunction(() => document.querySelectorAll(".map-queue .idea").length === 1);
-  await app.page.getByRole("searchbox").fill("");
-  await loose(app, "Bread").waitFor();
-  await dot(app, "Clay");
-  await app.page.locator(".map-name", { hasText: "Clay" }).waitFor();
-  assert.deepEqual(await names(app), ["Kiln", "Glaze"]);
-  await button(app, "Back to a").click();
-  await app.page.locator(".map").waitFor({ state: "detached" });
-  for (const [path, text] of Object.entries(MANY)) assert.equal(app.read(path), text);
-});
-
-test("a card goes into one of another page, and links to it and in it follow", async (t) => {
-  const app = await launch(MANY);
-  t.after(() => app.close());
-  await app.start("/?note=a.md");
-  await app.page.locator(".face-button").click();
-  await toAll(app);
+test("a word brings cards of any note, and one of them goes into a card of this page", async (t) => {
+  const app = await open(t, MANY);
   await loose(app, "Time").click();
+  await find(app, "kiln");
+  await loose(app, "Kiln").waitFor();
+  assert.deepEqual(await names(app), ["Glaze", "Kiln"]);
+  assert.equal(await app.page.locator(".idea.core .idea-title").innerText(), "Time", "the held card stays");
+  assert.equal(await loose(app, "Kiln").locator(".idea-tag").innerText(), "Clay · Linked to Glaze");
+  await find(app, "no such word");
+  await app.page.getByText("No card has these words.").waitFor();
+  await find(app, "kiln");
+  await loose(app, "Kiln").waitFor();
   await meet(app, "Kiln");
   await button(app, "Drop in").click();
   await file(app, COFFEE.replace("\t- 28 s\n", "\t- 28 s\n\t- Kiln ^k\n"));
   await file(app, "- Glaze\n\t- Linked to [[a#^k|Kiln]]\n", "Clay.md");
   await file(app, "See [[a#^k|the kiln]].\n", "Links.md");
   await app.page.getByRole("button", { name: "Undo" }).click();
-  await file(app, COFFEE);
-  await file(app, MANY["Clay.md"]!, "Clay.md");
-  await file(app, MANY["Links.md"]!, "Links.md");
-  await meet(app, "Walks");
-  await button(app, "Drop in").click();
-  await file(app, new RegExp(`- Walks \\^walk\\n\\t+- see \\[\\[${TODAY.slice(0, -3)}#Bread\\|it\\]\\]`));
-  await file(app, "- Bread\n\t- slow night\n", TODAY);
-});
-
-test("a long page shows its first cards, and the last of them still moves whole", async (t) => {
-  const long = Array.from({ length: 398 }, (_, line) => `\t- in ${line}`).join("\n");
-  const app = await launch({ "a.md": `- One\n${long}\n- Two\n\t- p\n\t- q\n- Three\n`, "b.md": "- Four\n- Five\n" });
-  t.after(() => app.close());
-  await app.start("/?note=b.md");
-  await app.page.locator(".face-button").click();
-  await toAll(app);
-  await loose(app, "Two").waitFor();
-  assert.deepEqual(await names(app), ["Five", "Four", "Two", "One"]);
-  await loose(app, "Four").click();
-  await meet(app, "Two");
-  await button(app, "Drop in").click();
-  await file(app, "- Four\n\t- Two\n\t\t- p\n\t\t- q\n- Five\n", "b.md");
-  await file(app, `- One\n${long}\n- Three\n`);
+  for (const [path, text] of Object.entries(MANY)) await file(app, text, path);
+  await find(app, "");
+  await loose(app, "Grind").waitFor();
+  await button(app, "Put it back").click();
+  assert.deepEqual(await names(app), ["Grind", "Time", "Heat"]);
 });
 
 test("two cards of different pages are combined on today's page", async (t) => {
-  const app = await launch(MANY);
-  t.after(() => app.close());
-  await app.page.emulateMedia({ reducedMotion: "reduce" });
-  await app.start("/?note=a.md");
-  await app.page.locator(".face-button").click();
-  await toAll(app);
-  await loose(app, "Kiln").waitFor();
+  const app = await open(t, MANY);
+  await find(app, "t");
+  await loose(app, "Bread").waitFor();
   await hold(app, "Time", "Bread");
   const place = (await fan(app).boundingBox())!;
   await app.page.mouse.move(place.x + 32, place.y + 32, { steps: 4 });
@@ -398,13 +353,61 @@ test("two cards of different pages are combined on today's page", async (t) => {
   await app.page.keyboard.type("Both need time");
   await app.page.keyboard.press("Enter");
   await file(app, /^- Bread \^(\w{6})\n\t- slow night\n- Walks \^walk\n.*\n- Both need time\n\t- From \[\[a#\^\w{6}\|Time\]\] and \[\[#\^\1\|Bread\]\]\n$/, TODAY);
-  assert.equal(await loose(app, "Both need time").locator(".idea-tag").innerText(), "From Time and Bread");
+  await loose(app, "Both need time").waitFor();
   await app.page.getByRole("button", { name: "Undo" }).click();
   await file(app, DAY, TODAY);
   await file(app, COFFEE);
 });
 
-test("a page's map has the ideas of others that link to it, and a day is never a dot", async (t) => {
+const LINKS = {
+  [TODAY]: "- Two hours\n\t- like [[Walking#^ten|a walk]]\n- Meetings\n\t- so I start late, see [[Attention]]\n- Dentist\n",
+  "Walking.md": "- Ideas come late ^ten\n\t- quiet helps, as in [[attention]]\n- No headphones\n",
+  "Attention.md": "- Long start\n- Pings\n",
+};
+
+test("today is joined to the cards and pages it links to, from the line with the link", async (t) => {
+  const app = await open(t, LINKS, `/?note=${TODAY}`);
+  await app.page.locator(".map-apart").waitFor();
+  assert.deepEqual(await names(app), ["Two hours", "Meetings", "Dentist", "Ideas come late", "Attention"]);
+  assert.equal(await loose(app, "Attention").locator(".idea-tag").innerText(), "A page, 2 cards");
+  assert.deepEqual((await app.page.locator(".map-plane").allInnerTexts()).filter(Boolean), ["Its cards", "Inside them", "Linked cards"]);
+  await loose(app, "Meetings").click();
+  assert.equal((await names(app))[0], "Attention", "what the held card links to comes first");
+  const ends = await app.page.evaluate(() => {
+    const box = document.querySelector(".map-plates")!.getBoundingClientRect();
+    const near = [...document.querySelectorAll(".map-label")].map((label) => ({ name: label.textContent!, x: label.getBoundingClientRect().x - box.x - 12, y: label.getBoundingClientRect().y - box.y + 10 }));
+    const numbers = document.querySelector(".map-tie")!.getAttribute("d")!.match(/[\d.]+/g)!.map(Number);
+    return [numbers.slice(0, 2), numbers.slice(-2)].map(([x, y]) => near.find((one) => Math.hypot(one.x - x!, one.y - y!) < 3)?.name);
+  });
+  assert.deepEqual(ends, ["so I start late…", "Attention"]);
+  await plate(app, 3);
+  await button(app, "Put it back").click();
+  assert.deepEqual(await names(app), ["Ideas come late", "Attention"]);
+});
+
+test("going into a linked page is a double click, and the path leads back through each page", async (t) => {
+  const app = await open(t, LINKS, `/?note=${TODAY}`);
+  const path = async () => (await app.page.locator(".map-trail > *").allInnerTexts()).join("/");
+  const at = (name: string) => app.page.locator(".map-name", { hasText: name }).waitFor();
+  await loose(app, "Ideas come late").dblclick();
+  await at("Walking");
+  assert.match(await path(), /^Today\/Walking\/Ideas come/);
+  await loose(app, "Attention").dblclick();
+  await at("Attention");
+  await loose(app, "Meetings").waitFor();
+  assert.deepEqual((await names(app)).toSorted(), ["Ideas come late", "Long start", "Meetings", "Pings"]);
+  assert.equal(await path(), "Today/Walking/Attention");
+  await app.page.keyboard.press("Escape");
+  await at("Walking");
+  await loose(app, "Attention").dblclick();
+  await at("Attention");
+  await app.page.locator(".map-trail button", { hasText: "Today" }).click();
+  await at("Today");
+  assert.equal(await path(), "");
+  for (const [name, text] of Object.entries(LINKS)) assert.equal(app.read(name), text);
+});
+
+test("a page's map has the cards of others that link to it, and those that only name it are left out", async (t) => {
   const app = await launch({
     "Coffee.md": "- Grind ^g\n\t- fine\n- Time\n",
     [TODAY]: "- Slow heat, as in [[Coffee]]\n- Coffee is named here, not linked\n- Bitter\n\t- like [[Coffee#^g|Grind]]\n",
@@ -456,9 +459,10 @@ test("a second click on a card or a dot goes into it", async (t) => {
   const label = (await app.page.locator(".map-label", { hasText: /^Kiln/ }).boundingBox())!;
   await app.page.mouse.dblclick(label.x - 12, label.y + 10);
   await here("Kiln");
-  assert.deepEqual(await names(app), ["slow", "hot"]);
+  await loose(app, "a").waitFor();
+  assert.deepEqual(await names(app), ["slow", "hot", "a"]);
   assert.equal(await app.page.locator(".map-name").innerText(), "b");
-  await toAll(app);
+  await app.page.locator(".map-trail button", { hasText: /^a$/ }).click();
   await loose(app, "Grind").dblclick();
   await here("fine");
 });

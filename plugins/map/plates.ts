@@ -1,7 +1,7 @@
 import { el } from "../../features/look/dom.ts";
 import { calm, spring } from "../../features/look/motion.ts";
 import { EDGES, type Layout, type Plate, type Spot } from "./layout.ts";
-import type { Tree } from "./tree.ts";
+import type { Link, Tree } from "./tree.ts";
 
 export type Scene = {
   tree: Tree;
@@ -10,6 +10,10 @@ export type Scene = {
   table: number;
   root: number;
   guests: number[];
+  /** Links between dots that are drawn. */
+  links: Link[];
+  /** What is on each plate, in words. */
+  planes: string[];
   /** Ideas on the table now. */
   level: Set<number>;
   /** The idea whose way up and whose inside are lit. */
@@ -24,6 +28,8 @@ type On = { point: (id: number | null) => void; pick: (id: number) => void; plat
 
 const GLIDE = 460;
 const MOST_MOVING = 400;
+/** How far the name of a plate stands above its middle. */
+const NAME_RISES = 62;
 /** How near a dot counts as on it. A plate full of dots must keep room to be clicked itself. */
 const REACH = matchMedia("(pointer: coarse)").matches ? 24 : 14;
 const SVG = "http://www.w3.org/2000/svg";
@@ -138,7 +144,7 @@ export class Plates {
   }
 
   private draw(): void {
-    const { tree, layout, table, root, guests, level, lit, pair, name, named } = this.scene!;
+    const { tree, layout, table, root, guests, links, planes, level, lit, pair, name, named } = this.scene!;
     const { now } = this;
     const drawn: Record<Layer, string> = { ground: "", over: "", edge: "", lines: "", under: "", way: "", ties: "", tie: "", far: "", deep: "", here: "", warm: "", lit: "", guest: "", "guest-in": "", top: "" };
     const way = new Set<number>();
@@ -152,42 +158,46 @@ export class Plates {
     if (edge) drawn.edge = outline(edge, layout.scale);
     const over = layout.plates[this.over ?? -1];
     if (over) drawn.over = outline(over, layout.scale);
-    for (const tie of tree.ties) {
-      if (tie.to === null) continue;
-      const mine = !pair && lit !== null && (tie.from === lit || tie.to === lit);
-      if (mine) for (const id of [tie.from, tie.to]) tied.add(id);
-      if (mine || (level.has(tie.from) && level.has(tie.to))) drawn[mine ? "tie" : "ties"] += this.arc(tie.from, tie.to);
+    for (const { from, to } of links) {
+      const mine = !pair && lit !== null && lit !== root && (tree.isInside(from, lit) || tree.isInside(to, lit));
+      if (mine) for (const id of [from, to]) tied.add(id);
+      drawn[mine ? "tie" : "ties"] += away.has(from) === away.has(to) ? this.arc(from, to) : this.fall(from, to);
     }
     if (pair) drawn.tie += this.arc(...pair);
-    const known = new Set(tree.ties.flatMap(({ from, to }) => (to !== null && now.has(from) && now.has(to) ? [from, to] : [])));
 
     const shown: { id: number; spot: Spot; how: string }[] = [];
     for (const [id, spot] of now) {
       const { parent } = tree.dot(id);
       const below = lit !== null && lit !== root && id !== lit && tree.isInside(id, lit);
       const up = lit !== null && way.has(id);
-      // One that only links to the topic as a whole hangs from its dot.
-      const loose = away.has(id) && !known.has(id);
-      const above = now.get(loose ? root : parent);
-      if (above && (loose || !away.has(id)) && id !== root) {
-        const middle = ((above.y + spot.y) / 2).toFixed(1);
-        drawn[loose ? "ties" : pair ? "lines" : up ? "way" : below ? "under" : "lines"] += `M${at(above)}C${above.x.toFixed(1)} ${middle} ${spot.x.toFixed(1)} ${middle} ${at(spot)}`;
-      }
+      if (now.has(parent) && !away.has(id) && id !== root) drawn[pair ? "lines" : up ? "way" : below ? "under" : "lines"] += this.fall(parent, id);
       const warm = !pair && (up || below || tied.has(id));
       const dot = `M${at(spot)}h0`;
       if (id === root) drawn.top += dot;
       else if (away.has(id)) for (const layer of ["guest", "guest-in"] as const) drawn[layer] += dot;
       else drawn[strong.has(id) ? "lit" : warm ? "warm" : level.has(id) ? "here" : spot.many ? "far" : "deep"] += dot;
       const asks = lit !== null && parent === lit && tree.dot(lit).kids.length <= 6;
-      if (id === root ? root > 0 : strong.has(id) || (up && !pair) || asks || named(id)) shown.push({ id, spot, how: id === root ? "root" : strong.has(id) ? "lit" : level.has(id) ? "" : "deep" });
+      if (id === root ? root > 0 : strong.has(id) || (up && !pair) || asks || (away.has(id) && tied.has(id)) || named(id)) shown.push({ id, spot, how: id === root ? "root" : strong.has(id) ? "lit" : level.has(id) ? "" : "deep" });
     }
     for (const [layer, path] of this.paths) path.setAttribute("d", drawn[layer]);
-    this.labels.replaceChildren(...withRoom(shown.map((one) => ({ ...one, words: name(one.id) })), [...level].flatMap((id) => now.get(id) ?? [])).map(({ spot, how, words }) => {
+    const names = planes.map((words, index) => {
+      const plane = el("span", { class: "map-plane" }, words);
+      plane.style.top = `${(layout.plates[index]!.y - NAME_RISES * layout.scale).toFixed(1)}px`;
+      return plane;
+    });
+    this.labels.replaceChildren(...names, ...withRoom(shown.map((one) => ({ ...one, words: name(one.id) })), [...level].flatMap((id) => now.get(id) ?? [])).map(({ spot, how, words }) => {
       const label = el("span", { class: `map-label ${how}` }, words);
       label.style.transform = `translate(${(spot.x + 12).toFixed(1)}px, ${(spot.y - 10).toFixed(1)}px)`;
       label.style.maxWidth = `${Math.max(90, layout.spots.get(root)!.x * 2 - spot.x - 20).toFixed(0)}px`;
       return label;
     }));
+  }
+
+  /** A line from one level to another. */
+  private fall(a: number, b: number): string {
+    const [p, q] = [this.now.get(a)!, this.now.get(b)!];
+    const middle = ((p.y + q.y) / 2).toFixed(1);
+    return `M${at(p)}C${p.x.toFixed(1)} ${middle} ${q.x.toFixed(1)} ${middle} ${at(q)}`;
   }
 
   private arc(a: number, b: number): string {

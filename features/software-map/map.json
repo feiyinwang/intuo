@@ -759,7 +759,7 @@
   "folder": "plugins/map",
   "name": "Map",
   "zh": "地图",
-  "does": "Shows the ideas of a page, with those of others that link to it, or of the newest pages, as levels of dots and as cards on a table. A click on a level brings its cards, a double click on a dot or card goes into it. Drop a card on another, or pick two: it goes inside, or both are combined into a new idea, the same as on a page.",
+  "does": "Shows the cards of a page and the linked cards of others, in both directions, as levels of dots and as cards on a table. Words typed there bring cards from all notes. A click on a level brings its cards, a double click on a dot or card goes into it. Drop a card on another, or pick two: it goes inside, or both are combined into a new idea, the same as on a page.",
   "where": "The Map button beside a title",
   "limit": "16 ms",
   "uses": [

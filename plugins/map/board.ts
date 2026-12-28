@@ -29,7 +29,7 @@ export type Scene = {
   slot: "drop" | "choosing" | "write" | "locked" | null;
   canClose: boolean;
   hint: string;
-  finder: { count: string } | null;
+  finder: { count: string; words: string } | null;
   /** The note's own paragraphs, when it has no cards. */
   paragraphs: { text: string[]; change: boolean } | null;
   mayDrag: boolean;
@@ -71,6 +71,7 @@ export class Board {
   private paragraphs = el("div", { class: "map-paragraphs" });
   private count = el("span", { class: "map-count" });
   private finder: HTMLElement;
+  private search: HTMLInputElement;
   private cards = new Map<number, HTMLElement>();
   private scene: Scene | undefined;
   private shown = FIRST_SHOWN;
@@ -81,8 +82,8 @@ export class Board {
 
   constructor(on: On) {
     this.on = on;
-    const search = el("input", { type: "search", placeholder: "Find a card", ariaLabel: "Find a card", oninput: () => on.find(search.value) });
-    this.finder = el("div", { class: "map-finder" }, search, this.count);
+    this.search = el("input", { type: "search", placeholder: "Find cards in all your notes", ariaLabel: "Find cards in all your notes", oninput: () => on.find(this.search.value) });
+    this.finder = el("div", { class: "map-finder" }, this.search, this.count);
     this.dom.append(this.desk, this.finder, this.hint, this.queue, this.paragraphs);
     this.queue.onscroll = () => this.grow();
   }
@@ -107,6 +108,7 @@ export class Board {
     this.desk.hidden = !scene.held && !scene.slot;
     this.finder.hidden = !scene.finder;
     this.count.textContent = scene.finder?.count ?? "";
+    if (scene.finder && this.search.value.trim() !== scene.finder.words) this.search.value = scene.finder.words;
     this.hint.textContent = scene.hint;
     this.showParagraphs(scene);
     this.queue.className = `map-queue ${scene.lie}${scene.ideas.length > SWAY_UP_TO ? " tidy" : ""}`;

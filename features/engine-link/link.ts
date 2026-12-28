@@ -22,7 +22,6 @@ type Calls = {
   search: [{ query: string; limit: number }, Hit[]];
   find: [{ names: string[] }, (string | null)[]];
   names: [{ query: string; limit: number }, { path: string; link: string }[]];
-  withIdeas: [{ limit: number }, string[]];
   mentions: [{ path: string }, { mentions: Mention[]; lines: number }];
   peek: [{ link: string }, { path: string; text: string; linked: number } | null];
   move: [{ from: string; to: string | null }, { path: string; changed: string[] }];

@@ -5,7 +5,7 @@ use crate::moving;
 use crate::notes::{NOTE, Notes, plain};
 use crate::pictures::{Pictures, add};
 use crate::saving::{Saving, Typed};
-use crate::search::{Hit, by_name, search, with_ideas};
+use crate::search::{Hit, by_name, search};
 use crate::settings::{FILE, Settings};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -54,9 +54,6 @@ pub enum Call {
         limit: usize,
     },
     /// Notes with ideas in them, last changed first.
-    WithIdeas {
-        limit: usize,
-    },
     Mentions {
         path: String,
     },
@@ -150,7 +147,6 @@ impl Engine {
                 let named = |path: String| json!({ "link": notes.link_to(&path), "path": path });
                 json!(by_name(&notes, &query, limit).into_iter().map(named).collect::<Vec<_>>())
             }
-            Call::WithIdeas { limit } => json!(with_ideas(&self.notes(), limit)),
             Call::Mentions { path } => json!(mentions(&self.notes(), &path)),
             Call::Peek { link } => json!(peek(&self.notes(), &link)),
             Call::Move { from, to } => self.move_note(&from, to)?,

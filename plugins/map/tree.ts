@@ -27,6 +27,9 @@ export type Dot = {
 /** One link in a line that says where an idea came from or what it is linked to. `target` is the note and the part of it that the link names. */
 export type Tie = { line: number; from: number; to: number | null; target: string; shown: string };
 
+/** An idea that names another one, or a whole note. */
+export type Link = { from: number; to: number };
+
 export type Face = { title: string; words: string; mark: string; picture: string; code: boolean; page: string };
 
 /** How this app wrote such lines before: `- ↔ [[#Time|Time]]: it runs longer`. */
@@ -36,6 +39,8 @@ const APART = /^(?:>|\|)/;
 const LONE_LINK = /^\[\[[^\]]+\]\]$/;
 const WORDS = /\S/;
 const MARKERS = new Set("-*+0123456789");
+/** What ends the name of a note in a link. */
+const NAME_ENDS = new Set("[]|#");
 const NOTE = 0;
 /** Most ideas have nothing inside. They share this. */
 const NONE: number[] = [];
@@ -51,10 +56,14 @@ export class Tree {
   /** Lines before the first idea, or all of them when there is none. */
   readonly lead: number[] = [];
   private readonly own: string | undefined;
-  private readonly pages: number[] = [];
+  /** The dots of the other notes. */
+  readonly pages: number[] = [];
   private names: (string | undefined)[] = [];
   private byName: Map<string, number[]> | undefined;
   private byMark: Map<string, number> | undefined;
+  private found: Link[] | undefined;
+  private namedLines = new Map<string, number[]>();
+  private scanned = 0;
 
   /** `pages` are the lines with the name of a note, each before the lines of that note. With a `title` the lines before them are a note of that name, and the others stand apart from it. */
   constructor(lines: string[], pages: number[] = [], title?: string) {
@@ -69,8 +78,23 @@ export class Tree {
   addPage(title: string, lines: readonly string[]): void {
     const first = this.lines.length;
     for (const line of [title, ...lines]) this.lines.push(line);
-    this.byName = this.byMark = undefined;
+    this.byName = this.byMark = this.found = undefined;
     this.readPages([first], this.dots.length);
+  }
+
+  /** Takes away the notes beside this one. The dots before them keep their numbers. */
+  keepOwn(): void {
+    const [first] = this.pages;
+    if (first === undefined) return;
+    const end = this.dot(first).first;
+    this.dots.length = first;
+    this.names.length = Math.min(this.names.length, first);
+    this.lines.length = end;
+    this.scanned = Math.min(this.scanned, end);
+    this.pages.length = 0;
+    this.byName = this.byMark = this.found = undefined;
+    this.ties.splice(0, Infinity, ...this.ties.filter(({ line }) => line < end));
+    this.namedLines = new Map([...this.namedLines].flatMap(([name, on]) => (on[0]! < end ? [[name, on.filter((line) => line < end)] as const] : [])));
   }
 
   /** `from` is the first dot that is new. */
@@ -173,8 +197,44 @@ export class Tree {
     return above ? `${above}#${name}` : name;
   }
 
-  tiesOf(id: number): Tie[] {
-    return this.ties.filter((tie) => tie.to !== null && (tie.from === id || tie.to === id));
+  /** Every link between the ideas that are here, from the very line that has it. */
+  get links(): Link[] {
+    if (this.found) return this.found;
+    const here = new Set(["", this.own?.toLowerCase(), ...this.pages.map((page) => this.lines[this.dot(page).first]!.toLowerCase())]);
+    // Most links lead to notes that are not here, so only lines where one may lead here are read closely.
+    const lines = [...this.namedOn()].flatMap(([name, on]) => (here.has(name.split("/").at(-1)!.toLowerCase()) ? on : []));
+    this.found = [];
+    for (const line of [...new Set(lines)].sort((a, b) => a - b)) {
+      let from = this.lastUpTo(line);
+      while (this.dot(from).last < line && this.dot(from).parent >= NOTE) from = this.dot(from).parent;
+      for (const { kind, target } of inline(this.lines[line]!)) {
+        const to = kind === "wiki" ? this.meant(target, from) : null;
+        if (to !== null && to !== from) this.found.push({ from, to });
+      }
+    }
+    return this.found;
+  }
+
+  /** The names of other notes that the note itself links to. */
+  get linkedNotes(): string[] {
+    const end = this.pages.length ? this.dot(this.pages[0]!).first : this.lines.length;
+    return [...this.namedOn()].flatMap(([name, [first]]) => (name && first! < end ? [name] : []));
+  }
+
+  /** On which lines a note is named after [[, for each name. Lines that came later are added. */
+  private namedOn(): Map<string, number[]> {
+    for (; this.scanned < this.lines.length; this.scanned++) {
+      const line = this.lines[this.scanned]!;
+      for (let at = line.indexOf("[["); at >= 0; at = line.indexOf("[[", at + 2)) {
+        let end = at + 2;
+        while (end < line.length && !NAME_ENDS.has(line[end]!)) end++;
+        const name = line.slice(at + 2, end).trim();
+        const on = this.namedLines.get(name);
+        if (on) on.push(this.scanned);
+        else this.namedLines.set(name, [this.scanned]);
+      }
+    }
+    return this.namedLines;
   }
 
   title(id: number): string {
@@ -214,11 +274,21 @@ export class Tree {
     return this.byName.get(name) ?? [];
   }
 
+  /** What a link means: the idea it names, else the whole note. */
+  private meant(target: string, from: number): number | null {
+    return this.find(target, from) ?? this.noteMeant(target, from) ?? null;
+  }
+
+  private noteMeant(target: string, from: number): number | undefined {
+    const note = target.split("#")[0]!.trim();
+    const named = note.split("/").at(-1)!.toLowerCase();
+    return !note ? this.pageOf(from) : named === this.own?.toLowerCase() ? NOTE : this.pages.find((id) => this.lines[this.dot(id).first]!.toLowerCase() === named);
+  }
+
   /** The idea a link means: one of the same note, or of another one that is here. */
   private find(target: string, from: number): number | null {
-    const [note = "", ...parts] = target.split("#").map((part) => part.trim());
-    const named = note.split("/").at(-1);
-    const page = !note ? this.pageOf(from) : named === this.own ? NOTE : this.pages.find((id) => this.lines[this.dot(id).first] === named);
+    const parts = target.split("#").slice(1).map((part) => part.trim());
+    const page = this.noteMeant(target, from);
     if (page === undefined || !parts.length) return null;
     if (parts[0]!.startsWith("^")) {
       const line = this.marks().get(`${page} ${parts[0]!.slice(1).toLowerCase()}`);

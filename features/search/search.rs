@@ -36,23 +36,6 @@ pub fn by_name(notes: &Notes, query: &str, limit: usize) -> Vec<String> {
     best(notes, &query, &finders(&query), limit, Rank::InTitle).into_iter().map(|(path, _)| path.clone()).collect()
 }
 
-/// The notes with at least two ideas that changed last.
-pub fn with_ideas(notes: &Notes, limit: usize) -> Vec<&String> {
-    let mut all: Vec<_> = notes.by_path.iter().collect();
-    all.sort_unstable_by_key(|(path, note)| (std::cmp::Reverse(note.changed), *path));
-    all.into_iter()
-        .filter(|(_, note)| note.text.lines().filter(|line| is_idea(line)).nth(1).is_some())
-        .map(|(path, _)| path)
-        .take(limit)
-        .collect()
-}
-
-fn is_idea(line: &str) -> bool {
-    let item = ["- ", "* ", "+ ", "## ", "### "].iter().find_map(|mark| line.strip_prefix(mark));
-    item.or_else(|| line.trim_start_matches(|sign: char| sign.is_ascii_digit()).strip_prefix(". "))
-        .is_some_and(|words| !words.trim().is_empty())
-}
-
 fn finders(query: &str) -> Vec<Finder<'_>> {
     query.split_whitespace().map(|word| Finder::new(word.as_bytes())).collect()
 }
@@ -128,9 +111,6 @@ mod tests {
         assert_eq!(paths(&notes, "")[..2], ["Other.md", "New.md"]);
         assert!(paths(&notes, "missing").is_empty());
         assert_eq!(by_name(&notes, "writing", 2), ["Writing.md", "Writing daily.md"]);
-        notes.set("Cards.md", "# Day\n\n- one\n2. two\n".into(), 3);
-        notes.set("One.md", "- one\n- \n  - in\n".into(), 9);
-        assert_eq!(with_ideas(&notes, 10), ["Cards.md"]);
         let hit = &search(&notes, "想法", 10)[0];
         assert_eq!((hit.line.as_str(), hit.number), ("about Writing 想法", 2));
     }

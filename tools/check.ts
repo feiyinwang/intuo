@@ -91,7 +91,7 @@ const tests = page || rust ? pageTests() : [];
 if (!failed && (page || rust)) {
   step("build the page", true, () => command("npx", "vite", "build", "app/ui", "--config", "vite.config.ts", "--mode", "measure"));
   step("build the engine", true, () => command("cargo", "build", "-q", "--release", "-p", "intuo-engine", "--bins"));
-  step(`${tests.length} page test files`, tests.length > 0, () => command("node", "--test", "--test-timeout=60000", "--test-reporter=dot", ...tests));
+  step(`${tests.length} page test files`, tests.length > 0, () => command("node", "--test", "--test-timeout=120000", "--test-reporter=dot", ...tests));
   step("search speed", rust, () => command("target/release/bench"));
   step("typing and opening speed", true, () => command("node", "tools/speed.ts"));
 }

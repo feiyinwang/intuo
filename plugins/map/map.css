@@ -25,7 +25,7 @@
 .map-plates { grid-area: 3 / 1; position: relative; min-height: 0; border-radius: 12px; outline: none; user-select: none; }
 .map-plates:focus-visible { box-shadow: inset 0 0 0 2px var(--line); }
 .map-plates svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; pointer-events: none; }
-.map-ground { fill: var(--sheet); filter: drop-shadow(0 12px 12px var(--map-shade)); }
+.map-ground { fill: var(--sheet); stroke: var(--map-thread); filter: drop-shadow(0 12px 12px var(--map-shade)); }
 .map-edge { stroke: var(--map-rim); stroke-width: 1.5; }
 .map-over { fill: var(--map-touch); }
 .map-plates.over { cursor: pointer; }
@@ -43,6 +43,7 @@
 .map-guest-in { stroke: var(--sheet); stroke-width: 7; }
 .map-top { stroke: var(--ink); stroke-width: 14; }
 .map-labels { position: absolute; inset: 0; pointer-events: none; }
+.map-plane { position: absolute; left: 0; font-size: 13px; line-height: 20px; color: var(--ink-soft); white-space: nowrap; }
 .map-label {
   position: absolute; left: 0; top: 0; line-height: 20px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 3px var(--sheet), 0 0 3px var(--sheet), 0 0 6px var(--sheet);
   &.root { font-weight: 600; }
@@ -126,6 +127,7 @@
   & .map-name { font-size: 24px; }
   & .map-trail { margin-left: 14px; }
   & .map-deeper { padding: 0 18px 6px; }
+  & .map-plane { left: 18px; }
   & .map-board { grid-area: 5 / 1; position: relative; gap: 10px; padding: 14px 14px 0; border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; box-shadow: 0 -8px 24px var(--map-shade); }
   & .map-desk { width: 100%; grid-template-columns: 1fr 1fr; gap: 12px; }
   & .map-slot { min-height: 124px; }

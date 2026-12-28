@@ -5,6 +5,8 @@ export type Plate = { x: number; y: number; size: number };
 export type Layout = {
   spots: Map<number, Spot>;
   plates: Plate[];
+  /** Which plate has the linked ideas of other pages, below the levels of the topic. 0 when there are none. */
+  linked: number;
   /** How many levels there are below those drawn. */
   below: number;
   scale: number;
@@ -25,15 +27,17 @@ const GOLDEN = 0.618;
 /** Where each dot of the topic and of the levels below it is drawn. `guests` are linked ideas of other topics. */
 export function layout(tree: Tree, root: number, guests: number[], width: number, height: number, levels: number): Layout {
   const { tall } = tree.dot(root);
-  const deep = Math.min(levels, Math.max(1, readable(tree, root)));
-  const natural = ABOVE + GAPS[deep]! * deep + UNDER;
+  const linked = guests.length ? 1 : 0;
+  const deep = Math.min(levels - linked, Math.max(1, readable(tree, root)));
+  const gap = GAPS[deep + linked]!;
+  const natural = ABOVE + gap * (deep + linked) + UNDER;
   const scale = Math.min(width / WIDTH, height / natural, LARGEST);
   const [center, top] = [width / 2, (height - natural * scale) / 2 + ABOVE * scale];
   const spots = new Map([[root, { x: center, y: top, many: false }]]);
   const plates = [{ x: center, y: top, size: 0.3 }];
   const place = (id: number, across: number, along: number, level: number, many: boolean) => {
     const [a, b] = [(across - 0.5) * scale, (along - 0.5) * scale];
-    spots.set(id, { x: center + a * EDGES[0][0] + b * EDGES[1][0], y: top + GAPS[deep]! * scale * level + a * EDGES[0][1] + b * EDGES[1][1], many });
+    spots.set(id, { x: center + a * EDGES[0][0] + b * EDGES[1][0], y: top + gap * scale * level + a * EDGES[0][1] + b * EDGES[1][1], many });
   };
 
   let row = [{ id: root, from: 0, to: 1 }];
@@ -51,11 +55,12 @@ export function layout(tree: Tree, root: number, guests: number[], width: number
         next.push({ id: kid, from: start, to: start + wide });
       }
     }
-    if (next.length || level === 1) plates.push({ x: center, y: top + GAPS[deep]! * scale * level, size: 1.12 });
+    if (next.length || level === 1) plates.push({ x: center, y: top + gap * scale * level, size: 1.12 });
     row = next;
   }
-  for (const [index, id] of guests.entries()) if (!spots.has(id)) place(id, 1.04, 0.08 + (index * 0.87) / Math.max(2, guests.length - 1), 1, false);
-  return { spots, plates, below: tall - deep, scale };
+  for (const [index, id] of guests.entries()) place(id, [0.25, 0.75, 0.5][index % 3]!, (index + 0.5) / guests.length, deep + 1, false);
+  if (linked) plates.push({ x: center, y: top + gap * scale * (deep + 1), size: 1.12 });
+  return { spots, plates, linked: linked && plates.length - 1, below: tall - deep, scale };
 }
 
 function readable(tree: Tree, root: number): number {
