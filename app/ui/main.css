@@ -20,11 +20,15 @@ body { display: flex; flex-direction: column; }
 .top { display: flex; align-items: center; gap: 4px; position: absolute; z-index: 6; inset: 9px 9px auto; height: 48px; padding: 0 10px; pointer-events: none; & > .icon-button { pointer-events: auto; } }
 .top-space { flex: 1; }
 .window-buttons .top { padding-inline-start: 84px; }
-/* The buttons above lie on the sidebar at the left, and on the last page at the right. */
-.middle > .sidebar { padding-top: 52px; }
-@media (min-width: 701px) { .top:has(+ .middle > .calendar:not([hidden])) { inset-inline-end: calc(var(--calendar) + 17px); } }
-.middle:has(> .sidebar[hidden]) .pane:first-child .pane-head { padding-inline-start: 74px; }
-.window-buttons .middle:has(> .sidebar[hidden]) .pane:first-child .pane-head { padding-inline-start: 148px; }
+.window-buttons .pane:first-child .pane-head { padding-inline-start: 148px; }
+/* The buttons above lie on the first page at the left, and on the last page at the right. */
+.pane:first-child .pane-head { padding-inline-start: 74px; }
+@media (min-width: 701px) {
+  .top:has(+ .middle > .sidebar:not([hidden])) { inset-inline-start: calc(var(--sidebar) + 17px); padding-inline-start: 10px; }
+  .top:has(+ .middle > .calendar:not([hidden])) { inset-inline-end: calc(var(--calendar) + 17px); }
+  .middle:has(> .sidebar:not([hidden])) .pane:first-child .pane-head { padding-inline-start: 74px; }
+  .window-buttons .middle > .sidebar { padding-top: 52px; }
+}
 .pane:last-child .pane-head { padding-inline-end: 42px; }
 .middle { flex: 1; min-height: 0; display: flex; gap: 8px; padding: 8px; }
 @media (max-width: 700px) { .pane .pane-head { padding-inline-end: 42px; } }
