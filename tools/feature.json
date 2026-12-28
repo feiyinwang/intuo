@@ -1,1 +1,1 @@
-{ "name": "Checks", "zh": "提交前检查", "does": "Runs before each commit: map, tests, speed, size and secrets. release.sh builds the download on a Mac and stops on private names.", "where": "Not in the app" }
+{ "name": "Checks", "zh": "提交前检查", "does": "Runs before each commit: map, tests, speed, size and secrets.", "where": "Not in the app" }
