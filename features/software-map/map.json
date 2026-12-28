@@ -489,7 +489,9 @@
    "features/pictures",
    "plugins/map"
   ],
-  "tests": []
+  "tests": [
+   "features/notice/notice.test.ts"
+  ]
  },
  {
   "id": "page",
