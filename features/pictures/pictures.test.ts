@@ -71,6 +71,7 @@ test("a pasted picture is stored beside the note", async (t) => {
   const app = await open(t, "Words");
   await paste(app, ".box .cm-content");
   await loaded(app, ".box .picture");
+  assert.equal((await app.page.locator(".box .cm-content").innerText()).trim(), "", "only the picture shows, not the text that names it");
   await app.page.keyboard.press("ControlOrMeta+Enter");
   await loaded(app, ".card-picture");
   await app.page.waitForTimeout(700);
@@ -78,4 +79,33 @@ test("a pasted picture is stored beside the note", async (t) => {
   const link = /^Words\n\n- !\[image\.png\]\((Trip-assets\/\d{8}-\d{6}-[0-9a-f]{4}\.png)\)$/.exec(text)?.[1];
   assert.ok(link, text);
   assert.match(app.read(`Ideas/${link}`), /PNG/);
+});
+
+test("a picture in the box goes with its button or with Backspace, and the words around it stay", async (t) => {
+  const app = await open(t, "Words");
+  const { page } = app;
+  const words = async () => (await page.locator(".box .cm-content").innerText()).trim();
+  await page.locator(".box .cm-content").click();
+  await page.keyboard.type("before ");
+  await paste(app, ".box .cm-content");
+  await loaded(app, ".box .picture");
+  await page.keyboard.type(" after");
+  assert.match(await words(), /^before\s+after$/);
+  await page.mouse.move(2, 2);
+  const remove = page.getByRole("button", { name: "Delete picture" });
+  await page.waitForFunction(() => getComputedStyle(document.querySelector(".picture-holder button")!).opacity === "0");
+  await page.locator(".box .picture").hover();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector(".picture-holder button")!).opacity === "1");
+  await remove.click();
+  await page.locator(".box .picture").waitFor({ state: "detached" });
+  assert.equal(await words(), "before  after");
+
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Backspace");
+  await paste(app, ".box .cm-content");
+  await loaded(app, ".box .picture");
+  assert.ok(await page.getByRole("button", { name: "Send" }).isEnabled(), "a picture alone can be sent");
+  await page.keyboard.press("Backspace");
+  await page.locator(".box .picture").waitFor({ state: "detached" });
+  assert.match(await words(), /^Write an idea/);
 });

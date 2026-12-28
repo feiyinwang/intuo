@@ -101,3 +101,16 @@ test("a card sent into a long note is not hidden by the box over it", async (t) 
   assert.ok(card.y + card.height <= box.y, `${card.y + card.height} ${box.y}`);
   assert.ok(page.y + page.height > box.y + box.height, "the note goes on under the box");
 });
+
+test("the send button is off until there is something to send", async (t) => {
+  const app = await open(t, TRIP);
+  const send = app.page.getByRole("button", { name: "Send" });
+  assert.ok(await send.isDisabled());
+  await app.page.keyboard.type("  ");
+  assert.ok(await send.isDisabled(), "spaces are nothing to send");
+  await app.page.keyboard.type("Hi");
+  assert.ok(await send.isEnabled());
+  await send.click();
+  await saved(app, `${TRIP}- Hi\n`);
+  assert.ok(await send.isDisabled());
+});

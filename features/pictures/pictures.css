@@ -1,6 +1,12 @@
 .picture-holder { display: inline-block; max-width: 100%; vertical-align: top; text-indent: 0; }
 .picture { display: block; max-width: 100%; height: auto; max-height: 70vh; width: auto; object-fit: contain; border-radius: 10px; margin: 6px 0; cursor: zoom-in; }
 .box .picture { max-height: 120px; }
+.box .picture-holder { position: relative; vertical-align: bottom; }
+.picture-holder .icon-button { position: absolute; inset: 12px 6px auto auto; width: 24px; height: 24px; border-radius: 50%; background: #000a; color: #fff; letter-spacing: 0; }
+@media (hover: hover) {
+  .picture-holder .icon-button { opacity: 0; transition: opacity 120ms, var(--press); }
+  .picture-holder:hover .icon-button, .picture-holder .icon-button:focus-visible { opacity: 1; }
+}
 .no-picture { color: var(--ink-soft); font-size: 14px; }
 .large-picture { border: 0; padding: 0; background: none; max-width: none; max-height: none; margin: auto; cursor: zoom-out; }
 .large-picture img { display: block; max-width: 96vw; max-height: 96vh; }

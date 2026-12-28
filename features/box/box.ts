@@ -86,6 +86,7 @@ export class Box {
   private readonly page: EditorView;
   private readonly note: OpenNote;
   readonly view: EditorView;
+  private readonly sender = iconButton("send", "Send", () => (this.send(), this.focus()), "Mod-Enter");
   private readonly target = el("div", { class: "box-target" });
   /** The open card keeps getting new words until the person lets it go. */
   private letGo = false;
@@ -119,19 +120,20 @@ export class Box {
           levels,
           completeLinks,
           toCard(note.path),
-          pictures(note.path),
+          pictures(note.path, "as a thing"),
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({ spellcheck: "true", autocorrect: "on", autocapitalize: "sentences", "aria-label": "Write an idea" }),
           EditorView.updateListener.of((update) => {
             if (!update.docChanged) return;
+            this.showSender();
             this.keeping ??= this.keep();
           }),
         ],
       }),
     });
-    const send = iconButton("send", "Send", () => (this.send(), this.focus()), "Mod-Enter");
-    send.classList.add("send");
-    this.dom = el("div", { class: "box" }, this.target, iconButton("add", "Add pictures", () => choosePictures(this.view)), this.view.dom, send);
+    this.sender.classList.add("send");
+    this.showSender();
+    this.dom = el("div", { class: "box" }, this.target, iconButton("add", "Add pictures", () => choosePictures(this.view)), this.view.dom, this.sender);
     this.dom.onpointerdown = (event) => {
       if (event.target !== this.dom) return;
       event.preventDefault();
@@ -141,6 +143,11 @@ export class Box {
 
   private get words(): string {
     return this.view.state.doc.toString();
+  }
+
+  /** There is nothing to send in an empty box. */
+  private showSender(): void {
+    this.sender.disabled = !this.words.trim();
   }
 
   private get openFrom(): number | null {

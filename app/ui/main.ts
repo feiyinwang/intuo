@@ -24,7 +24,7 @@ import { addMap, mapLinks } from "../../plugins/map/plugin.ts";
 import { redo, undo } from "@codemirror/commands";
 import type { StateCommand } from "@codemirror/state";
 
-extendPages((path) => [links(path), pictures(path), find, combineCards(path), mapLinks(path)]);
+extendPages((path) => [links(path), pictures(path, "with its text"), find, combineCards(path), mapLinks(path)]);
 addMap();
 const settings = await loadSettings();
 
