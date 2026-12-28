@@ -7,12 +7,13 @@ const QUIET = 600;
 /** A line of ours that links to an idea of the same note by its words. */
 const BY_WORDS = /(?:From|Linked to|↔) .*\[\[#[^^]/;
 
-const map: Face = { name: "Map", keys: "⌘⇧M", icon: "levels", open: async (page, back) => (await import("./map.ts")).openMap(page, back) };
+const KEYS = "Mod-Shift-m";
+const map: Face = { name: "Map", keys: KEYS, icon: "levels", open: async (page, back) => (await import("./map.ts")).openMap(page, back) };
 
 /** Adds the map to every pane. Its code is loaded when it is first opened. */
 export function addMap(): void {
   addFace(map);
-  addCommands({ name: "Show this note as a map, or as text again", keys: ["Mod-Shift-m"], run: () => turnFace(map) });
+  addCommands({ name: "Show this note as a map, or as text again", keys: [KEYS], run: () => turnFace(map) });
 }
 
 /** Links between the cards of a note keep up when a card gets another name. */

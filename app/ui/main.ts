@@ -1,12 +1,12 @@
 import { calendar } from "../../features/calendar/calendar.ts";
 import { leaveCard, toggleAlone, toggleText } from "../../features/cards/card-actions.ts";
-import { addCommands, pickCommand, runCommand } from "../../features/commands/commands.ts";
+import { addCommands, commandButton, pickCommand, runCommand } from "../../features/commands/commands.ts";
 import { combineCards } from "../../features/combine/combine.ts";
 import { showToday } from "../../features/daily/daily.ts";
 import { chooseFolder, onChangedOutside, onLeaving, onMenu } from "../../features/engine-link/link.ts";
 import { links } from "../../features/links/links.ts";
 import { find, findInNote } from "../../features/find/find.ts";
-import { el, icon, iconButton } from "../../features/look/dom.ts";
+import { el, icon } from "../../features/look/dom.ts";
 import { extendPages } from "../../features/page/page.ts";
 import { activePage, closePane, goBack, goForward, onPanes, panesElement, show } from "../../features/panes/panes.ts";
 import { openNotes } from "../../features/saving/open-note.ts";
@@ -17,6 +17,8 @@ import { pictures } from "../../features/pictures/pictures.ts";
 import { changeSettings, loadSettings } from "../../features/settings/settings.ts";
 import { sidebar, togglePin } from "../../features/sidebar/sidebar.ts";
 import { showSoftwareMap } from "../../features/software-map/software-map.ts";
+import { showTips } from "../../features/tooltip/tooltip.ts";
+import { watchVersions } from "../../features/update/update.ts";
 import { bullets, heading, mark, numbers, plain, quote, toDo, webLink } from "../../features/write/format.ts";
 import { addMap, mapLinks } from "../../plugins/map/plugin.ts";
 import { redo, undo } from "@codemirror/commands";
@@ -48,19 +50,6 @@ function refreshSides(): void {
 }
 
 document.documentElement.classList.toggle("mac", "__TAURI_INTERNALS__" in window && /Mac/.test(navigator.platform));
-document.body.append(
-  el(
-    "div",
-    { class: "top" },
-    iconButton("sidebar", "Sidebar ⌘\\", toggleSidebar),
-    iconButton("search", "Search ⌘O", searchNotes),
-    iconButton("add", "New note ⌘N", newNote),
-    el("div", { class: "top-space" }),
-    iconButton("panel", "Side panel ⌘]", toggleCalendar),
-  ),
-  el("div", { class: "middle" }, left.dom, panesElement(), right.dom),
-);
-
 const keepAll = async () => Promise.all((await openNotes()).map((note) => note.keepNow()));
 const write = (name: string, key: string, command: StateCommand) => ({ name, keys: [key], run: onPage((page) => command(page.writing())) });
 const onPage = (run: (page: NonNullable<ReturnType<typeof activePage>>) => unknown) => () => activePage() && run(activePage()!);
@@ -100,6 +89,19 @@ addCommands(
   { name: "All commands", keys: ["Mod-p"], run: pickCommand },
 );
 
+document.body.append(
+  el(
+    "div",
+    { class: "top" },
+    commandButton("sidebar", "Sidebar", "Show or hide the sidebar"),
+    commandButton("search", "Search", "Search notes"),
+    el("div", { class: "top-space" }),
+    commandButton("panel", "Side panel", "Show or hide the side panel with the calendar"),
+  ),
+  el("div", { class: "middle" }, left.dom, panesElement(), right.dom),
+);
+showTips();
+
 panesElement().addEventListener("click", (event) => event.target instanceof Element && event.target.matches(".page-title") && renameNote());
 
 // A card or an empty spot has no undo of its own, so there the keys mean the note.
@@ -119,6 +121,7 @@ onChangedOutside(async (paths) => {
 });
 onLeaving(keepAll);
 onMenu(runCommand);
+watchVersions(keepAll);
 
 if (import.meta.env.MODE === "measure") Object.assign(window, { intuo: { show, active: () => activePage()?.view } });
 const asked = new URLSearchParams(location.search).getAll("note");

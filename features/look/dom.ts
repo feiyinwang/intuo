@@ -36,9 +36,15 @@ export function icon(name: Icon): SVGSVGElement {
   return svg;
 }
 
+/** Shows these words when the pointer rests on it, with `keys` like "Mod-Shift-o". */
+export function withTip<T extends HTMLElement>(part: T, words: string, keys = ""): T {
+  Object.assign(part.dataset, { tip: words, keys });
+  return part;
+}
+
 /** A button that shows only an icon, and says its name to everyone else. */
-export function iconButton(name: Icon, label: string, onclick: (event: MouseEvent) => void): HTMLButtonElement {
-  return el("button", { class: "icon-button", title: label, ariaLabel: label, onclick }, icon(name));
+export function iconButton(name: Icon, label: string, onclick: (event: MouseEvent) => void, keys?: string): HTMLButtonElement {
+  return withTip(el("button", { class: "icon-button", ariaLabel: label, onclick }, icon(name)), label, keys);
 }
 
 /** Dragging this moves the window. */

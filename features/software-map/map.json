@@ -30,11 +30,15 @@
    "features/settings",
    "features/sidebar",
    "features/software-map",
+   "features/tooltip",
+   "features/update",
    "features/write",
    "plugins/map"
   ],
   "usedBy": [],
-  "tests": []
+  "tests": [
+   "app/src/update.rs"
+  ]
  },
  {
   "id": "engine",
@@ -187,10 +191,13 @@
   "where": "⌘P, or the Intuo menu",
   "limit": null,
   "uses": [
+   "features/look",
    "features/picker"
   ],
   "usedBy": [
    "app",
+   "features/panes",
+   "features/tooltip",
    "plugins/map"
   ],
   "tests": []
@@ -256,6 +263,7 @@
    "features/search",
    "features/settings",
    "features/sidebar",
+   "features/update",
    "plugins/map"
   ],
   "tests": [
@@ -356,6 +364,7 @@
    "features/calendar",
    "features/cards",
    "features/combine",
+   "features/commands",
    "features/links",
    "features/notice",
    "features/page",
@@ -364,6 +373,8 @@
    "features/pictures",
    "features/sidebar",
    "features/software-map",
+   "features/tooltip",
+   "features/update",
    "plugins/map"
   ],
   "tests": []
@@ -484,6 +495,7 @@
   "where": "The middle of the window; ⌘ and click opens one on the right",
   "limit": null,
   "uses": [
+   "features/commands",
    "features/look",
    "features/page"
   ],
@@ -669,6 +681,44 @@
    "app"
   ],
   "tests": []
+ },
+ {
+  "id": "tooltip",
+  "folder": "features/tooltip",
+  "name": "Tooltips",
+  "zh": "图标提示",
+  "does": "Says what an icon does and which keys do the same.",
+  "where": "Rest the pointer on an icon, or reach it with Tab",
+  "limit": null,
+  "uses": [
+   "features/commands",
+   "features/look"
+  ],
+  "usedBy": [
+   "app"
+  ],
+  "tests": [
+   "features/tooltip/tooltip.test.ts"
+  ]
+ },
+ {
+  "id": "update",
+  "folder": "features/update",
+  "name": "Updates",
+  "zh": "更新提示",
+  "does": "Shows a card when a newer Intuo is out, with what changed, and puts it in place.",
+  "where": "A card at the right, on a Mac",
+  "limit": null,
+  "uses": [
+   "features/engine-link",
+   "features/look"
+  ],
+  "usedBy": [
+   "app"
+  ],
+  "tests": [
+   "features/update/update.test.ts"
+  ]
  },
  {
   "id": "write",

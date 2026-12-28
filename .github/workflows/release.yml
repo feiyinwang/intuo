@@ -1,4 +1,4 @@
-# A new version number in app/tauri.conf.json builds Intuo for Apple and Intel chips and puts it on the releases page.
+# A new version number in app/tauri.conf.json, with what is new in CHANGES.md, builds Intuo for Apple and Intel chips and puts it on the releases page.
 name: Release
 on:
   push:
@@ -45,10 +45,12 @@ jobs:
           INTUO_NOTES=/tmp/notes INTUO_STATE=/tmp/state "$binary" & app=$!
           sleep 10
           kill -0 $app && kill $app
+      - name: Update an app from the file
+        run: INTUO_IMAGE=$(ls "$PWD"/target/universal-apple-darwin/release/bundle/dmg/*.dmg) cargo test -p intuo-app -- --include-ignored
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.version.outputs.tag }}
         run: |
           cp target/universal-apple-darwin/release/bundle/dmg/*.dmg Intuo.dmg
-          gh release create "$TAG" Intuo.dmg --target "$GITHUB_SHA" --title "Intuo ${TAG#v}" --notes "Early version for macOS 13.3 or newer. How to open it the first time: see the front page."
+          gh release create "$TAG" Intuo.dmg --target "$GITHUB_SHA" --title "Intuo ${TAG#v}" --notes-file CHANGES.md

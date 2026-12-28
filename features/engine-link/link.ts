@@ -62,6 +62,22 @@ export async function openOutside(address: string): Promise<void> {
 /** Only a computer lets the person choose where notes are. The app starts again with the new folder. */
 export const chooseFolder = isTauri() && !/iPhone|iPad|Android/.test(navigator.userAgent) ? () => invoke("choose_folder") : undefined;
 
+/** A version to get, with what is new in it. Without `changes` this app is the new one. */
+export type News = { version: string; changes: string[] | null };
+
+/** Only the Mac app gets new versions by itself. */
+export async function versionNews(): Promise<News | null> {
+  if (isTauri()) return /Mac/.test(navigator.platform) ? invoke("version_news") : null;
+  const response = await fetch("/version-news");
+  return response.ok ? response.json() : null;
+}
+
+/** Puts the newest version in the place of this one, and starts it. */
+export async function update(): Promise<void> {
+  if (isTauri()) return invoke("update");
+  if (!(await fetch("/update", { method: "POST" })).ok) throw new Error("no update");
+}
+
 /** Tells which notes changed on the disk without us. Returns how to stop. */
 export function onChangedOutside(tell: (paths: string[]) => void): () => void {
   if (isTauri()) {

@@ -113,7 +113,7 @@ test("a card lies behind the one made from it, opens from there and goes back th
   await app.page.locator(".source", { hasText: "over the hill" }).waitFor();
   await app.page.locator(".source", { hasText: "Tea" }).click();
   await app.page.locator(".open-card-first", { hasText: "Tea" }).waitFor();
-  const close = app.page.getByRole("button", { name: "Close (Esc)" });
+  const close = app.page.getByRole("button", { name: "Close" });
   await close.click();
   await app.page.locator(".open-card-first", { hasText: "Both warm" }).waitFor();
   await close.click();
@@ -134,7 +134,7 @@ test("a card can be taken out, and comes back when the one made from it goes", a
   await app.page.locator(".notice-action").click();
   await saved(app, "a.md", MADE);
   await app.page.waitForFunction(() => document.querySelectorAll(".source").length === 2);
-  await app.page.getByRole("button", { name: "Close (Esc)" }).click();
+  await app.page.getByRole("button", { name: "Close" }).click();
   await card(app, "Both warm").hover();
   await card(app, "Both warm").getByRole("button", { name: "Delete card" }).click();
   await app.page.waitForFunction(() => document.querySelectorAll(".card").length === 3);

@@ -1,3 +1,4 @@
+import { type Icon, iconButton } from "../look/dom.ts";
 import { pick } from "../picker/picker.ts";
 
 /** `keys` like "Mod-Shift-o". Mod is ⌘ on a Mac and Ctrl elsewhere. */
@@ -6,7 +7,7 @@ export type Command = { name: string; keys?: string[]; run: () => void };
 const commands: Command[] = [];
 const byKey = new Map<string, Command>();
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
-const SIGNS: Record<string, string> = { ArrowLeft: "←", ArrowRight: "→", ...(MAC ? { Mod: "⌘", Shift: "⇧", Alt: "⌥" } : { Mod: "Ctrl ", Shift: "Shift ", Alt: "Alt " }) };
+const SIGNS: Record<string, string> = { ArrowLeft: "←", ArrowRight: "→", Enter: "↵", Escape: "Esc", ...(MAC ? { Mod: "⌘", Shift: "⇧", Alt: "⌥" } : { Mod: "Ctrl ", Shift: "Shift ", Alt: "Alt " }) };
 
 export function addCommands(...more: Command[]): void {
   commands.push(...more);
@@ -15,6 +16,13 @@ export function addCommands(...more: Command[]): void {
 
 export function runCommand(name: string): void {
   commands.find((command) => command.name === name)?.run();
+}
+
+/** An icon that runs a command, and reminds of its shortcut. */
+export function commandButton(icon: Icon, label: string, name: string): HTMLButtonElement {
+  const command = commands.find((command) => command.name === name);
+  if (!command) throw new Error(`no command called ${name}`);
+  return iconButton(icon, label, command.run, command.keys?.[0]);
 }
 
 export function shownKeys(keys: string): string {

@@ -51,8 +51,8 @@ test("everything fits a phone", async () => {
   await app.page.setViewportSize({ width: 375, height: 700 });
   await app.start("/?note=One.md");
   await app.text.waitFor();
-  for (const name of ["Sidebar ⌘\\", "Search ⌘O", "Side panel ⌘]"]) assert.ok(await app.page.getByRole("button", { name }).isVisible(), name);
-  await app.page.getByRole("button", { name: "Side panel ⌘]" }).click();
+  for (const name of ["Sidebar", "Search", "Side panel"]) assert.ok(await app.page.getByRole("button", { name }).isVisible(), name);
+  await app.page.getByRole("button", { name: "Side panel" }).click();
   await app.page.getByRole("button", { name: "Month before" }).waitFor();
   assert.ok(await app.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
@@ -61,7 +61,7 @@ test("without a keyboard the list of commands has a button", async () => {
   await app.start("/?note=One.md");
   const phone = await app.browser.newPage({ viewport: { width: 375, height: 700 }, isMobile: true, hasTouch: true });
   await phone.goto(app.page.url());
-  await phone.getByRole("button", { name: "Sidebar ⌘\\" }).tap();
+  await phone.getByRole("button", { name: "Sidebar" }).tap();
   await phone.getByRole("button", { name: "All commands" }).tap();
   await phone.getByText("Rename this note").waitFor();
 });

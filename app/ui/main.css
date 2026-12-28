@@ -12,6 +12,8 @@
 @import "../../features/calendar/calendar.css";
 @import "../../features/picker/picker.css";
 @import "../../features/notice/notice.css";
+@import "../../features/tooltip/tooltip.css";
+@import "../../features/update/update.css";
 @import "../../features/software-map/software-map.css";
 
 body { display: flex; flex-direction: column; }
@@ -21,8 +23,8 @@ body { display: flex; flex-direction: column; }
 /* The buttons above lie on the sidebar at the left, and on the last page at the right. */
 .middle > .sidebar { padding-top: 52px; }
 @media (min-width: 701px) { .top:has(+ .middle > .calendar:not([hidden])) { inset-inline-end: calc(var(--calendar) + 17px); } }
-.middle:has(> .sidebar[hidden]) .pane:first-child .pane-head { padding-inline-start: 106px; }
-.mac .middle:has(> .sidebar[hidden]) .pane:first-child .pane-head { padding-inline-start: 180px; }
+.middle:has(> .sidebar[hidden]) .pane:first-child .pane-head { padding-inline-start: 74px; }
+.mac .middle:has(> .sidebar[hidden]) .pane:first-child .pane-head { padding-inline-start: 148px; }
 .pane:last-child .pane-head { padding-inline-end: 42px; }
 .middle { flex: 1; min-height: 0; display: flex; gap: 8px; padding: 8px; }
 @media (max-width: 700px) { .pane .pane-head { padding-inline-end: 42px; } }

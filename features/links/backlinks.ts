@@ -1,7 +1,7 @@
 import { StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, WidgetType } from "@codemirror/view";
 import { engine, type Mention, onChangedOutside } from "../engine-link/link.ts";
-import { el } from "../look/dom.ts";
+import { el, withTip } from "../look/dom.ts";
 import { popup } from "../look/popup.ts";
 import { titleOf } from "../page/title.ts";
 import { show } from "../panes/panes.ts";
@@ -42,7 +42,7 @@ class Count extends WidgetType {
 
 function countButton(view: EditorView, mentions: Mention[], end?: () => number): HTMLButtonElement {
   const label = `${mentions.length} ${mentions.length === 1 ? "note mentions" : "notes mention"} this`;
-  const button = el("button", { class: "link-count", title: label, ariaLabel: label, onpointerdown: (event) => event.preventDefault(), onmousedown: (event) => event.preventDefault() }, `${mentions.length}`);
+  const button = withTip(el("button", { class: "link-count", ariaLabel: label, onpointerdown: (event) => event.preventDefault(), onmousedown: (event) => event.preventDefault() }, `${mentions.length}`), label);
   button.onclick = () => showMentions(view, button, mentions, end);
   return button;
 }

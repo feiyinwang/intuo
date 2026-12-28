@@ -16,7 +16,7 @@ export const openPaper = ViewPlugin.fromClass(
 
     constructor(view: EditorView) {
       this.view = view;
-      this.tools = el("div", { class: "open-tools" }, iconButton("remove", "Delete card", () => this.open && deleteCard(view, this.open.from)), iconButton("close", "Close (Esc)", () => closeCard(view)));
+      this.tools = el("div", { class: "open-tools" }, iconButton("remove", "Delete card", () => this.open && deleteCard(view, this.open.from)), iconButton("close", "Close", () => closeCard(view), "Escape"));
       if (this.open) queueMicrotask(() => this.lay());
     }
 

@@ -8,6 +8,7 @@ A fast, small notes app. Your notes are plain markdown files in a folder you cho
 
 - Everything is in memory, so search and links answer at once.
 - Your words are safe after a crash, and when another app changes the same note.
+- Once a day it asks GitHub for a newer version. Your notes are never sent.
 - [MAP.md](MAP.md) shows every feature and where its code is.
 
 ## Download for Mac

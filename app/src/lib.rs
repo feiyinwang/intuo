@@ -6,6 +6,8 @@ mod leaving;
 mod menu;
 #[cfg(desktop)]
 mod notes_folder;
+#[cfg(target_os = "macos")]
+mod update;
 #[cfg(desktop)]
 mod watching;
 
@@ -41,6 +43,10 @@ pub fn run() {
         open_outside,
         #[cfg(desktop)]
         notes_folder::choose_folder,
+        #[cfg(target_os = "macos")]
+        update::version_news,
+        #[cfg(target_os = "macos")]
+        update::update,
         #[cfg(feature = "measure")]
         report
     ]);

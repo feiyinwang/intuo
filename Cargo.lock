@@ -1653,6 +1653,7 @@ version = "0.1.0"
 dependencies = [
  "intuo-engine",
  "notify",
+ "serde",
  "serde_json",
  "tauri",
  "tauri-build",

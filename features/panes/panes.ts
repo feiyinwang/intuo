@@ -1,4 +1,5 @@
-import { el, type Icon, icon, iconButton, windowHandle } from "../look/dom.ts";
+import { commandButton } from "../commands/commands.ts";
+import { el, type Icon, icon, windowHandle, withTip } from "../look/dom.ts";
 import { openPage, type Page } from "../page/page.ts";
 import { titleOf } from "../page/title.ts";
 
@@ -20,14 +21,14 @@ class Pane {
   private future: Place[] = [];
   private asked = 0;
   private title = windowHandle(el("span", { class: "pane-title" }));
-  private back = iconButton("back", "Back", () => this.step(this.past, this.future));
-  private forward = iconButton("forward", "Forward", () => this.step(this.future, this.past));
+  private back = commandButton("back", "Back", "Back");
+  private forward = commandButton("forward", "Forward", "Forward");
   private body = el("div", { class: "pane-body" });
   private face: { of: Face; open: OpenFace } | undefined;
   readonly dom = el(
     "section",
     { class: "pane" },
-    windowHandle(el("header", { class: "pane-head" }, this.back, this.forward, this.title, iconButton("close", "Close pane", () => closePane(this)))),
+    windowHandle(el("header", { class: "pane-head" }, this.back, this.forward, this.title, commandButton("close", "Close pane", "Close pane"))),
     this.body,
   );
 
@@ -136,7 +137,7 @@ class Pane {
 
 /** The button beside a title that goes to another way to look at the note, or back. */
 export function faceButton(name: Icon, words: string, onclick: () => void, keys = ""): HTMLButtonElement {
-  return el("button", { class: "face-button", title: keys, onclick }, icon(name), words);
+  return withTip(el("button", { class: "face-button", onclick }, icon(name), words), "", keys);
 }
 
 export function panesElement(): HTMLElement {

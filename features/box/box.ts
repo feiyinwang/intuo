@@ -129,7 +129,7 @@ export class Box {
         ],
       }),
     });
-    this.dom = el("div", { class: `box${draft.trim() ? " has-words" : ""}` }, this.target, this.view.dom, iconButton("send", "Send ⌘↵", () => (this.send(), this.focus())));
+    this.dom = el("div", { class: `box${draft.trim() ? " has-words" : ""}` }, this.target, this.view.dom, iconButton("send", "Send", () => (this.send(), this.focus()), "Mod-Enter"));
     this.dom.onpointerdown = (event) => {
       if (event.target !== this.dom) return;
       event.preventDefault();

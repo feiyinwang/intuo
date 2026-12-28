@@ -107,7 +107,7 @@ test("the mouse closes an open card, beside it or on its button", async (t) => {
   const app = await open(t);
   const closed = () => app.page.locator(".open-card").first().waitFor({ state: "detached" });
   await card(app, "Buy a bike").click();
-  await app.page.getByRole("button", { name: "Close (Esc)" }).click();
+  await app.page.getByRole("button", { name: "Close" }).click();
   await closed();
   assert.ok(await card(app, "Buy a bike").evaluate((one) => one === document.activeElement));
   await card(app, "Buy a bike").click();

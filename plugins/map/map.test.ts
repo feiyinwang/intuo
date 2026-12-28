@@ -413,7 +413,7 @@ test("a page's map has the ideas of others that link to it, and a day is never a
   t.after(() => app.close());
   await app.start("/?note=Coffee.md");
   await app.page.locator(".face-button").click();
-  await app.page.locator(".map-name", { hasText: "Coffee" }).waitFor();
+  await app.page.locator(".map-apart").waitFor();
   assert.deepEqual(await names(app), ["Grind", "Time", "Bitter", "Slow heat, as in Coffee"]);
   assert.equal(await app.page.locator(".map-apart").innerText(), "From other pages");
   assert.equal(await loose(app, "Bitter").locator(".idea-tag").innerText(), "Today");
