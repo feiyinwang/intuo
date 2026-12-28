@@ -3,7 +3,7 @@ import { leaveCard, toggleAlone, toggleText } from "../../features/cards/card-ac
 import { addCommands, commandButton, pickCommand, runCommand } from "../../features/commands/commands.ts";
 import { combineCards } from "../../features/combine/combine.ts";
 import { showToday } from "../../features/daily/daily.ts";
-import { chooseFolder, onChangedOutside, onLeaving, onMenu } from "../../features/engine-link/link.ts";
+import { chooseFolder, onChangedOutside, onFullScreen, onLeaving, onMenu } from "../../features/engine-link/link.ts";
 import { links } from "../../features/links/links.ts";
 import { find, findInNote } from "../../features/find/find.ts";
 import { el, icon } from "../../features/look/dom.ts";
@@ -49,7 +49,10 @@ function refreshSides(): void {
   if (!right.dom.hidden) right.update(open);
 }
 
-document.documentElement.classList.toggle("mac", "__TAURI_INTERNALS__" in window && /Mac/.test(navigator.platform));
+const onMac = "__TAURI_INTERNALS__" in window && /Mac/.test(navigator.platform);
+const roomForWindowButtons = (room: boolean) => document.documentElement.classList.toggle("window-buttons", room);
+roomForWindowButtons(onMac);
+if (onMac) onFullScreen((full) => roomForWindowButtons(!full));
 const keepAll = async () => Promise.all((await openNotes()).map((note) => note.keepNow()));
 const write = (name: string, key: string, command: StateCommand) => ({ name, keys: [key], run: onPage((page) => command(page.writing())) });
 const onPage = (run: (page: NonNullable<ReturnType<typeof activePage>>) => unknown) => () => activePage() && run(activePage()!);

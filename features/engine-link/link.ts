@@ -1,5 +1,6 @@
 import { convertFileSrc, invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export type Opened = { text: string; exists: boolean; writable: boolean };
 export type Change = { from: number; to: number; insert: string };
@@ -92,6 +93,13 @@ export function onChangedOutside(tell: (paths: string[]) => void): () => void {
 /** Someone picked a command in the menu of the computer. */
 export function onMenu(run: (command: string) => void): void {
   if (isTauri()) void listen<string>("command", (event) => run(event.payload));
+}
+
+/** Tells whether the window of the app fills the screen, now and each time that changes. */
+export function onFullScreen(tell: (full: boolean) => void): void {
+  const ask = async () => tell(await getCurrentWindow().isFullscreen());
+  void ask();
+  void getCurrentWindow().onResized(ask);
 }
 
 /** The app is about to close: send what is not sent yet, then answer. */
