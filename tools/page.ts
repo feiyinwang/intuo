@@ -54,6 +54,7 @@ export async function launch(notes: Record<string, string> | string, size = { wi
   const folder = mkdtempSync(join(tmpdir(), "intuo-page-"));
   const notesFolder = typeof notes === "string" ? notes : join(folder, "notes");
   const file = (path: string) => join(notesFolder, path);
+  mkdirSync(notesFolder, { recursive: true });
   for (const [path, text] of typeof notes === "string" ? [] : Object.entries(notes)) {
     mkdirSync(dirname(file(path)), { recursive: true });
     writeFileSync(file(path), text);

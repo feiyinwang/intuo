@@ -59,12 +59,21 @@ pub fn run() {
 
 fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let state = folder_from("INTUO_STATE").map_or_else(|| app.path().app_data_dir(), Ok)?;
-    let opened = notes_folder(app, &state).and_then(|notes| Engine::new(notes, state.clone())).and_then(|engine| {
+    let mut place = PathBuf::new();
+    let opened = notes_folder(app, &state).and_then(|notes| {
+        place.clone_from(&notes);
+        let engine = Engine::new(notes, state.clone())?;
         let first = engine.first_answers()?;
         Ok((Arc::new(engine), first))
     });
     let (engine, first): (Shared, _) = match opened {
         Ok(opened) => opened,
+        #[cfg(desktop)]
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            window(app, format!("window.missingFolder = {}", serde_json::to_string(&place)?))?;
+            notes_folder::wait_for(app.clone(), place);
+            return Ok(());
+        }
         #[cfg(desktop)]
         Err(error) => {
             notes_folder::explain(app, state, &error);
@@ -73,21 +82,8 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         #[cfg(mobile)]
         Err(error) => return Err(error.into()),
     };
-    let first = format!("window.firstAnswers = {first}");
     app.manage(engine.clone());
-
-    let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default()).initialization_script(first);
-    #[cfg(desktop)]
-    let window =
-        window.disable_drag_drop_handler().title("Intuo").inner_size(1100.0, 780.0).min_inner_size(375.0, 400.0);
-    #[cfg(target_os = "macos")]
-    let window = window
-        .title_bar_style(tauri::TitleBarStyle::Overlay)
-        .hidden_title(true)
-        .traffic_light_position(tauri::LogicalPosition::new(22.0, 33.0));
-    #[cfg(feature = "measure")]
-    let window = window.initialization_script(include_str!("../../tools/measure-in-app.js"));
-    window.build()?;
+    window(app, format!("window.firstAnswers = {first}"))?;
 
     #[cfg(desktop)]
     {
@@ -101,7 +97,23 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// The one given for a test, the one the person chose, or `Intuo` among their documents.
+/// The window, with what it knows before it asks.
+fn window(app: &AppHandle, known: String) -> tauri::Result<()> {
+    let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default()).initialization_script(known);
+    #[cfg(desktop)]
+    let window =
+        window.disable_drag_drop_handler().title("Intuo").inner_size(1100.0, 780.0).min_inner_size(375.0, 400.0);
+    #[cfg(target_os = "macos")]
+    let window = window
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        .traffic_light_position(tauri::LogicalPosition::new(22.0, 33.0));
+    #[cfg(feature = "measure")]
+    let window = window.initialization_script(include_str!("../../tools/measure-in-app.js"));
+    window.build().map(drop)
+}
+
+/// The one given for a test, the one used before, or a new `Intuo` among the person's documents.
 fn notes_folder(app: &AppHandle, _state: &std::path::Path) -> std::io::Result<PathBuf> {
     if let Some(given) = folder_from("INTUO_NOTES") {
         return Ok(given);
@@ -110,7 +122,11 @@ fn notes_folder(app: &AppHandle, _state: &std::path::Path) -> std::io::Result<Pa
     if let Some(chosen) = notes_folder::chosen(_state)? {
         return Ok(chosen);
     }
-    Ok(app.path().document_dir().map_err(std::io::Error::other)?.join("Intuo"))
+    let first = app.path().document_dir().map_err(std::io::Error::other)?.join("Intuo");
+    std::fs::create_dir_all(&first)?;
+    #[cfg(desktop)]
+    notes_folder::choose(_state, &first)?;
+    Ok(first)
 }
 
 fn folder_from(variable: &str) -> Option<PathBuf> {

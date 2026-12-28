@@ -71,6 +71,8 @@ pub enum Call {
         path: String,
         data: String,
     },
+    /// Where the notes folder was when it is gone, or null.
+    MissingFolder,
     /// What a page on the web says it is about, or null.
     WebPage {
         address: String,
@@ -94,7 +96,7 @@ pub struct Engine {
 impl Engine {
     /// Ready to open and save at once. `read_all` fills search and links.
     pub fn new(notes: PathBuf, state: PathBuf) -> io::Result<Self> {
-        let (folder, state) = (Folder::new(notes)?, Folder::new(state)?);
+        let (folder, state) = (Folder::existing(notes)?, Folder::new(state)?);
         let saving = Saving::new(folder.clone(), state.clone());
         saving.recover();
         let drafts = Drafts::new(state.clone())?;
@@ -130,6 +132,10 @@ impl Engine {
         self.folder.root()
     }
 
+    pub fn missing_folder(&self) -> Option<&std::path::Path> {
+        self.folder.check().is_err().then(|| self.root())
+    }
+
     pub fn call(&self, call: Call) -> io::Result<Value> {
         Ok(match call {
             Call::Open { path } => json!(self.saving.open(&path)?),
@@ -156,6 +162,7 @@ impl Engine {
             Call::Peek { link } => json!(peek(&self.notes(), &link)),
             Call::Move { from, to } => self.move_note(&from, to)?,
             Call::AddPicture { path, data } => json!(add(&self.folder, &path, &data)?),
+            Call::MissingFolder => json!(self.missing_folder()),
             Call::WebPage { address } => json!(web_page(&address)?),
             Call::Settings => json!(self.settings()?),
             Call::ChangeSettings { settings } => {
@@ -166,6 +173,7 @@ impl Engine {
 
     /// Answers with where the note is now and which notes changed with it.
     fn move_note(&self, from: &str, to: Option<String>) -> io::Result<Value> {
+        self.folder.check()?;
         self.saving.close(from)?;
         let relinked = match &to {
             Some(to) => moving::relink(&self.folder, &self.notes(), from, to),
@@ -223,8 +231,12 @@ impl Engine {
     }
 
     /// Reads files again that changed on the disk. Returns the notes that differ.
+    /// When the whole folder is gone, search and links keep what they know.
     pub fn changed(&self, files: &[PathBuf]) -> Vec<String> {
         drop(self.notes());
+        if self.missing_folder().is_some() {
+            return Vec::new();
+        }
         let changed: Vec<_> = files.iter().filter_map(|file| self.folder.relative(file)).collect();
         let (mut paths, others): (Vec<_>, Vec<_>) = changed.into_iter().partition(|path| has_extension(path, NOTE));
         if others.iter().any(|path| !path.contains('.')) {

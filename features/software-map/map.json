@@ -20,6 +20,7 @@
    "features/link-chips",
    "features/links",
    "features/look",
+   "features/missing-folder",
    "features/moving",
    "features/notice",
    "features/page",
@@ -264,6 +265,7 @@
    "features/daily",
    "features/link-chips",
    "features/links",
+   "features/missing-folder",
    "features/moving",
    "features/page",
    "features/pictures",
@@ -399,6 +401,7 @@
    "features/commands",
    "features/link-chips",
    "features/links",
+   "features/missing-folder",
    "features/notice",
    "features/page",
    "features/panes",
@@ -412,6 +415,26 @@
   ],
   "tests": [
    "features/look/press.test.ts"
+  ]
+ },
+ {
+  "id": "missing-folder",
+  "folder": "features/missing-folder",
+  "name": "Missing folder",
+  "zh": "找不到文件夹",
+  "does": "Covers everything while the notes folder is away, says where Intuo looked, and goes by itself once the folder is back.",
+  "where": "Over the whole window",
+  "limit": null,
+  "uses": [
+   "features/engine-link",
+   "features/look",
+   "features/notice"
+  ],
+  "usedBy": [
+   "app"
+  ],
+  "tests": [
+   "features/missing-folder/missing-folder.test.ts"
   ]
  },
  {
@@ -484,8 +507,10 @@
    "app",
    "features/combine",
    "features/links",
+   "features/missing-folder",
    "features/moving",
    "features/page",
+   "features/panes",
    "features/pictures",
    "plugins/map"
   ],
@@ -534,6 +559,7 @@
   "uses": [
    "features/commands",
    "features/look",
+   "features/notice",
    "features/page"
   ],
   "usedBy": [

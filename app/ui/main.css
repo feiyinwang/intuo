@@ -13,6 +13,7 @@
 @import "../../features/calendar/calendar.css";
 @import "../../features/picker/picker.css";
 @import "../../features/notice/notice.css";
+@import "../../features/missing-folder/missing-folder.css";
 @import "../../features/tooltip/tooltip.css";
 @import "../../features/update/update.css";
 @import "../../features/software-map/software-map.css";

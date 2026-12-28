@@ -10,6 +10,7 @@ import { el, icon } from "../../features/look/dom.ts";
 import { extendPages } from "../../features/page/page.ts";
 import { activePage, closePane, goBack, goForward, onPanes, panesElement, show } from "../../features/panes/panes.ts";
 import { openNotes } from "../../features/saving/open-note.ts";
+import { watchFolder } from "../../features/missing-folder/missing-folder.ts";
 import { newNote, searchNotes } from "../../features/search/search.ts";
 import { deleteNote, renameNote } from "../../features/moving/moving.ts";
 import { choosePictures } from "../../features/pictures/add-pictures.ts";
@@ -26,6 +27,8 @@ import type { StateCommand } from "@codemirror/state";
 
 extendPages((path) => [links(path), pictures(path, "with its text"), find, combineCards(path), mapLinks(path)]);
 addMap();
+const keepAll = async () => Promise.all((await openNotes()).map((note) => note.keepNow()));
+await watchFolder(keepAll, () => activePage()?.focus());
 const settings = await loadSettings();
 
 /** On a phone both lie over the page, so only one is open there. */
@@ -47,7 +50,6 @@ const onMac = "__TAURI_INTERNALS__" in window && /Mac/.test(navigator.platform);
 const roomForWindowButtons = (room: boolean) => document.documentElement.classList.toggle("window-buttons", room);
 roomForWindowButtons(onMac);
 if (onMac) onFullScreen((full) => roomForWindowButtons(!full));
-const keepAll = async () => Promise.all((await openNotes()).map((note) => note.keepNow()));
 const write = (name: string, key: string, command: StateCommand) => ({ name, keys: [key], run: onPage((page) => command(page.writing())) });
 const onPage = (run: (page: NonNullable<ReturnType<typeof activePage>>) => unknown) => () => activePage() && run(activePage()!);
 

@@ -17,10 +17,26 @@ const SETTLED: Duration = Duration::from_millis(40);
 const SETTLE_TRIES: usize = 10;
 
 impl Folder {
+    /// Makes the folder when it isn't there.
     pub fn new(root: impl Into<PathBuf>) -> io::Result<Self> {
         let root = root.into();
         fs::create_dir_all(&root)?;
-        Ok(Self { root: root.canonicalize()? })
+        Self::existing(root)
+    }
+
+    /// For the notes: a disk that is not connected must not look like an empty folder.
+    pub fn existing(root: PathBuf) -> io::Result<Self> {
+        let opened = fs::read_dir(&root).and_then(|_| root.canonicalize());
+        let root = opened.map_err(|error| io::Error::new(error.kind(), format!("{}: {error}", root.display())))?;
+        Ok(Self { root })
+    }
+
+    /// An error when the whole folder went away while the app is open.
+    pub fn check(&self) -> io::Result<()> {
+        if self.root.is_dir() {
+            return Ok(());
+        }
+        Err(io::Error::new(io::ErrorKind::NotFound, format!("the notes folder is missing: {}", self.root.display())))
     }
 
     pub fn root(&self) -> &Path {
@@ -63,11 +79,11 @@ impl Folder {
         self.full(path).is_ok_and(|full| full.is_file())
     }
 
-    /// `None` when there is no such file.
+    /// `None` when the folder has no such file.
     pub fn read(&self, path: &str) -> io::Result<Option<Vec<u8>>> {
         match fs::read(self.full(path)?) {
             Ok(bytes) => Ok(Some(bytes)),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => self.check().map(|()| None),
             Err(error) => Err(error),
         }
     }
@@ -102,6 +118,7 @@ impl Folder {
         let full = self.full(path)?;
         let target = full.canonicalize().unwrap_or(full);
         let folder = target.parent().unwrap_or(&self.root);
+        self.check()?;
         fs::create_dir_all(folder)?;
         let number = TEMPORARY.fetch_add(1, Ordering::Relaxed);
         let temporary = folder.join(format!("{TEMPORARY_PREFIX}{}-{number}", std::process::id()));
@@ -152,6 +169,7 @@ impl Folder {
         if new.exists() && !same_file() {
             return Err(io::Error::new(io::ErrorKind::AlreadyExists, format!("{to} is there already")));
         }
+        self.check()?;
         fs::create_dir_all(new.parent().unwrap_or(&self.root))?;
         fs::rename(old, new)
     }
@@ -203,6 +221,18 @@ mod tests {
         assert!(folder.replace("a/b.md", Some(b"one"), b"two").unwrap());
         assert_eq!(folder.read("a/b.md").unwrap().unwrap(), b"two");
         assert_eq!(fs::read_dir(folder.root().join("a")).unwrap().count(), 1, "no temporary file is left");
+    }
+
+    #[test]
+    fn a_missing_notes_folder_is_not_made_again() {
+        let folder = scratch();
+        folder.replace("a.md", None, b"one").unwrap();
+        fs::remove_dir_all(folder.root()).unwrap();
+        assert!(folder.read("a.md").is_err());
+        assert!(folder.replace("a.md", None, b"two").is_err());
+        assert!(folder.rename("a.md", "b.md").is_err());
+        assert!(Folder::existing(folder.root().into()).is_err());
+        assert!(!folder.root().exists());
     }
 
     #[test]

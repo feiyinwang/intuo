@@ -1,5 +1,6 @@
 import { commandButton } from "../commands/commands.ts";
 import { el, type Icon, icon, windowHandle, withTip } from "../look/dom.ts";
+import { notice } from "../notice/notice.ts";
 import { openPage, type Page } from "../page/page.ts";
 import { titleOf } from "../page/title.ts";
 
@@ -111,7 +112,8 @@ class Pane {
   /** False when something newer was asked for meanwhile. */
   private async show({ path, top }: Place): Promise<boolean> {
     const ask = ++this.asked;
-    const page = await openPage(path);
+    const page = await openPage(path).catch((error) => notice(`“${titleOf(path)}” can't be opened: ${error instanceof Error ? error.message : error}`));
+    if (!page) return false;
     if (ask !== this.asked || !panes.includes(this)) {
       page.close();
       return false;
@@ -174,6 +176,7 @@ export async function show(path: string, beside = false): Promise<void> {
     active = pane;
   }
   await active.go(path);
+  if (!active.page) closePane();
 }
 
 export function closePane(pane = active): void {

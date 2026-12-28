@@ -29,6 +29,7 @@ type Calls = {
   peek: [{ link: string }, { path: string; text: string; linked: number } | null];
   move: [{ from: string; to: string | null }, { path: string; changed: string[] }];
   addPicture: [{ path: string; data: string }, null];
+  missingFolder: [Record<never, never>, string | null];
   webPage: [{ address: string }, WebPage | null];
   settings: [Record<never, never>, Settings];
   changeSettings: [{ settings: Settings }, null];
@@ -37,7 +38,14 @@ type Calls = {
 /** What the window knew before it asked, by the call's name and path. Each answer is used once. */
 const first = (globalThis as { firstAnswers?: Record<string, unknown> }).firstAnswers ?? {};
 
-/** Asks the engine. In a plain browser the same call goes to `tools/serve.rs`. */
+const troubled: (() => void)[] = [];
+
+/** Hears when the engine could not do something. */
+export function onTrouble(listener: () => void): void {
+  troubled.push(listener);
+}
+
+/** Asks the engine. */
 export async function engine<Name extends keyof Calls>(name: Name, args: Calls[Name][0]): Promise<Calls[Name][1]> {
   const known = "path" in args ? `${name} ${args.path}` : name;
   if (known in first) {
@@ -45,7 +53,16 @@ export async function engine<Name extends keyof Calls>(name: Name, args: Calls[N
     delete first[known];
     return answer as Calls[Name][1];
   }
-  const call = { call: name, ...args };
+  try {
+    return await ask({ call: name, ...args });
+  } catch (error) {
+    for (const listener of troubled) listener();
+    throw error;
+  }
+}
+
+/** In a plain browser the call goes to `tools/serve.rs`. */
+async function ask<Answer>(call: object): Promise<Answer> {
   if (isTauri()) return invoke("call", { call });
   const response = await fetch("/call", { method: "POST", body: JSON.stringify(call) });
   if (!response.ok) throw new Error(await response.text());

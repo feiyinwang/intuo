@@ -20,7 +20,7 @@ pub fn start(app: AppHandle, engine: Shared) -> notify::Result<()> {
             let events = std::iter::once(first).chain(told.try_iter()).flatten();
             let files: Vec<_> = events.filter(|event| !event.kind.is_access()).flat_map(|event| event.paths).collect();
             let changed = engine.changed(&files);
-            if !changed.is_empty() {
+            if !changed.is_empty() || engine.missing_folder().is_some() {
                 let _ = app.emit("changed", changed);
             }
         }
