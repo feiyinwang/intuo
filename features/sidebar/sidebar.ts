@@ -1,3 +1,4 @@
+import { keysOf } from "../commands/commands.ts";
 import { engine } from "../engine-link/link.ts";
 import { showToday } from "../daily/daily.ts";
 import { el, icon, iconButton } from "../look/dom.ts";
@@ -15,8 +16,8 @@ export function sidebar(): Sidebar {
   const dom = el(
     "nav",
     { class: "sidebar", ariaLabel: "Notes" },
-    el("button", { class: "sidebar-row", onclick: searchNotes }, icon("search"), "Search", el("kbd", {}, "⌘O")),
-    el("button", { class: "sidebar-row", onclick: (event) => void showToday(event.metaKey) }, icon("today"), "Today"),
+    el("button", { class: "sidebar-row", onclick: searchNotes }, icon("search"), "Search", keysOf("Search notes")),
+    el("button", { class: "sidebar-row", onclick: (event) => void showToday(event.metaKey) }, icon("today"), "Today", keysOf("Open today")),
     lists,
   );
   let asked = 0;

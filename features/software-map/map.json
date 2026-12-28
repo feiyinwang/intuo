@@ -37,7 +37,8 @@
   ],
   "usedBy": [],
   "tests": [
-   "app/src/update.rs"
+   "app/src/update.rs",
+   "app/ui/full-screen.test.ts"
   ]
  },
  {
@@ -197,6 +198,7 @@
   "usedBy": [
    "app",
    "features/panes",
+   "features/sidebar",
    "features/tooltip",
    "plugins/map"
   ],
@@ -652,6 +654,7 @@
   "where": "Left, ⌘[",
   "limit": null,
   "uses": [
+   "features/commands",
    "features/daily",
    "features/engine-link",
    "features/look",
@@ -663,7 +666,9 @@
   "usedBy": [
    "app"
   ],
-  "tests": []
+  "tests": [
+   "features/sidebar/sidebar.test.ts"
+  ]
  },
  {
   "id": "software-map",

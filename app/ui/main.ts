@@ -27,12 +27,6 @@ import type { StateCommand } from "@codemirror/state";
 extendPages((path) => [links(path), pictures(path), find, combineCards(path), mapLinks(path)]);
 addMap();
 const settings = await loadSettings();
-const left = sidebar();
-// ⌘P opens this list, so only a device without a keyboard shows a button for it.
-left.dom.append(el("button", { class: "sidebar-row touch-only", onclick: pickCommand }, icon("more"), "All commands"));
-const right = calendar();
-left.dom.hidden = !settings.sidebar;
-right.dom.hidden = !settings.calendar;
 
 /** On a phone both lie over the page, so only one is open there. */
 function toggleSide(side: typeof left | typeof right, other: typeof left | typeof right): void {
@@ -91,6 +85,13 @@ addCommands(
   { name: "Software map", run: () => void showSoftwareMap() },
   { name: "All commands", keys: ["Mod-p"], run: pickCommand },
 );
+
+const left = sidebar();
+// ⌘P opens this list, so only a device without a keyboard shows a button for it.
+left.dom.append(el("button", { class: "sidebar-row touch-only", onclick: pickCommand }, icon("more"), "All commands"));
+const right = calendar();
+left.dom.hidden = !settings.sidebar;
+right.dom.hidden = !settings.calendar;
 
 document.body.append(
   el(
