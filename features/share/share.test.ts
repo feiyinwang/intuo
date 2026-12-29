@@ -192,14 +192,20 @@ test("a link puts only this card online, the same card once, and it can be taken
   assert.equal(web.sent.length, 2, "it was online already");
 
   await app.start("/?note=Ideas.md");
-  await open();
-  await button(app, "See what is online").click();
+  await app.cards.first().waitFor();
+  const takeAway = async () => {
+    await app.page.keyboard.press("Control+p");
+    await app.page.getByRole("dialog").getByRole("textbox").fill("Notes and cards that are online");
+    await app.page.getByRole("option", { name: "Notes and cards that are online" }).click();
+    await app.page.getByRole("option", { name: "Everyone has AI now" }).click();
+    await app.page.getByRole("option", { name: "Take it offline" }).click();
+  };
   web.down = true;
-  await button(app, "Take “Everyone has AI now” offline").click();
+  await takeAway();
   await app.page.getByText("It is still online.", { exact: false }).waitFor();
   web.down = false;
-  await button(app, "Take “Everyone has AI now” offline").click();
-  await app.page.getByText("No card is online.").waitFor();
+  await takeAway();
+  await app.page.getByText("It is offline.", { exact: false }).waitFor();
   assert.deepEqual([web.sent.at(-1)!.method, web.sent.at(-1)!.url, web.sent.at(-1)!.body], ["DELETE", "/c/card2", { key }]);
 });
 

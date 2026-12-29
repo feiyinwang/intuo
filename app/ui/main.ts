@@ -17,7 +17,7 @@ import { choosePictures } from "../../features/pictures/add-pictures.ts";
 import { pictures } from "../../features/pictures/pictures.ts";
 import { lookForChanges, noteTyped, shareButton, watchAsks } from "../../features/share-note/asked.ts";
 import { keepCard } from "../../features/share-note/keep-card.ts";
-import { notesOnline } from "../../features/share-note/notes-online.ts";
+import { whatIsOnline } from "../../features/share-note/what-is-online.ts";
 import { shareNote } from "../../features/share-note/share-note.ts";
 import { changeSettings, loadSettings } from "../../features/settings/settings.ts";
 import { sidebar, togglePin } from "../../features/sidebar/sidebar.ts";
@@ -78,7 +78,7 @@ addCommands(
   { name: "Redo in this note", run: onPage(({ view }) => redo(view)) },
   { name: "Find in this note", keys: ["Mod-f", "Mod-Alt-f"], run: onPage(({ view }) => findInNote(view)) },
   { name: "Share this note", run: onPage((page) => void shareNote(page.path)) },
-  { name: "Notes that are online", run: () => void notesOnline() },
+  { name: "Notes and cards that are online", run: () => void whatIsOnline() },
   { name: "Rename this note", run: renameNote },
   { name: "Delete this note", run: () => void deleteNote() },
   write("Bold", "Mod-b", mark("**")),

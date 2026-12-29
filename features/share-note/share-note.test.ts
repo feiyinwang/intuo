@@ -252,7 +252,7 @@ test("a renamed note stays online, and one that was deleted can still be taken a
   await open(app);
   await app.page.getByText("Online since", { exact: false }).waitFor();
   await app.page.keyboard.press("Escape");
-  for (const command of ["Delete this note", "Notes that are online"]) {
+  for (const command of ["Delete this note", "Notes and cards that are online"]) {
     await app.page.locator(".share-note").waitFor({ state: "detached" });
     await app.page.keyboard.press("Control+p");
     await app.page.keyboard.type(command);
