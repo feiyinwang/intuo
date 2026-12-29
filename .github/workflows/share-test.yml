@@ -1,0 +1,32 @@
+name: Share on a Mac
+on: { push: { branches: [claude/share-cards-mac-test] } }
+permissions: { contents: read }
+jobs:
+  mac:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci && npm run build
+      - run: cargo test -p intuo-app sharing -- --include-ignored
+      - run: npx tauri build --config app/tauri.conf.json --features measure --bundles app
+      - run: |
+          mkdir -p /tmp/notes /tmp/state
+          curl -fsSL -o /tmp/notes/robot.jpg https://intuo.site/img/robot.jpg
+          printf -- '- Everyone has AI now\n\t- ![[robot.jpg]]\n\t- So having it can’t be the point.\n' > "/tmp/notes/$(date +%F).md"
+          node -e 'require("http").createServer((q,a)=>{let n=0;q.on("data",d=>n+=d.length).on("end",()=>{require("fs").appendFileSync("/tmp/state/site.txt",q.method+" "+q.url+" "+n+"\n");a.end(q.method==="POST"?JSON.stringify({address:"https://intuo.site/c/abc234"}):"")})}).listen(8799)' &
+          sleep 1; export INTUO_SITE=http://127.0.0.1:8799
+          INTUO_NOTES=/tmp/notes INTUO_STATE=/tmp/state $(find target/release/bundle/macos/Intuo.app/Contents/MacOS -type f) & app=$!
+          for i in $(seq 60); do grep -qE '^(DONE|ERROR)' /tmp/state/measured.txt 2>/dev/null && break; sleep 1; done
+          kill $app || true
+          cut -c1-300 /tmp/state/measured.txt
+          echo "site:"; cat /tmp/state/site.txt; echo "clipboard:"; pbpaste; echo; osascript -e "clipboard info"; pbpaste | grep -q "^Everyone has AI now"; grep -c abc234 /tmp/state/settings.json
+          ls -la ~/Downloads
+          sed -n 's/^PNG data:image.png;base64,//p' /tmp/state/measured.txt | base64 -D > /tmp/state/share.png
+          file ~/Downloads/*.png
+          grep -q '^DONE' /tmp/state/measured.txt
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: share, path: /tmp/state/share.png }
