@@ -26,7 +26,7 @@ export function broken(path: string, source: string, defined: Set<string>): Foun
     if ([...source.matchAll(pattern)].length > most) all(pattern, said);
   };
   if (path.endsWith(".ts")) {
-    if (![COMPONENTS.wordButton.made, COMPONENTS.choiceButton.made].includes(path)) over(/\bel\(\s*"button"/g, OTHER_BUTTONS[path]?.count ?? 0, no(COMPONENTS.wordButton));
+    if (path !== COMPONENTS.wordButton.made) over(/\bel\(\s*"button"/g, OTHER_BUTTONS[path]?.count ?? 0, no(COMPONENTS.wordButton));
     if (![COMPONENTS.dialog.made, FRAMELESS].includes(path)) all(/\bel\(\s*"dialog"/g, no(COMPONENTS.dialog));
     over(/look: "main"/g, MAINS[path] ?? 1, no(COMPONENTS.wordButton, 1));
     all(/\bwordButton\("([^"]*)"/g, { rule: `A label has at most ${LONGEST_LABEL} characters`, fix: "Say it shorter." }, ([, label]) => label!.length > LONGEST_LABEL);

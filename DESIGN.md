@@ -112,11 +112,11 @@ Cards, the Map and the question use 12, 14, 16 and 18 pixels: small facts, secon
 - **button**: The height of a button with words. 32 pixels inside a notice or a slot.
 - **main** is black, one in a view. **quiet** is grey. **plain** is only words, for the way back.
 - A button with only an icon is 28 pixels, 32 on a card or panel, 44 in the writing box.
-- A choice over a held card is a circle of 64 pixels.
+- The choice while a card is held over another is two tabs of 32 pixels, on the upper edge of the card below. A move of 14 pixels to the side switches, so nobody has to reach them.
 
 ## Components
 
-Ten parts are used again and again: icon button, button with words, round choice button, card, combine question, notice, tooltip, menu, dialog, search list. `tools/components.ts` says where each is made and what it is not for. `node tools/rules.ts` holds the app against it and against this file. It runs in the check, and after each edit of an agent. `tools/known.json` lists what is older than the rules, and only gets shorter.
+Ten parts are used again and again: icon button, button with words, choice tabs, card, combine question, notice, tooltip, menu, dialog, search list. `tools/components.ts` says where each is made and what it is not for. `node tools/rules.ts` holds the app against it and against this file. It runs in the check, and after each edit of an agent. `tools/known.json` lists what is older than the rules, and only gets shorter.
 
 ## Movement
 

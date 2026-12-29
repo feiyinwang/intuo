@@ -27,12 +27,13 @@ export const COMPONENTS = {
     ],
     example: 'wordButton("Update", get, { look: "main" })',
   },
-  choiceButton: {
-    name: "Round choice button",
-    made: "features/cards/fan.ts",
+  // Not two buttons with words: the pointer never presses these, and the dark part slides between them.
+  choiceTabs: {
+    name: "Choice tabs",
+    made: "features/cards/choice-tabs.ts",
     look: "features/cards/cards.css",
-    not: [{ when: "Anything but Drop in and Combine", why: "The circle means that two cards meet.", instead: "wordButton" }],
-    example: 'choiceButton("combine", combine)',
+    not: [{ when: "Anything but Drop in and Combine", why: "The tabs mean that two cards meet.", instead: "wordButton" }],
+    example: "const { dom, show } = choiceTabs()",
   },
   card: {
     name: "Card",

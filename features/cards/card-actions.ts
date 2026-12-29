@@ -7,7 +7,7 @@ import { itemTitle } from "../write/list-line.ts";
 import { plainWords } from "../write/plain-words.ts";
 import { arrive, calm } from "../look/motion.ts";
 import { picturesIn } from "../pictures/picture.ts";
-import { Rest } from "./fan.ts";
+import { Rest } from "./choice-tabs.ts";
 import { glide } from "./glide.ts";
 import { canMove, childIndent, type Drop, gap, moveCard, stepOf } from "./move-cards.ts";
 
@@ -269,7 +269,7 @@ export function dragCard(view: EditorView, card: HTMLElement, from: number, down
     over = { element, drop, at };
     element.classList.add(`drop-${drop}`);
     if (drop !== "into" || element !== before) rest.end();
-    if (drop === "into" && view.state.facet(combining).length && !view.state.readOnly && hasWords(from) && hasWords(at)) rest.over(move.clientX, move.clientY);
+    if (drop === "into" && view.state.facet(combining).length && !view.state.readOnly && hasWords(from) && hasWords(at)) rest.over(move.clientX, move.clientY, box);
   }, options);
   addEventListener("pointerup", () => {
     const target = over && { at: over.at, drop: over.drop };

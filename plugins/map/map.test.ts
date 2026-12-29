@@ -44,8 +44,12 @@ async function file(app: App, wanted: string | RegExp, path = "a.md"): Promise<v
 }
 
 const held = (app: App, name: string) => app.page.locator(".idea.core .idea-title", { hasText: name });
-const fan = (app: App) => app.page.locator(".fan-button.choose-combine");
-/** Holds one card over another until the two buttons come. */
+/** Moves a held card a little to the side, which picks the other tab. */
+async function toCombine(app: App, name: string | RegExp): Promise<void> {
+  const { x, y } = await placeOf(loose(app, name));
+  await app.page.mouse.move(x + 80, y + 60, { steps: 4 });
+}
+/** Holds one card over another until the tabs come. */
 async function hold(app: App, one: string | RegExp, other: string | RegExp): Promise<void> {
   const [from, to] = [await placeOf(loose(app, one)), await placeOf(loose(app, other))];
   const { mouse } = app.page;
@@ -53,7 +57,7 @@ async function hold(app: App, one: string | RegExp, other: string | RegExp): Pro
   await mouse.down();
   await mouse.move(to.x + 50, to.y + 60, { steps: 5 });
   await mouse.move(to.x + 60, to.y + 60, { steps: 2 });
-  await atRest(fan(app));
+  await atRest(app.page.locator(".choice-tabs"));
 }
 
 test("pick a card, then another: the two buttons put it inside or combine them", async (t) => {
@@ -95,16 +99,15 @@ test("a new card is the one that is held, and Undo lets go of it", async (t) => 
   assert.equal(await app.page.locator(".notice").count(), 0, "nobody is told that it was deleted");
 });
 
-test("dragging does the same: a rest opens the buttons, a quick drop goes inside, the slot combines", async (t) => {
+test("dragging does the same: a rest opens the tabs, a quick drop goes inside, the slot combines", async (t) => {
   const app = await open(t, { "a.md": COFFEE });
   await hold(app, "Heat", "Grind");
-  const place = await placeOf(fan(app));
-  await app.page.mouse.move(place.x + 32, place.y + 32, { steps: 4 });
+  await toCombine(app, "Grind");
   await app.page.mouse.up();
   await app.page.locator(".meet textarea").waitFor();
   await app.page.keyboard.press("Escape");
   assert.deepEqual(await names(app), ["Grind", "Time", "Heat"]);
-  assert.equal(await app.page.locator(".fan-button").count(), 0);
+  assert.equal(await app.page.locator(".choice-tabs").count(), 0);
   await loose(app, "Grind").click();
   await loose(app, "Time").dragTo(app.page.locator(".map-slot"));
   await app.page.locator(".meet textarea").waitFor();
@@ -315,7 +318,7 @@ test("a file that isn't plain text can be looked at, not changed", async (t) => 
   await loose(app, "b").click();
   assert.equal(await app.page.locator(".map-slot").innerText(), "This note can only be read");
   await app.page.locator(".map-queue .idea").first().click();
-  assert.equal(await app.page.locator(".map .choice-button").count(), 0);
+  assert.equal(await app.page.locator(".map-choices").count(), 0);
 });
 
 test("a picture is shown, and a card that is a link opens its page", async (t) => {
@@ -384,8 +387,7 @@ test("two cards of different pages are combined on the page of the map", async (
   await find(app, "t");
   await loose(app, /^Bread$/).waitFor();
   await hold(app, "Time", /^Bread$/);
-  const place = await placeOf(fan(app));
-  await app.page.mouse.move(place.x + 32, place.y + 32, { steps: 4 });
+  await toCombine(app, /^Bread$/);
   await app.page.mouse.up();
   await app.page.locator(".meet textarea").waitFor();
   await app.page.keyboard.type("Both need time");
@@ -512,7 +514,7 @@ test("a click shows one card, and the next click another, while the map stays", 
   await loose(app, "a").click();
   await loose(app, "f").click();
   assert.deepEqual([await core(), await names(app)], [["f"], ["a"]]);
-  assert.equal(await app.page.locator(".map .choice-button").count(), 0);
+  assert.equal(await app.page.locator(".map-choices").count(), 0);
   await dot(app, "f");
   assert.deepEqual(await core(), ["f"], "a click on the shown one changes nothing");
   const ground = () => app.page.locator(".map-ground").getAttribute("d");

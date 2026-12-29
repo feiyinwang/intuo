@@ -1,4 +1,4 @@
-import { type Choice, choiceButton, Rest } from "../../features/cards/fan.ts";
+import { CHOICES, type Choice, Rest } from "../../features/cards/choice-tabs.ts";
 import { el, iconButton, wordButton } from "../../features/look/dom.ts";
 import { appear, arrive, calm, comeFrom } from "../../features/look/motion.ts";
 import { pileOf } from "./pile.ts";
@@ -140,7 +140,7 @@ export class Board {
     [this.row.scrollLeft, this.row.scrollTop] = along;
     this.queue.scrollTop = top;
     requestAnimationFrame(() => this.grow());
-    if (scene.second) this.slot.querySelector<HTMLElement>(".choose-combine")!.focus({ preventScroll: true });
+    if (scene.second) this.slot.querySelector<HTMLElement>(".map-choices .main")!.focus({ preventScroll: true });
 
     if (focused && !this.dom.contains(document.activeElement)) this.cards.get(Number(focused))?.focus({ preventScroll: true });
     if (!places.size) return;
@@ -295,7 +295,7 @@ export class Board {
   private showSlot({ slot, held, second }: Scene): void {
     if (held && second) {
       this.slot.dataset.is = "choose";
-      const choose = (how: Choice) => choiceButton(how, () => this.on.join(second.id, held.id, how));
+      const choose = (how: Choice) => wordButton(CHOICES[how], () => this.on.join(second.id, held.id, how), { look: how === "combine" ? "main" : "quiet" });
       return this.slot.replaceChildren(el("b", {}, second.name), el("div", { class: "map-choices" }, choose("into"), choose("combine")));
     }
     if (!slot || this.slot.dataset.is === slot) return;
@@ -357,8 +357,9 @@ export class Board {
       }
       card.style.translate = `${x}px ${y}px`;
       card.style.rotate = `${Math.max(-6, Math.min(6, x / 30))}deg`;
+      const raised = raising;
       raising = this.on.above(id, event);
-      card.classList.toggle("small", raising);
+      if (raised && !raising) card.classList.remove("small");
       if (raising) {
         rest.end();
         card.classList.add("small");
@@ -369,7 +370,7 @@ export class Board {
       const before = near;
       near = this.under(card, id);
       if (near?.how !== "card" || near.id !== before?.id) rest.end();
-      if (near?.how === "card") rest.over(event.clientX, event.clientY);
+      if (near?.how === "card") rest.over(event.clientX, event.clientY, this.cards.get(near.id)!.querySelector(".idea-front")!.getBoundingClientRect());
       this.slot.classList.toggle("near", near?.how === "slot");
       for (const [one, other] of this.cards) other.classList.toggle("near", near?.how === "card" && near.id === one);
     };

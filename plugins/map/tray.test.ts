@@ -171,13 +171,12 @@ test("the keyboard does it all, and Escape puts a carried card back", async (t) 
   assert.ok(await opened(app).isVisible());
 });
 
-test("a rest over the open card opens the two buttons, and Combine makes a card on this page", async (t) => {
+test("a rest over the open card opens the two tabs, and Combine makes a card on this page", async (t) => {
   const app = await open(t, AUNT);
   await carry(app, "My aunt");
-  const combine = app.page.locator(".fan-button.choose-combine");
-  await atRest(combine);
-  const place = await placeOf(combine);
-  await app.page.mouse.move(place.x + 32, place.y + 32, { steps: 4 });
+  await atRest(app.page.locator(".choice-tabs"));
+  const { x, y, width } = await placeOf(opened(app));
+  await app.page.mouse.move(x + width / 2 + 20, y + 40, { steps: 4 });
   await app.page.mouse.up();
   await app.page.locator(".meet textarea").waitFor();
   await app.page.keyboard.type("Everyone can but her");

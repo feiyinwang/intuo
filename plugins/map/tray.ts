@@ -2,7 +2,7 @@ import { undo } from "@codemirror/commands";
 import { Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { cardEvents, putInside } from "../../features/cards/card-actions.ts";
-import { type Choice, Rest } from "../../features/cards/fan.ts";
+import { type Choice, Rest } from "../../features/cards/choice-tabs.ts";
 import { cardsField, openCard } from "../../features/cards/folds.ts";
 import { type Card, headingLevel, readCards } from "../../features/cards/read-cards.ts";
 import { undoing } from "../../features/cards/steps.ts";
@@ -314,7 +314,8 @@ export class Tray {
       const at = stage.getBoundingClientRect();
       over = event.clientX > at.left && event.clientX < at.right && event.clientY > at.top && event.clientY < at.bottom;
       stage.classList.toggle("takes", over);
-      if (over) rest.over(event.clientX, event.clientY);
+      // The open card can be as high as the window, so the tabs stay by the pointer.
+      if (over) rest.over(event.clientX, event.clientY, new DOMRect(event.clientX, event.clientY - 40));
       else rest.end();
     };
     const up = (event: PointerEvent) => {

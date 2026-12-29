@@ -23,7 +23,7 @@
   .card:is(:hover, :focus-within, :focus-visible) .card-tools { opacity: 1; & .icon-button { scale: 1; } }
   .card.dragging { z-index: 5; transition: none; opacity: 0.85; pointer-events: none; }
   .card:is(.dragging, .drop-into) .card-tools { opacity: 0; }
-  .card.dragging.small { opacity: 1; scale: 0.55; transition: scale 160ms var(--out); }
+  .card.dragging.small { opacity: 1; scale: 0.42; transition: scale 160ms var(--out); }
   .card.drop-before::before, .card.drop-after::before { content: ""; position: absolute; inset: 0 auto 0 -14px; width: 3px; border-radius: 3px; background: var(--ink); }
   .card.drop-after::before { inset: 0 -14px 0 auto; }
 
@@ -77,10 +77,14 @@
 @media (max-width: 620px) { .stage.on-top:not(.whole-page) .cm-content { padding-inline: 28px; } }
 @media (prefers-reduced-motion: reduce) { .card, .sheet { transition: none !important; } .card { rotate: none !important; } .stage .card .card-front { scale: none; } }
 
-.choice-button { width: 64px; height: 64px; display: grid; place-items: center; align-content: center; gap: 2px; border-radius: 50%; background: var(--sheet); color: var(--ink); box-shadow: var(--raised); font-size: 12px; font-weight: 600; line-height: 14px; & svg { width: 28px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } }
-.choice-button:is(.aimed, :hover, :focus-visible) { background: var(--strong); color: var(--on-strong); }
-.fan-button { position: fixed; z-index: 40; pointer-events: none; animation: fan 260ms var(--soft-out); transition: scale 160ms var(--out); &.aimed { scale: 1.08; } }
-/* While the two buttons are open, the card below them goes quiet, so they can be read. */
-body:has(> .fan-button) :is(.drop-into .card-front, .idea.near > .idea-front) > * { opacity: 0.2; }
-@keyframes fan { from { opacity: 0; transform: translate(var(--from-x), var(--from-y)) scale(0.9); } }
-@media (prefers-reduced-motion: reduce) { .fan-button { animation: none; } }
+.choice-tabs {
+  position: fixed; z-index: 41; width: 192px; padding: 4px; display: grid; grid-template-columns: 1fr 1fr; border-radius: var(--corner-full); background: var(--sheet); color: var(--ink); box-shadow: var(--raised); pointer-events: none; animation: tabs 200ms var(--out);
+  & > i { position: absolute; inset: 4px 50% 4px 4px; border-radius: inherit; background: var(--strong); translate: var(--lean); transition: transform 200ms var(--out); }
+  &[data-choice="combine"] > i { transform: translateX(100%); }
+  & > span { position: relative; transition: color 160ms ease; }
+  &[data-choice="into"] > span:first-of-type, &[data-choice="combine"] > span:last-of-type { color: var(--on-strong); }
+}
+/* The tabs say where the card lands, so the ring goes. */
+body:has(> .choice-tabs) :is(.drop-into, .near, .takes > .open-paper) > :is(.card-frame, .card-front) { box-shadow: var(--raised); }
+@keyframes tabs { from { opacity: 0; transform: scale(0.95); } }
+@media (prefers-reduced-motion: reduce) { .choice-tabs, .choice-tabs * { animation: none; transition: none; } }

@@ -23,25 +23,26 @@ const saved = async (app: App, path: string, text: RegExp | string) => {
   if (typeof text === "string") assert.equal(now(), text);
   else assert.match(now(), text);
 };
-/** Holds one card over the middle of another. */
-async function hold(app: App, one: string, other: string, rest = true): Promise<void> {
+/** Holds one card over the middle of another, and says where. */
+async function hold(app: App, one: string, other: string, rest = true): Promise<{ x: number; y: number }> {
   const [from, to] = [(await card(app, one).boundingBox())!, (await card(app, other).boundingBox())!];
   const { mouse } = app.page;
   await mouse.move(from.x + 40, from.y + 30);
   await mouse.down();
   await mouse.move(to.x + to.width / 2 - 30, to.y + to.height / 2, { steps: 6 });
-  await mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 3 });
-  if (rest) await atRest(app.page.locator(".choose-combine"));
+  const at = { x: to.x + to.width / 2, y: to.y + to.height / 2 };
+  await mouse.move(at.x, at.y, { steps: 3 });
+  if (rest) await atRest(app.page.locator(".choice-tabs"));
+  return at;
 }
 async function combine(app: App, one: string, other: string): Promise<void> {
-  await hold(app, one, other);
-  const button = (await app.page.locator(".choose-combine").boundingBox())!;
-  await app.page.mouse.move(button.x + 32, button.y + 32, { steps: 5 });
+  const { x, y } = await hold(app, one, other);
+  await app.page.mouse.move(x + 16, y, { steps: 5 });
   await app.page.mouse.up();
   await field(app).waitFor();
 }
 
-test("a quick drop goes inside, and so does the first button", async (t) => {
+test("a quick drop goes inside, and so does the first tab", async (t) => {
   const app = await open(t, { "a.md": DAY }, "a.md");
   await hold(app, "Tea", "Dough", false);
   await app.page.mouse.up();
@@ -50,7 +51,7 @@ test("a quick drop goes inside, and so does the first button", async (t) => {
   await hold(app, "Lamp", "Walks");
   await app.page.mouse.up();
   await saved(app, "a.md", "- Dough\n\t- twenty minutes\n\t- Tea\n- Walks ^walk\n\t- Lamp\n");
-  assert.equal(await app.page.locator(".meet, .fan-button").count(), 0);
+  assert.equal(await app.page.locator(".meet, .choice-tabs").count(), 0);
 });
 
 test("without words the two are linked, once, and undo takes it back", async (t) => {
@@ -205,7 +206,7 @@ test("an empty card only goes inside", async (t) => {
   await app.page.mouse.down();
   await app.page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 });
   await app.page.waitForTimeout(300);
-  assert.equal(await app.page.locator(".fan-button").count(), 0);
+  assert.equal(await app.page.locator(".choice-tabs").count(), 0);
   await app.page.mouse.up();
   await saved(app, "a.md", "- \n\t- inside\n\t- Tea\n");
 });
@@ -255,15 +256,27 @@ test("the question fits a small window, long words and long cards", async (t) =>
   assert.equal(await app.page.locator(".meet").evaluate((one) => one.scrollWidth - one.clientWidth), 0);
 });
 
-test("the buttons stay in the window, and close when the card moves on", async (t) => {
+test("a small move to the side switches the tabs, and back, from anywhere", async (t) => {
+  const app = await open(t, { "a.md": DAY }, "a.md");
+  const { x, y } = await hold(app, "Tea", "Dough");
+  const picked = () => app.page.locator(".choice-tabs").getAttribute("data-choice");
+  for (const [side, wanted] of [[10, "into"], [16, "combine"], [80, "combine"], [70, "combine"], [64, "into"], [40, "into"], [56, "combine"], [38, "into"]] as const) {
+    await app.page.mouse.move(x + side, y);
+    assert.equal(await picked(), wanted, `${side} from where it rested`);
+  }
+  const [tabs, below] = [(await app.page.locator(".choice-tabs").boundingBox())!, (await card(app, "Dough").locator(".card-title").boundingBox())!];
+  assert.ok(tabs.y + tabs.height <= below.y, "the title below stays readable");
+  await app.page.mouse.up();
+  await saved(app, "a.md", "- Dough\n\t- twenty minutes\n\t- Tea\n- Walks ^walk\n- Lamp\n");
+});
+
+test("the tabs stay in the window, and close when the card moves on", async (t) => {
   const app = await open(t, { "a.md": DAY }, "a.md", { width: 420, height: 700 });
   await hold(app, "Tea", "Walks");
-  for (const name of [".choose-into", ".choose-combine"]) {
-    const { x, y, width } = (await app.page.locator(name).boundingBox())!;
-    assert.ok(x >= 0 && y >= 0 && x + width <= 420, `${name} at ${x}, ${y}`);
-  }
+  const { x, y, width } = (await app.page.locator(".choice-tabs").boundingBox())!;
+  assert.ok(x >= 0 && y >= 0 && x + width <= 420, `at ${x}, ${y}`);
   await app.page.mouse.move(210, 660, { steps: 6 });
-  assert.equal(await app.page.locator(".fan-button").count(), 0);
+  assert.equal(await app.page.locator(".choice-tabs").count(), 0);
   await app.page.keyboard.press("Escape");
   await app.page.mouse.up();
   assert.equal(app.read("a.md"), DAY);

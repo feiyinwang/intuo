@@ -2,7 +2,7 @@ import type { ChangeSet, Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { addToCard, addToNote } from "../../features/box/compose.ts";
 import { cardEvents, putInside } from "../../features/cards/card-actions.ts";
-import type { Choice } from "../../features/cards/fan.ts";
+import type { Choice } from "../../features/cards/choice-tabs.ts";
 import { gap, moveCard } from "../../features/cards/move-cards.ts";
 import { type Card, headingLevel } from "../../features/cards/read-cards.ts";
 import { type Back, undoing, writeSteps } from "../../features/cards/steps.ts";
