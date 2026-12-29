@@ -32,6 +32,8 @@ export type Host = {
   closed?: () => void;
   /** A new card was written. `from` is where its words were typed, `cards` where the two lay that it was made from. */
   made?: (note: OpenNote, from: DOMRect, cards: DOMRect[]) => void;
+  /** The person took it back. */
+  undone?: () => void;
 };
 
 export class Combine {
@@ -142,7 +144,7 @@ export class Combine {
     const end = steps.name(b, name);
     steps.add(a.note, (lines) => addInside(lines, a.card, `Linked to ${linkTo(name, end)}`));
     this.close();
-    notice("Linked", ...undoing(steps.write()));
+    notice("Linked", ...undoing(steps.write(), this.host.undone));
   }
 
   private async makeCard(words: string): Promise<void> {
@@ -161,7 +163,7 @@ export class Combine {
     this.close();
     const backs = steps.write();
     this.host.made?.(target, place, places);
-    notice(spots.every(({ note }) => note === target) ? "New card" : "New card on today’s page", ...undoing(backs));
+    notice(spots.every(({ note }) => note === target) ? "New card" : "New card on today’s page", ...undoing(backs, this.host.undone));
   }
 
   /** Both cards as they are now. */
