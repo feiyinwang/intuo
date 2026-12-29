@@ -5,7 +5,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Component, COMPONENTS, LONGEST_LABEL, MAINS, OTHER_BUTTONS } from "./components.ts";
+import { type Component, COMPONENTS, FRAMELESS, LONGEST_LABEL, MAINS, OTHER_BUTTONS } from "./components.ts";
 import { repositoryFiles } from "./map.ts";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -27,6 +27,7 @@ export function broken(path: string, source: string, defined: Set<string>): Foun
   };
   if (path.endsWith(".ts")) {
     if (![COMPONENTS.wordButton.made, COMPONENTS.choiceButton.made].includes(path)) over(/\bel\(\s*"button"/g, OTHER_BUTTONS[path]?.count ?? 0, no(COMPONENTS.wordButton));
+    if (![COMPONENTS.dialog.made, FRAMELESS].includes(path)) all(/\bel\(\s*"dialog"/g, no(COMPONENTS.dialog));
     over(/look: "main"/g, MAINS[path] ?? 1, no(COMPONENTS.wordButton, 1));
     all(/\bwordButton\("([^"]*)"/g, { rule: `A label has at most ${LONGEST_LABEL} characters`, fix: "Say it shorter." }, ([, label]) => label!.length > LONGEST_LABEL);
     all(/\bnotice\([^\n]*\berror\b/g, no(COMPONENTS.notice));

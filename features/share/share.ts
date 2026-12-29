@@ -1,4 +1,5 @@
 import { copyPicture, savePictures, showSaved } from "../engine-link/link.ts";
+import { openDialog } from "../look/dialog.ts";
 import { el, iconButton, icon, wordButton } from "../look/dom.ts";
 import { clearNotice, notice } from "../notice/notice.ts";
 import { plainWords } from "../write/plain-words.ts";
@@ -17,21 +18,13 @@ type Choice = { label: string; on: boolean; off?: boolean; looks?: HTMLElement; 
 /** Shows what others will get to see, and copies or saves it. */
 export async function shareCard(path: string, lines: string[], first: number, last: number): Promise<void> {
   clearNotice();
-  const dialog = el("dialog", { class: "share", ariaLabel: "Share card" }, el("div", { class: "share-wait", role: "status" }, "Getting the pictures…"), closeButton());
-  dialog.onclick = (event) => event.target === dialog && dialog.close();
-  dialog.onclose = () => dialog.remove();
-  document.body.append(dialog);
-  dialog.showModal();
+  const wait = el("div", { class: "share-wait", role: "status" }, "Getting the pictures…");
+  const dialog = openDialog("Share card", "share", wait);
 
   const [measure, story] = await Promise.all([ruler(), storyOf(path, lines, first, last)]);
   const addresses = [...new Set(story.parts.flatMap((part) => (part.kind === "picture" ? [part.address] : [])))];
   const pictures = new Map(await Promise.all(addresses.map(async (address) => [address, await load(address)] as const)));
-  if (dialog.open) new Sharing(dialog, story, pictures, measure, (line) => plainWords(lines[line]!) || "Picture");
-}
-
-function closeButton(): HTMLButtonElement {
-  const button = iconButton("close", "Close", () => button.closest("dialog")!.close(), { size: "middle" });
-  return button;
+  if (dialog.open) wait.replaceWith(...new Sharing(dialog, story, pictures, measure, (line) => plainWords(lines[line]!) || "Picture").parts);
 }
 
 class Sharing {
@@ -43,6 +36,7 @@ class Sharing {
   private readonly wishes: Wishes = { fill: false, from: FROM_TOP, together: true, lines: null };
   private readonly view = el("div", { class: "share-view" });
   private readonly side = el("div", { class: "share-side" });
+  readonly parts = [this.view, this.side];
   private readonly status = el("p", { class: "share-status", role: "status" });
   private readonly tooLong: boolean;
   private readonly several: boolean;
@@ -60,7 +54,6 @@ class Sharing {
     this.several = this.layout.sheets.length > 1;
     if (this.tooLong) this.wishes.lines = this.firstLines();
     this.view.onpointerdown = (event) => this.move(event);
-    dialog.replaceChildren(this.view, this.side, closeButton());
     this.show();
   }
 

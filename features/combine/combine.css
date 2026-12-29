@@ -10,6 +10,5 @@
 }
 .meet-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 20px; padding: 12px 0 14px; border-top: 1px solid var(--line); font-size: 14px; }
 .meet-row > .plain { margin-left: -16px; }
-@keyframes grow { from { opacity: 0; transform: translateY(-5px) scale(0.96); } }
 @media (max-height: 560px), (max-width: 500px) { .meet { gap: 14px; padding-top: 12px; } .meet-cards { gap: 10px; } .meet-card { height: auto; max-height: 72px; padding: 11px 14px; & p { display: none; } & img { width: 36px; height: 36px; } } }
 @media (prefers-reduced-motion: reduce) { .meet, .meet-ask { animation: none; } }

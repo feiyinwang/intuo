@@ -51,6 +51,15 @@ export const COMPONENTS = {
   },
   tooltip: { name: "Tooltip", made: "features/tooltip/tooltip.ts", look: "features/tooltip/tooltip.css", not: [], example: 'withTip(button, "Search", "Mod-o")' },
   menu: { name: "Menu", made: "features/look/popup.ts", look: "features/look/look.css", not: [], example: 'popup(place, rows, "link-menu")' },
+  dialog: {
+    name: "Dialog",
+    made: "features/look/dialog.ts",
+    look: "features/look/look.css",
+    not: [
+      { when: "A window over the page has a frame of its own", why: "Two did, with different edges and ways to close.", instead: 'openDialog("Share card", "share", …)' },
+    ],
+    example: 'openDialog("Share card", "share", el("h2", {}, "Share card"), …)',
+  },
   searchList: {
     name: "Search list",
     made: "features/picker/picker.ts",
@@ -73,6 +82,9 @@ export const OTHER_BUTTONS: Record<string, { count: number; what: string }> = {
   "plugins/map/board.ts": { count: 4, what: "steps into a card, the empty place" },
   "plugins/map/map.ts": { count: 3, what: "where you are" },
 };
+
+/** A picture on the whole screen has no frame, so it is no dialog. */
+export const FRAMELESS = "features/pictures/show-pictures.ts";
 
 /** One main button after another, never two at once. */
 export const MAINS: Record<string, number> = { "features/update/update.ts": 2 };

@@ -57,4 +57,16 @@ button, .pressable { transition: var(--press); }
   background: var(--paper); color: var(--ink); border: 0; border-radius: var(--corner-panel); box-shadow: var(--raised);
 }
 
+.dialog {
+  width: min(520px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 32px); margin: auto; padding: 20px 24px 24px; border: 0; border-radius: var(--corner-sheet);
+  background: var(--sheet); color: var(--ink); box-shadow: var(--raised); animation: grow 200ms var(--soft-out);
+  &:focus { outline: none; }
+  &::backdrop { background: var(--veil); }
+  & > .icon-button { position: absolute; inset: 18px 18px auto auto; }
+  & h2 { margin: 0; padding-inline-end: 40px; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; }
+  & p { margin: 8px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .dialog { animation: none; } }
+
+@keyframes grow { from { opacity: 0; transform: translateY(-5px) scale(0.96); } }
 @keyframes appear { from { opacity: 0; } }

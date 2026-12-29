@@ -1,5 +1,5 @@
 .tip {
-  position: fixed; z-index: 40; pointer-events: none; display: flex; gap: 8px; max-width: 240px; padding: 7px 11px; border-radius: var(--corner-panel);
+  position: fixed; inset: auto; margin: 0; border: 0; overflow: visible; pointer-events: none; display: flex; gap: 8px; max-width: 240px; padding: 7px 11px; border-radius: var(--corner-panel);
   background: var(--strong); color: var(--on-strong); font-size: 12px; line-height: 16px; box-shadow: var(--float);
   animation: tip-in 160ms var(--out);
   & kbd { font: inherit; color: inherit; opacity: 0.65; white-space: nowrap; }
