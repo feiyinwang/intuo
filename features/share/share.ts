@@ -1,10 +1,12 @@
-import { copyPicture, savePictures, showSaved } from "../engine-link/link.ts";
+import { copyCard, type Online, openOutside, savePictures, showSaved } from "../engine-link/link.ts";
 import { openDialog } from "../look/dialog.ts";
 import { el, iconButton, icon, wordButton } from "../look/dom.ts";
 import { clearNotice, notice } from "../notice/notice.ts";
+import { settings } from "../settings/settings.ts";
 import { plainWords } from "../write/plain-words.ts";
 import { draw, ruler, toPng } from "./draw.ts";
 import { layOut, type Layout, type Measure, MOST_SHEETS, WIDTH, type Wishes } from "./layout.ts";
+import { linkTo, takeOffline, toJpeg } from "./online.ts";
 import { load, type Picture } from "./pictures.ts";
 import { type Story, storyOf } from "./story.ts";
 
@@ -15,7 +17,7 @@ const LONGEST_NAME = 60;
 
 type Choice = { label: string; on: boolean; off?: boolean; looks?: HTMLElement; pick: () => void };
 
-/** Shows what others will get to see, and copies or saves it. */
+/** Shows what others will get to see, and copies it. */
 export async function shareCard(path: string, lines: string[], first: number, last: number): Promise<void> {
   clearNotice();
   const wait = el("div", { class: "share-wait", role: "status" }, "Getting the pictures…");
@@ -144,12 +146,39 @@ class Sharing {
       if (wishes.lines) parts.push(this.ticks(wishes.lines));
     }
 
-    const all = button(count > 1 ? `Save ${count} pictures` : "Save picture", () => this.save(), count > 1);
-    const one = button(count > 1 ? "Copy this one" : "Copy picture", () => this.copy(), count === 1);
-    const [main, other] = count > 1 ? [all, one] : [one, all];
-    main.disabled = other.disabled = nothing;
-    parts.push(el("div", { class: "share-go" }, this.status, main, other));
+    // the clipboard holds one picture, so several are saved
+    const main = count > 1 ? button(`Save ${count} pictures`, () => this.save(), "main") : button("Copy", () => this.copy(), "main");
+    const link = button("Copy a link instead", () => this.link(), "plain");
+    main.disabled = link.disabled = nothing;
+    const about = el("div", { class: "share-about" }, link, el("p", {}, "It puts this card online."));
+    if (settings().online.length) about.append(button("See what is online", async () => this.showOnline(), "plain"));
+    parts.push(el("div", { class: "share-go" }, this.status, main, about));
     return parts;
+  }
+
+  /** The cards with a link, in the place of the choices. */
+  private showOnline(): void {
+    const rows = settings().online.map((one) => {
+      const name = one.title || "Picture";
+      const remove = iconButton("remove", `Take “${name}” offline`, () => void this.takeAway(one, remove), { size: "middle" });
+      return el("div", { class: "share-online" }, el("button", { onclick: () => void openOutside(one.address) }, name), remove);
+    });
+    const back = button("Back", async () => this.show(), "quiet");
+    this.side.replaceChildren(el("h2", {}, "Online now"), el("p", {}, rows.length ? "Whoever has the link can see these cards." : "No card is online."), el("div", { class: "share-lines" }, ...rows), el("div", { class: "share-go" }, this.status, back));
+    back.focus();
+  }
+
+  private async takeAway(one: Online, remove: HTMLButtonElement): Promise<void> {
+    remove.disabled = true;
+    this.status.textContent = "";
+    try {
+      await takeOffline(one);
+      this.showOnline();
+      this.status.textContent = "It is offline. A chat may still show its picture.";
+    } catch {
+      remove.disabled = false;
+      this.status.textContent = "It is still online. Please check your connection and try again.";
+    }
   }
 
   /** A small card that shows what a choice does to its picture. */
@@ -188,8 +217,20 @@ class Sharing {
     for (const end of ["pointerup", "pointercancel"]) addEventListener(end, () => stop.abort(), { signal: stop.signal });
   }
 
+  /** What the card says below its title, or only the ticked lines. */
+  private words(): string {
+    const { lines } = this.wishes;
+    return this.story.parts.flatMap((part) => (part.kind === "words" && (!lines || lines.has(part.line)) ? [part.text] : [])).join("\n");
+  }
+
+  private link(): Promise<void> {
+    const card = async () => linkTo({ title: this.story.title, words: this.words(), pictures: await Promise.all(this.layout.sheets.map((_, at) => toJpeg(this.canvas(at)))) });
+    return this.finish("copied", card, (one) => notice("Link copied. This card is online now.", { name: "Open", run: () => void openOutside(one.address) }));
+  }
+
   private copy(): Promise<void> {
-    return this.finish("copied", () => copyPicture(toPng(this.canvas(this.at))), () => notice("Picture copied. Paste it anywhere."));
+    const said = [this.story.title, this.words()].filter(Boolean).join("\n");
+    return this.finish("copied", () => copyCard(toPng(this.canvas(this.at)), said), () => notice("Copied. Paste it anywhere.", { name: "Save it too", run: () => void this.save() }));
   }
 
   private save(): Promise<void> {
@@ -203,23 +244,25 @@ class Sharing {
     return this.finish("saved", async () => savePictures(name, await pngs()), (path) => notice(length > 1 ? `Saved ${length} pictures in Downloads` : "Saved in Downloads", path === null ? undefined : { name: "Show", run: () => void showSaved(path) }));
   }
 
-  /** Closes once it is done. When it fails, the window stays and says so. */
+  /** Closes once it is done. When it fails, the window stays and says so, or a notice does when it is closed already. */
   private async finish<Answer>(what: string, run: () => Promise<Answer>, tell: (answer: Answer) => void): Promise<void> {
     try {
       const answer = await run();
       this.dialog.close();
       tell(answer);
     } catch {
-      this.status.textContent = `It was not ${what}. Please try again.`;
+      const failed = `It was not ${what}. Please try again.`;
+      if (this.dialog.open) this.status.textContent = failed;
+      else notice(failed);
     }
   }
 }
 
-function button(name: string, run: () => Promise<void>, main: boolean): HTMLButtonElement {
+function button(name: string, run: () => Promise<void>, look: "main" | "quiet" | "plain"): HTMLButtonElement {
   const one = wordButton(name, () => {
     one.disabled = true;
     void run().finally(() => (one.disabled = false));
-  }, { look: main ? "main" : "quiet" });
+  }, { look });
   one.dataset.name = name;
   return one;
 }

@@ -1,4 +1,4 @@
-//! Puts a shared picture on the clipboard or among the downloads.
+//! Puts a shared card on the clipboard or among the downloads.
 
 use crate::update::run;
 use percent_encoding::percent_decode_str;
@@ -8,13 +8,29 @@ use std::path::{Path, PathBuf};
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, Manager};
 
-const COPY: &str = r#"on run {place}
-set the clipboard to (read (POSIX file place) as «class PNGf»)
+const COPY_LINK: &str = "on run {address}\nset the clipboard to address\nend run";
+const COPY: &str = r#"on run {place, said}
+set png to read (POSIX file place) as «class PNGf»
+if said is "" then
+set the clipboard to png
+else
+set the clipboard to {«class PNGf»:png, string:said}
+end if
 end run"#;
 
 #[tauri::command(async)]
-pub fn copy_picture(request: Request<'_>) -> Result<(), String> {
-    copy(bytes(&request)?).map_err(|error| error.to_string())
+pub fn copy_link(address: String) -> Result<(), String> {
+    run("osascript", &["-e", COPY_LINK, &address]).map(drop).map_err(|error| error.to_string())
+}
+
+/// The body is the words, then the picture. The header says how long the words are.
+#[tauri::command(async)]
+pub fn copy_card(request: Request<'_>) -> Result<(), String> {
+    let size = request.headers().get("words").and_then(|size| size.to_str().ok()?.parse().ok());
+    let (words, png) =
+        size.and_then(|size| bytes(&request).ok()?.split_at_checked(size)).ok_or("a card without its words")?;
+    let words = std::str::from_utf8(words).map_err(|error| error.to_string())?;
+    copy(png, words).map_err(|error| error.to_string())
 }
 
 /// Answers where it is.
@@ -45,10 +61,10 @@ fn bytes<'a>(request: &'a Request<'_>) -> Result<&'a [u8], String> {
     }
 }
 
-fn copy(png: &[u8]) -> io::Result<()> {
+fn copy(png: &[u8], words: &str) -> io::Result<()> {
     let place = std::env::temp_dir().join("intuo-share.png");
     fs::write(&place, png)?;
-    let copied = run("osascript", &["-e", COPY, &place.to_string_lossy()]);
+    let copied = run("osascript", &["-e", COPY, &place.to_string_lossy(), words]);
     let _ = fs::remove_file(&place);
     copied.map(drop)
 }
@@ -86,12 +102,25 @@ mod tests {
         save(&folder, "../Idea", b"three").unwrap_err();
     }
 
-    /// Changes the clipboard, so only the release runs it.
+    /// Changes the clipboard, so only the release runs it. One test, because there is only one clipboard.
     #[test]
     #[ignore]
-    fn a_copied_picture_is_on_the_clipboard() {
-        copy(PNG).unwrap();
-        let there = run("osascript", &["-e", "clipboard info"]).unwrap();
-        assert!(String::from_utf8_lossy(&there).contains("PNGf"));
+    fn what_is_copied_is_on_the_clipboard() {
+        let has_picture =
+            || String::from_utf8_lossy(&run("osascript", &["-e", "clipboard info"]).unwrap()).contains("PNGf");
+        let words = || run("osascript", &["-e", "the clipboard as text"]).map(|said| String::from_utf8(said).unwrap());
+
+        copy(PNG, "Writing is thinking\n想法是写出来的").unwrap();
+        assert!(has_picture());
+        assert_eq!(words().unwrap().trim_end(), "Writing is thinking\n想法是写出来的");
+
+        copy(PNG, "").unwrap();
+        assert!(has_picture());
+        words().unwrap_err();
+
+        let address = "https://intuo.site/c/abc234";
+        copy_link(address.into()).unwrap();
+        assert!(!has_picture());
+        assert_eq!(words().unwrap().trim_end(), address);
     }
 }

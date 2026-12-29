@@ -66,7 +66,8 @@
    "features/pictures",
    "features/saving",
    "features/search",
-   "features/settings"
+   "features/settings",
+   "features/share"
   ],
   "usedBy": [
    "app",
@@ -261,7 +262,8 @@
    "features/pictures",
    "features/saving",
    "features/search",
-   "features/settings"
+   "features/settings",
+   "features/share"
   ],
   "usedBy": [
    "app",
@@ -716,6 +718,7 @@
    "features/daily",
    "features/engine-link",
    "features/moving",
+   "features/share",
    "features/sidebar"
   ],
   "tests": []
@@ -725,7 +728,7 @@
   "folder": "features/share",
   "name": "Share",
   "zh": "分享",
-  "does": "Turns a card into pictures that look like it, and copies or saves them. A long card becomes several, or only the lines you tick.",
+  "does": "Turns a card into pictures that look like it, and copies them with their words, saves them, or copies a link to them. A long card becomes several, or only the lines you tick.",
   "where": "The share button on a card",
   "limit": null,
   "uses": [
@@ -734,13 +737,17 @@
    "features/look",
    "features/notice",
    "features/pictures",
+   "features/settings",
    "features/write"
   ],
   "usedBy": [
    "app",
-   "features/cards"
+   "engine",
+   "features/cards",
+   "features/engine-link"
   ],
   "tests": [
+   "features/share/online.rs",
    "features/share/share.test.ts"
   ]
  },
