@@ -584,8 +584,7 @@
    "features/moving",
    "features/search",
    "features/sidebar",
-   "plugins/map",
-   "tools"
+   "plugins/map"
   ],
   "tests": [
    "features/panes/panes.test.ts"
@@ -915,7 +914,6 @@
    "features/look",
    "features/notice",
    "features/page",
-   "features/panes",
    "features/search",
    "features/share",
    "features/sidebar",
@@ -924,6 +922,8 @@
    "plugins/map"
   ],
   "usedBy": [],
-  "tests": []
+  "tests": [
+   "tools/rules.test.ts"
+  ]
  }
 ]

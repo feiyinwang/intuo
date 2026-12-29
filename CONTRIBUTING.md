@@ -11,6 +11,7 @@ Rules the check enforces:
 - The core never imports a plugin.
 - The core stays under the size in `tools/limits.json`, and typing, opening and search stay under the times there. A limit is never raised to pass.
 - The engine compiles for iOS and Android.
+- The look follows [DESIGN.md](DESIGN.md) and `tools/components.ts`.
 - No secrets.
 
 How we decide what good code is: [AGENTS.md](AGENTS.md).

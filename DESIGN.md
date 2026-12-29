@@ -62,15 +62,13 @@ motion:
 
 The values above are the only place where the look is decided. `node tools/theme.ts` writes them to `features/look/theme.css`, and the check fails when the two differ. In a style each one is `var(--name)`.
 
-The names and the lines below are a draft.
-
 ## Surfaces
 
 - **frame**: The window behind the pages.
 - **paper**: A page, and a list that floats over one.
 - **sheet**: A card, and a notice or question that floats over a page.
 - **card**: A card that lies still, the papers behind a card, code.
-- **hover**: What the pointer is on, what is picked, a button that is off.
+- **hover**: What the pointer is on, what is picked.
 - **veil**: Over a page while something in front of it is open.
 
 ## Text
@@ -112,7 +110,13 @@ Cards, the Map and the question use 12, 14, 16 and 18 pixels: small facts, secon
 ## Buttons
 
 - **button**: The height of a button with words. 32 pixels inside a notice or a slot.
+- **main** is black, one in a view. **quiet** is grey. **plain** is only words, for the way back.
+- A button with only an icon is 28 pixels, 32 on a card or panel, 44 in the writing box.
 - A choice over a held card is a circle of 64 pixels.
+
+## Components
+
+Nine parts are used again and again: icon button, button with words, round choice button, card, combine question, notice, tooltip, menu, search list. `tools/components.ts` says where each is made and what it is not for. `node tools/rules.ts` holds the app against it and against this file. It runs in the check, and after each edit of an agent. `tools/known.json` lists what is older than the rules, and only gets shorter.
 
 ## Movement
 
