@@ -1,0 +1,14 @@
+.map-invite {
+  position: absolute; z-index: 1; left: 60px; bottom: -19px; display: flex; align-items: center; gap: 9px; height: 38px; max-width: min(560px, calc(100% - 120px)); padding: 0 16px 0 13px;
+  border-radius: var(--corner-full); background: var(--sheet); box-shadow: var(--raised); font-size: 14px; color: var(--ink); white-space: nowrap; animation: invited 240ms var(--out) backwards;
+  & > span { overflow: hidden; text-overflow: ellipsis; }
+  & b { font-weight: 600; color: var(--map-deep); }
+  &:hover { background: var(--hover); }
+  & .invite-words { min-width: 0; color: var(--count); }
+  & .invite-more { flex: none; padding-left: 10px; border-left: 1px solid var(--line); color: var(--ink-soft); font-size: 12px; }
+}
+.whole-page > .map-invite { display: none; }
+@keyframes invited { from { opacity: 0; translate: 0 -6px; } }
+@media (prefers-reduced-motion: reduce) { .map-invite { animation: none; } }
+.stage.on-top:not(.whole-page):has(> .map-invite) { max-height: calc(100% - 218px); }
+.page.has-tray > .stage.on-top:has(> .map-invite) { max-height: 42%; }

@@ -80,7 +80,9 @@ export const OTHER_BUTTONS: Record<string, { count: number; what: string }> = {
   "features/share/share.ts": { count: 2, what: "lines to tick, choices" },
   "features/sidebar/sidebar.ts": { count: 1, what: "a row" },
   "plugins/map/board.ts": { count: 4, what: "steps into a card, the empty place" },
+  "plugins/map/invite.ts": { count: 1, what: "a sentence of another note" },
   "plugins/map/map.ts": { count: 3, what: "where you are" },
+  "plugins/map/pile.ts": { count: 1, what: "a pile of cards" },
 };
 
 /** A picture on the whole screen has no frame, so it is no dialog. */

@@ -4,7 +4,7 @@ import { drawSelection, EditorView, keymap } from "@codemirror/view";
 import type { OpenNote } from "../saving/open-note.ts";
 import { continueList, deleteBullet, indent, keepOffMarkers, outdent } from "./keys.ts";
 import { liveLook } from "./look.ts";
-import { freshIds, joinBackward, joinForward, keepBeforeId } from "./place-id.ts";
+import { cleanCopies, freshIds, joinBackward, joinForward, keepBeforeId, noLoneSource } from "./place-id.ts";
 
 const fromNote = Annotation.define<true>();
 
@@ -37,6 +37,8 @@ export function editor(note: OpenNote, parent: HTMLElement, more: Extension = []
         listKeys,
         keepOffMarkers,
         keepBeforeId,
+        noLoneSource,
+        cleanCopies,
         freshIds,
         history(),
         same ? historyField.init(() => same.field(historyField)) : [],

@@ -347,7 +347,7 @@ export class Tree {
         if (!goesOn) close((one) => one.depth >= 0);
         if (this.isLink(at, top().id, base)) {
           // It says something of the idea it is in, and is none of its words.
-        } else if (text && top().id === base && dots.length > ofNote) add("paragraph", at, 0, 0);
+        } else if (text && top().id === base && (dots.length > ofNote || base !== NOTE)) add("paragraph", at, 0, 0);
         else if (top().id !== base) this.addWords(this.dot(top().id).own, at, until);
         else if (base === NOTE && dots.length === ofNote) this.addWords(this.lead, at, until);
       }
@@ -461,4 +461,36 @@ export function wordsShared(tree: Tree, id: number, others: number[]): Map<numbe
     for (const other of ids) if (!shared.has(other)) shared.set(other, word);
   }
   return shared;
+}
+
+const SMALL = new Set("the and for you are was not but his her him she has had can out who how its one two all day now got did get see off too any may way own our let put old new say said says goes going went come came comes take back down away still never".split(" "));
+
+export function stem(word: string): string {
+  const short = word.replace(/(?:ing|ed|es|s|e)$/, "");
+  return short.length < 3 ? word : short.replace(/([^aeiou])\1$/, "$1");
+}
+
+const HAN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+/** Common words of two signs and more. A single sign says too little anyway. */
+const USUAL = new Set("我们 你们 他们 她们 它们 自己 大家 这个 那个 这些 那些 这里 那里 这样 那样 什么 怎么 为什么 一个 一些 一样 一下 一直 没有 不是 不会 不能 不要 可以 可能 应该 需要 因为 所以 但是 如果 虽然 然后 还是 还有 或者 而且 已经 从来 正在 以后 以前 时候 现在 今天 明天 昨天 就是 都是 也是 只是 知道 觉得 起来 出来 过来 回来".split(" "));
+let segmenter: Intl.Segmenter | undefined;
+
+/** Text in pieces, each a word or what is between two. Chinese and Japanese have no spaces, so their words are looked up. */
+export function pieces(text: string): string[] {
+  return text.split(/([\p{L}\p{N}]+)/u).filter(Boolean).flatMap((part) => {
+    if (!HAN.test(part)) return [part];
+    segmenter ??= new Intl.Segmenter("zh", { granularity: "word" });
+    return [...segmenter.segment(part)].map(({ segment }) => segment);
+  });
+}
+
+const tells = (word: string) => (HAN.test(word) ? word.length > 1 && !USUAL.has(word) : word.length > 2 && !COMMON.has(word) && !SMALL.has(word));
+
+/** The telling words of an idea: how they compare, and how they are written. */
+export function telling(tree: Tree, id: number): Map<string, string> {
+  const found = new Map<string, string>();
+  for (const line of tree.dot(id).own) for (const word of pieces(plainWords(tree.lines[line]!).toLowerCase())) {
+    if (/[\p{L}\p{N}]/u.test(word) && tells(word) && !found.has(stem(word))) found.set(stem(word), word);
+  }
+  return found;
 }

@@ -27,14 +27,14 @@ async function dot(app: App, name: string): Promise<void> {
   const label = await placeOf(app.page.locator(".map-label", { hasText: new RegExp(`^${name}$`) }));
   await app.page.mouse.click(label.x - 12, label.y + 10);
 }
-const loose = (app: App, name: string) => app.page.locator(".map-queue .idea").filter({ has: app.page.locator(".idea-title", { hasText: name }) });
+const loose = (app: App, name: string | RegExp) => app.page.locator(":is(.map-queue, .map-shelf) .idea").filter({ has: app.page.locator(".idea-title", { hasText: name }) });
 /** Lets a second card meet the held one without dragging. */
-async function meet(app: App, name: string): Promise<void> {
+async function meet(app: App, name: string | RegExp): Promise<void> {
   await app.page.locator(".map-choose").click();
   await loose(app, name).click();
 }
 const button = (app: App, name: string) => app.page.locator(".map").getByRole("button", { name });
-const names = (app: App) => app.page.locator(".map-queue .idea-title").allInnerTexts();
+const names = (app: App) => app.page.locator(":is(.map-queue, .map-shelf) .idea-title").allInnerTexts();
 async function file(app: App, wanted: string | RegExp, path = "a.md"): Promise<void> {
   const now = () => { try { return app.read(path); } catch { return ""; } };
   const right = () => (typeof wanted === "string" ? now() === wanted : wanted.test(now()));
@@ -46,7 +46,7 @@ async function file(app: App, wanted: string | RegExp, path = "a.md"): Promise<v
 const held = (app: App, name: string) => app.page.locator(".idea.core .idea-title", { hasText: name });
 const fan = (app: App) => app.page.locator(".fan-button.choose-combine");
 /** Holds one card over another until the two buttons come. */
-async function hold(app: App, one: string, other: string): Promise<void> {
+async function hold(app: App, one: string | RegExp, other: string | RegExp): Promise<void> {
   const [from, to] = [await placeOf(loose(app, one)), await placeOf(loose(app, other))];
   const { mouse } = app.page;
   await mouse.move(from.x + 60, from.y + 60);
@@ -155,7 +155,7 @@ test("the keyboard does it all", async (t) => {
   await page.locator(".meet textarea").waitFor();
   await page.keyboard.type("Taste");
   await page.keyboard.press("Enter");
-  await file(app, /- Taste\n\s+- From \[\[.*#\^\w+\|Heat\]\] and \[\[.*#\^\w+\|Time\]\]\n?$/, TODAY);
+  await file(app, /- Taste\n\s+- From \[\[#\^\w+\|Heat\]\] and \[\[#\^\w+\|Time\]\]\n?$/);
   await page.getByRole("button", { name: "Undo" }).click();
   await file(app, COFFEE);
   await page.locator("div.map-plates").focus();
@@ -359,19 +359,18 @@ test("a word brings cards of any note, and one of them goes into a card of this 
   const app = await open(t, MANY);
   await loose(app, "Time").click();
   await find(app, "kiln");
-  await loose(app, "Kiln").waitFor();
-  assert.deepEqual(await names(app), ["Glaze", "Kiln"]);
+  await loose(app, /^Kiln$/).waitFor();
+  assert.deepEqual(await names(app), ["Glaze", "Kiln", "See the kiln."]);
   assert.equal(await app.page.locator(".idea.core .idea-title").innerText(), "Time", "the held card stays");
-  assert.equal(await loose(app, "Kiln").locator(".idea-tag").innerText(), "Clay · Linked to Glaze");
+  assert.equal(await loose(app, /^Kiln$/).locator(".idea-tag").innerText(), "Clay · Linked to Glaze");
   await find(app, "no such word");
   await app.page.getByText("No card has these words.").waitFor();
   await find(app, "kiln");
-  await loose(app, "Kiln").waitFor();
-  await meet(app, "Kiln");
+  await loose(app, /^Kiln$/).waitFor();
+  await meet(app, /^Kiln$/);
   await button(app, "Drop in").click();
-  await file(app, COFFEE.replace("\t- 28 s\n", "\t- 28 s\n\t- Kiln ^k\n"));
-  await file(app, "- Glaze\n\t- Linked to [[a#^k|Kiln]]\n", "Clay.md");
-  await file(app, "See [[a#^k|the kiln]].\n", "Links.md");
+  await file(app, COFFEE.replace("\t- 28 s\n", "\t- 28 s\n\t- Kiln [[Clay#^k|↗]]\n"));
+  for (const path of ["Clay.md", "Links.md"]) assert.equal(app.read(path), MANY[path], "the card stays where it is");
   await app.page.getByRole("button", { name: "Undo" }).click();
   for (const [path, text] of Object.entries(MANY)) await file(app, text, path);
   await find(app, "");
@@ -380,18 +379,18 @@ test("a word brings cards of any note, and one of them goes into a card of this 
   assert.deepEqual(await names(app), ["Grind", "Time", "Heat"]);
 });
 
-test("two cards of different pages are combined on today's page", async (t) => {
+test("two cards of different pages are combined on the page of the map", async (t) => {
   const app = await open(t, MANY);
   await find(app, "t");
-  await loose(app, "Bread").waitFor();
-  await hold(app, "Time", "Bread");
+  await loose(app, /^Bread$/).waitFor();
+  await hold(app, "Time", /^Bread$/);
   const place = await placeOf(fan(app));
   await app.page.mouse.move(place.x + 32, place.y + 32, { steps: 4 });
   await app.page.mouse.up();
   await app.page.locator(".meet textarea").waitFor();
   await app.page.keyboard.type("Both need time");
   await app.page.keyboard.press("Enter");
-  await file(app, /^- Bread \^(\w{6})\n\t- slow night\n- Walks \^walk\n.*\n- Both need time\n\t- From \[\[a#\^\w{6}\|Time\]\] and \[\[#\^\1\|Bread\]\]\n$/, TODAY);
+  await file(app, /- Time \^(\w{6})\n\t- 28 s\n- Heat\n- Both need time\n\t- From \[\[#\^\1\|Time\]\] and \[\[.*#\^\w{6}\|Bread\]\]\n$/);
   await held(app, "Both need time").waitFor();
   await app.page.getByRole("button", { name: "Undo" }).click();
   await file(app, DAY, TODAY);
@@ -406,10 +405,10 @@ const LINKS = {
 
 test("today is joined to the cards and pages it links to, from the line with the link", async (t) => {
   const app = await open(t, LINKS, `/?note=${TODAY}`);
-  await app.page.locator(".map-apart").waitFor();
+  await app.page.locator(".map-apart:visible").waitFor();
   assert.deepEqual(await names(app), ["Two hours", "Meetings", "Dentist", "Ideas come late", "Attention"]);
   assert.equal(await loose(app, "Attention").locator(".idea-tag").innerText(), "A page, 2 cards");
-  assert.deepEqual((await app.page.locator(".map-plane").allInnerTexts()).filter(Boolean), ["Its cards", "Inside them", "Linked cards"]);
+  assert.deepEqual((await app.page.locator(".map-plane").allInnerTexts()).filter(Boolean), ["Its cards", "Inside them", "Other pages"]);
   await loose(app, "Meetings").click();
   assert.equal((await names(app))[0], "Attention", "what the held card links to comes first");
   const ends = await app.page.evaluate(() => {
@@ -455,20 +454,20 @@ test("a page's map has the cards of others that link to it, and those that only 
   t.after(() => app.close());
   await app.start("/?note=Coffee.md");
   await app.page.locator(":is(.page-head, .map-head) .button").click();
-  await app.page.locator(".map-apart").waitFor();
-  assert.deepEqual(await names(app), ["Grind", "Time", "Bitter", "Slow heat, as in Coffee"]);
-  assert.equal(await app.page.locator(".map-apart").innerText(), "From other pages");
+  await app.page.locator(".map-apart:visible").waitFor();
+  assert.deepEqual(await names(app), ["Grind", "Time", "Bitter", "Slow heat, as in Coffee", "Coffee"]);
+  assert.equal(await app.page.locator(".map-apart:visible").innerText(), "From other pages");
   assert.equal(await loose(app, "Bitter").locator(".idea-tag").innerText(), "Today");
-  assert.deepEqual(new Set(await app.page.locator(".map-label").allInnerTexts()), new Set(["Grind", "Time", "Bitter", "Slow heat, as in…"]));
+  assert.deepEqual(new Set(await app.page.locator(".map-label").allInnerTexts()), new Set(["Grind", "Time", "Coffee", "Bitter", "Slow heat, as in…"]));
   await plate(app, 2);
   assert.deepEqual(await names(app), ["fine"]);
   await app.page.keyboard.press("Escape");
   await loose(app, "Bitter").click();
-  assert.deepEqual(await names(app), ["Grind", "Time", "Slow heat, as in Coffee"]);
+  assert.deepEqual(await names(app), ["Grind", "Time", "Slow heat, as in Coffee", "Coffee"]);
   await meet(app, "Time");
   await button(app, "Drop in").click();
-  await file(app, /- Bitter\n\t- like \[\[Coffee#\^g\|Grind\]\]\n\t- Time\n$/, TODAY);
-  await file(app, "- Grind ^g\n\t- fine\n", "Coffee.md");
+  await file(app, /- Bitter\n\t- like \[\[Coffee#\^g\|Grind\]\]\n\t- Time \[\[Coffee#\^\w{6}\|↗\]\]\n$/, TODAY);
+  await file(app, /^- Grind \^g\n\t- fine\n- Time \^\w{6}\n$/, "Coffee.md");
   await app.page.getByRole("button", { name: "Undo" }).click();
   await file(app, "- Grind ^g\n\t- fine\n- Time\n", "Coffee.md");
   await app.page.keyboard.press("Escape");
@@ -478,6 +477,7 @@ test("a page's map has the cards of others that link to it, and those that only 
   await app.page.keyboard.type("Fast is sour");
   await app.page.keyboard.press("Enter");
   await held(app, "Fast is sour").waitFor();
+  await file(app, /- Fast is sour\n\t- From \[\[#\^\w{6}\|Time\]\] and \[\[#\^g\|Grind\]\]\n$/, "Coffee.md");
 });
 
 test("a second click on a card or a dot goes into it", async (t) => {
@@ -524,4 +524,37 @@ test("a click shows one card, and the next click another, while the map stays", 
   await app.page.keyboard.press("Escape");
   await loose(app, "b").click();
   assert.deepEqual(await core(), ["b"], "it was not the second one after all");
+});
+
+test("a held card has the page's own cards first, and piles of other notes that share its words", async (t) => {
+  const app = await open(t, { "a.md": "- She never learned to swim\n- Nobody asks\n", "Aunt.md": "My aunt taught us to swim.\n", "Island.md": "- Children swim early\n", "Leo.md": "- Leo learned a knot\n" });
+  await loose(app, "She never").click();
+  await app.page.locator(".map-pile").nth(1).waitFor();
+  assert.deepEqual(await app.page.locator(".map-apart:visible").allInnerTexts(), ["On this page", "In your other notes"]);
+  await app.page.getByRole("button", { name: /^Show 2 cards with swim/ }).click();
+  assert.deepEqual((await names(app)).toSorted(), ["Children swim early", "My aunt taught us to swim.", "Nobody asks"]);
+  await meet(app, "My aunt");
+  await button(app, "Drop in").click();
+  await file(app, /swim\n {2}My aunt taught us to swim\. \[\[Aunt#\^\w{6}\|↗\]\]\n- Nobody/);
+  await button(app, "Put them back").click();
+  await app.page.getByRole("button", { name: /^Show 1 card with swim from Island$/ }).waitFor();
+  assert.equal(await app.page.locator(".map-shelf", { hasText: "My aunt" }).count(), 0, "what is in it already isn't offered again");
+});
+
+test("a card dragged onto the level above comes out of the one it is in", async (t) => {
+  const app = await open(t, { "a.md": "- Anna\n\t- waits\n\t- swims\n\t\t- badly\n- Leo\n" });
+  await plate(app, 2);
+  const from = await placeOf(loose(app, "swims"));
+  const level = await app.page.evaluate(() => {
+    const box = document.querySelector(".map-plates")!.getBoundingClientRect();
+    const corner = document.querySelector(".map-ground")!.getAttribute("d")!.split("Z")[1]!.match(/^M([\d.]+) ([\d.]+)/)!;
+    return [box.x + Number(corner[1]) + 12, box.y + Number(corner[2])] as const;
+  });
+  await app.page.mouse.move(from.x + 40, from.y + 40);
+  await app.page.mouse.down();
+  await app.page.mouse.move(...level, { steps: 8 });
+  await app.page.mouse.up();
+  await file(app, "- Anna\n\t- waits\n- swims\n\t- badly\n- Leo\n");
+  await app.page.getByRole("button", { name: "Undo" }).click();
+  await file(app, "- Anna\n\t- waits\n\t- swims\n\t\t- badly\n- Leo\n");
 });

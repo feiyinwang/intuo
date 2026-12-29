@@ -2,7 +2,7 @@ import type { Line, Range } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view";
 import { inline } from "./inline.ts";
 import { itemTitle, listLine } from "./list-line.ts";
-import { placeId } from "./place-id.ts";
+import { insetAt, placeId, tailOf } from "./place-id.ts";
 import { rawBlockAt, rawBlocks } from "./raw-blocks.ts";
 
 const styles = {
@@ -115,9 +115,9 @@ function look(view: EditorView): Look {
         continue;
       }
       const start = lineLook(view, line, all, markers);
-      const own = placeId(line.text);
+      const own = tailOf(line.text);
       const end = line.from + (own?.from ?? line.length);
-      if (own && !cursorBehind(view, end, line.to)) all.push(hide.range(end, line.to));
+      if (own && !(placeId(line.text)?.from === own.from && cursorBehind(view, end, line.to))) all.push(hide.range(end, line.to));
       for (const span of inline(line.text.slice(start, own?.from))) {
         const spanFrom = line.from + start + span.from;
         const spanTo = line.from + start + span.to;
@@ -148,6 +148,13 @@ function lineLook(view: EditorView, line: Line, all: Range<Decoration>[], marker
     all.push(headings[heading[1]!.length - 1]!.range(line.from));
     if (!touches(view, line.from, line.to)) all.push(hide.range(line.from, line.from + heading[0].length));
     return heading[0].length;
+  }
+  // Words that go on under an item stand where its words do, not where the spaces in the file put them.
+  const inset = insetAt(view.state, line);
+  if (inset) {
+    all.push(hide.range(line.from, line.from + inset));
+    markers.push(hide.range(line.from, line.from + inset));
+    return inset;
   }
   const quoted = QUOTE.exec(line.text)?.[0].length ?? 0;
   if (quoted) {

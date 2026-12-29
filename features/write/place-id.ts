@@ -1,4 +1,4 @@
-import { Annotation, EditorSelection, EditorState, type StateCommand } from "@codemirror/state";
+import { Annotation, EditorSelection, EditorState, type Line, type StateCommand } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { itemTitle, listLine } from "./list-line.ts";
 import { rawBlockAt } from "./raw-blocks.ts";
@@ -8,6 +8,46 @@ export type PlaceId = { id: string; from: number };
 
 const ID = /(?:^|\s+)\^([A-Za-z0-9-]+)\s*$/;
 
+/** At the end of words that came from another card: a link to it that only shows elsewhere, as in `Buy a bike [[Trip#^bike2|↗]]`. */
+const SOURCE = /(?: ?\[\[[^\]|]*#[^\]|]+\|↗\]\])+\s*$/;
+export const sourceMark = (target: string) => `[[${target}|↗]]`;
+
+/** Where the words of a line end, before its name and the mark of where they came from. Null when it has neither. */
+export function tailOf(line: string): { from: number } | null {
+  const own = placeId(line);
+  const words = own ? line.slice(0, own.from) : line;
+  const source = words.includes("|↗]]") ? SOURCE.exec(words) : null;
+  return source ? { from: source.index } : own;
+}
+
+/** The cards that the words of a line came from. Two lines that became one can have two. */
+export function sourcesOf(line: string): string[] {
+  const marks = line.includes("|↗]]") ? SOURCE.exec(withoutName(line)) : null;
+  return marks ? [...marks[0].matchAll(/\[\[([^\]|]+)\|/g)].map((one) => one[1]!) : [];
+}
+
+/** How far a line is set in only because it goes on with the item above it. 0 for any other line. */
+export function insetAt(state: EditorState, line: Line): number {
+  const inset = /^[ \t]+(?=\S)/.exec(line.text)?.[0].length ?? 0;
+  return inset && !listLine(line.text) && listOf(state, line.number) ? inset : 0;
+}
+
+/** Whether a line that is set in belongs to an item above it. */
+function listOf(state: EditorState, line: number): boolean {
+  for (let number = line - 1; number > 0; number--) {
+    const { text } = state.doc.line(number);
+    if (listLine(text)) return true;
+    if (text.trim() && !/^[ \t]/.test(text)) return false;
+  }
+  return false;
+}
+
+/** A line without its name. */
+export function withoutName(line: string): string {
+  const own = placeId(line);
+  return own ? line.slice(0, own.from) : line;
+}
+
 export function placeId(line: string): PlaceId | null {
   if (!line.includes("^")) return null;
   const start = itemTitle(line)?.start ?? listLine(line)?.start ?? 0;
@@ -15,19 +55,20 @@ export function placeId(line: string): PlaceId | null {
   return found && { id: found[1]!, from: start + found.index };
 }
 
-/** A line without its name. */
+/** A line without its name and the mark of where it came from. */
 export function withoutId(line: string): string {
-  const own = placeId(line);
+  const own = tailOf(line);
   return own ? line.slice(0, own.from) : line;
 }
 
 /** Two lines as one. It keeps the name of the first, else that of the second. */
 function joined(first: string, second: string): string {
   const id = placeId(first)?.id ?? placeId(second)?.id;
-  return `${withoutId(first)}${withoutId(second)}${id ? ` ^${id}` : ""}`;
+  const sources = [...new Set([...sourcesOf(first), ...sourcesOf(second)])].map((one) => ` ${sourceMark(one)}`).join("");
+  return `${withoutId(first)}${withoutId(second)}${sources}${id ? ` ^${id}` : ""}`;
 }
 
-const idAt = (state: EditorState, line: { from: number; text: string }) => (rawBlockAt(state, line.from) ? null : placeId(line.text));
+const idAt = (state: EditorState, line: { from: number; text: string }) => (rawBlockAt(state, line.from) ? null : tailOf(line.text));
 
 /** Set on a step that means to go past a name. */
 const past = Annotation.define<true>();
@@ -51,18 +92,56 @@ const join = (forward: boolean): StateCommand => ({ state, dispatch }) => {
   if (!main.empty || state.selection.ranges.length > 1) return false;
   const here = state.doc.lineAt(main.head);
   const first = forward ? here.number : here.number - 1;
-  if (first < 1 || (!forward && main.head !== here.from)) return false;
+  const inset = rawBlockAt(state, here.from) ? 0 : insetAt(state, here);
+  if (first < 1 || (!forward && main.head !== here.from && here.text.trim() && !(inset && main.head <= here.from + inset))) return false;
   const line = state.doc.line(first);
-  const own = idAt(state, line);
+  if (!forward && !here.text.trim() && here.length && listOf(state, here.number)) {
+    // A line that only has the spaces it is set in with reads as empty, so it goes at once.
+    const end = line.from + (idAt(state, line)?.from ?? line.length);
+    dispatch(state.update({ changes: { from: line.to, to: here.to }, selection: EditorSelection.cursor(end), userEvent: "delete.backward" }));
+    return true;
+  }
+  const next = first < state.doc.lines ? state.doc.line(first + 1) : null;
+  const deep = next ? insetAt(state, next) : 0;
+  const own = idAt(state, line) ?? (deep && line.text.trim() && !rawBlockAt(state, line.from) ? { from: line.length } : null);
   if (!own || (forward && main.head !== line.from + own.from)) return false;
-  if (first === state.doc.lines) return true;
-  const next = state.doc.line(first + 1);
-  const insert = joined(line.text, forward ? next.text.slice(listLine(next.text)?.start ?? 0) : next.text);
+  if (!next) return true;
+  // A line break inside a paragraph reads as a space, except between signs that are written without one.
+  const spaced = deep && /[^\s\p{Script=Han}，。！？]$/u.test(withoutId(line.text)) && !/^[\p{Script=Han}]/u.test(next.text.slice(deep));
+  const insert = joined(line.text, deep ? (spaced ? " " : "") + next.text.slice(deep) : forward ? next.text.slice(listLine(next.text)?.start ?? 0) : next.text);
   dispatch(state.update({ changes: { from: line.from, to: next.to, insert }, selection: EditorSelection.cursor(line.from + own.from), userEvent: forward ? "delete.forward" : "delete.backward" }));
   return true;
 };
 export const joinForward = join(true);
 export const joinBackward = join(false);
+
+/** Without its words, the mark of where they came from goes too. */
+export const noLoneSource = EditorState.transactionFilter.of((transaction) => {
+  if (!transaction.docChanged || !transaction.isUserEvent("delete")) return transaction;
+  const { newDoc, changes } = transaction;
+  const out: { from: number; to: number }[] = [];
+  changes.iterChangedRanges((_from, _to, start) => {
+    const line = newDoc.lineAt(start);
+    const tail = sourcesOf(line.text).length ? tailOf(line.text) : null;
+    const words = tail && line.text.slice(0, tail.from);
+    if (words !== null && !words.trim()) out.push({ from: line.from + words.length, to: line.from + withoutName(line.text).length });
+  });
+  return out.length ? [transaction, { changes: out, sequential: true }] : transaction;
+});
+
+/** The last text that was copied here, with and without its marks. */
+let copied = { with: "", without: "" };
+
+/** Copied words leave without the marks of where they came from. Pasted back here, they have them again. */
+export const cleanCopies = [
+  EditorView.clipboardOutputFilter.of((text) => {
+    if (!text.includes("|↗]]")) return text;
+    const without = text.split("\n").map((line) => (sourcesOf(line).length ? withoutId(line) : line)).join("\n");
+    copied = { with: text, without };
+    return without;
+  }),
+  EditorView.clipboardInputFilter.of((text) => (copied.without && text === copied.without ? copied.with : text)),
+];
 
 /** A pasted copy loses its name when the note has that name already. What is cut or moved keeps it. */
 export const freshIds = EditorView.clipboardInputFilter.of((text, state) => {
@@ -74,5 +153,5 @@ export const freshIds = EditorView.clipboardInputFilter.of((text, state) => {
     const own = line.from >= from && line.to <= to ? null : placeId(line.text);
     if (own) taken.add(own.id);
   }
-  return text.split("\n").map((line) => (taken.has(placeId(line)?.id ?? "") ? withoutId(line) : line)).join("\n");
+  return text.split("\n").map((line) => (taken.has(placeId(line)?.id ?? "") ? withoutName(line) : line)).join("\n");
 });

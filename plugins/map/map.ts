@@ -10,7 +10,7 @@ import { Combine, type Spot } from "../../features/combine/combine.ts";
 import { periodPath } from "../../features/daily/daily.ts";
 import { engine } from "../../features/engine-link/link.ts";
 import { pathOf } from "../../features/links/follow.ts";
-import { moveAcross } from "../../features/links/move-across.ts";
+import { linkInto } from "../../features/combine/live.ts";
 import { el } from "../../features/look/dom.ts";
 import { failed, notice } from "../../features/notice/notice.ts";
 import type { Page } from "../../features/page/page.ts";
@@ -23,7 +23,7 @@ import { Board, type Idea } from "./board.ts";
 import { cardsFromParagraphs, lineAfter } from "./edits.ts";
 import { layout } from "./layout.ts";
 import { Plates } from "./plates.ts";
-import { paragraphs, Tree, wordsShared } from "./tree.ts";
+import { paragraphs, telling, Tree, wordsShared } from "./tree.ts";
 import "./map.css";
 
 /** A note on the map: the text it was read from, and what changed since. */
@@ -53,11 +53,11 @@ const MOST_LINKED = 6;
 const MOST_FOUND = 24;
 
 /** Opens the map of a page. `back` shows the page again. */
-export async function openMap(page: Page, back: () => void): Promise<OpenFace> {
+export async function openMap(page: Page, back: () => void, line: number | null = null): Promise<OpenFace> {
   // The note is here already, so it is read while the engine looks up the day.
   const today = periodPath("day", new Date());
   const map = new MapView(page);
-  const linked = map.showPage(await openNote(page.path));
+  const linked = map.showPage(await openNote(page.path), line);
   map.head(await today, back);
   if (!map.connects) await linked;
   return { dom: map.dom, focus: () => map.appear(), close: () => map.close() };
@@ -91,6 +91,13 @@ class MapView {
   /** Whether the next card that is clicked meets the held one. Else it takes its place. */
   private choosing = false;
   private query = "";
+  /** The telling words of the held card, and the cards of other notes that have some. */
+  private like: Record<string, number> = {};
+  private why = new Map<number, string>();
+  private broughtFor: number | null = null;
+  private counts = new Map<string, { cards: number; pages: Set<number> }>();
+  private follow: string | null = null;
+  private raisedTo: number | null = null;
   private asked = 0;
   /** Which plate has the linked cards. */
   private linkedPlate = 0;
@@ -120,6 +127,19 @@ class MapView {
     find: (words) => this.find(words),
     split: () => this.finish("Every paragraph is a card", [this.change(this.sources[0]!, cardsFromParagraphs(new Tree(this.sources[0]!.note.text.toJSON())))]),
     join: (id, onto, how) => this.join(id, onto, how),
+    follow: (word) => {
+      this.follow = this.follow === word ? null : word;
+      this.outside = this.cardsOutside();
+      this.draw();
+    },
+    above: (id, event) => {
+      const level = this.tree.dot(id).depth - this.tree.dot(this.place.root).depth;
+      const own = this.tree.pageOf(id) === NOTE && this.tree.dot(id).form === "item";
+      const plate = this.plates.aim(event, (plate) => own && plate > 0 && plate < level);
+      if (event) this.raisedTo = plate;
+      return plate !== null;
+    },
+    raise: (id) => this.raise(id),
     lay: (id, moved) => {
       if (this.place.held === null && this.lie === "table") this.dropped.set(id, moved);
       this.draw();
@@ -136,8 +156,9 @@ class MapView {
       return id === null ? undefined : this.board.shownAs(id);
     },
     say: (words) => this.page.view.state.facet(cardEvents).forEach(({ say }) => say(words)),
+    home: () => this.sources[0]!.note,
     closed: () => this.dom.focus({ preventScroll: true }),
-    made: (note) => void this.holdNew(note),
+    made: () => void this.holdNew(),
     undone: () => this.refresh(true),
   });
 
@@ -184,9 +205,11 @@ class MapView {
   // Which notes are on the map
 
   /** The cards of a page at once, and then those of others that are linked with it. */
-  showPage(note: OpenNote): Promise<void> {
+  showPage(note: OpenNote, line: number | null = null): Promise<void> {
     this.load(note);
     this.go(...this.landing(NOTE));
+    const held = line === null ? null : this.tree.startingAt(line);
+    if (held !== null) this.hold(held);
     return this.bring();
   }
 
@@ -202,7 +225,13 @@ class MapView {
     const [{ note }] = this.sources as [Source];
     const paths = query ? (await engine("search", { query, limit: PAGES })).map((hit) => hit.path) : await linkedTo(note.path, this.tree.linkedNotes);
     const held = this.place.held === null ? [] : [this.noteOf(this.place.held).path];
-    const others = [...new Set([...held, ...paths])].filter((path) => path !== note.path);
+    const id = this.place.held;
+    this.broughtFor = id;
+    const words = id === null || query ? [] : [...telling(this.tree, id).keys()];
+    const alike = words.length ? await engine("alike", { words, limit: 24 }) : { paths: [], weights: {} };
+    if (ask !== this.asked) return;
+    this.like = this.broughtFor === null ? {} : alike.weights;
+    const others = [...new Set([...held, ...paths, ...alike.paths])].filter((path) => path !== note.path);
     const notes = await Promise.all(others.map(openNote));
     // The page's own cards are on screen first.
     if (this.connects && !query) await new Promise((painted) => requestAnimationFrame(() => setTimeout(painted)));
@@ -214,6 +243,7 @@ class MapView {
     this.putBeside(notes);
     if (root === top && card === only) this.go(...this.landing(NOTE));
     else this.draw();
+    this.broughtFor = this.place.held;
   }
 
   /** Puts a page on the map. What was on it before glides to its new place. */
@@ -295,7 +325,35 @@ class MapView {
     const named = tree.links.flatMap(({ from, to }) => (own(from) && !own(to) ? [this.cardOutside(to)] : []));
     const linking = tree.links.flatMap(({ from, to }) => (own(to) && !own(from) && tree.dot(from).form !== "page" ? [this.cardOutside(from)] : []));
     const newest = linking.toSorted((a, b) => tree.pageOf(a) - tree.pageOf(b) || b - a);
-    return unique([...unique(named).slice(0, MOST_NAMED), ...unique(newest).slice(0, MOST_LINKED)]);
+    return unique([...unique(named).slice(0, MOST_NAMED), ...unique(newest).slice(0, MOST_LINKED), ...this.alike()]);
+  }
+
+  /** Whether an idea is linked with the held one. What was dropped into it is too. */
+  private isTied(id: number): boolean {
+    const { tree } = this;
+    const { held } = this.place;
+    return held !== null && tree.links.some(({ from, to }) => (tree.isInside(from, held) && tree.isInside(to, id)) || (tree.isInside(to, held) && tree.isInside(from, id)));
+  }
+
+  /** Cards of other notes that share a telling word with the held one and aren't linked with it. */
+  private alike(): number[] {
+    const { tree, like } = this;
+    this.why.clear();
+    this.counts.clear();
+    const found = tree.pages.flatMap((page) => tree.dot(page).kids).flatMap((id) => {
+      const shared = [...telling(tree, id)].filter(([word]) => like[word]).sort((a, b) => like[b[0]]! - like[a[0]]!);
+      if (!shared.length || this.isTied(id)) return [];
+      for (const [word] of shared) {
+        const pile = this.counts.get(word) ?? { cards: 0, pages: new Set<number>() };
+        pile.cards++;
+        pile.pages.add(tree.pageOf(id));
+        this.counts.set(word, pile);
+      }
+      if (!shared.some(([word]) => word === this.follow)) return [];
+      this.why.set(id, shared.slice(0, 3).map(([, word]) => `“${word}”`).join(", "));
+      return [{ id, score: shared.reduce((sum, [word]) => sum + like[word]!, 0) }];
+    });
+    return found.sort((a, b) => b.score - a.score).slice(0, TABLE_HOLDS).map(({ id }) => id);
   }
 
   /** The card of another page that an idea is in, or the page itself. */
@@ -375,6 +433,14 @@ class MapView {
     if (root !== this.place.root || held !== this.place.held || plate !== this.place.plate) this.dropped.clear();
     const elsewhere = root !== this.place.root;
     this.place = { root, plate, held, second };
+    if (held !== this.broughtFor) {
+      this.follow = null;
+      if (held === null) {
+        // Nothing to ask for: the cards that shared its words go with it.
+        [this.like, this.broughtFor] = [{}, null];
+        this.outside = this.cardsOutside();
+      } else if (!this.query) void this.bring();
+    }
     this.lit = null;
     // The words were for the topic that was there.
     if (elsewhere && this.query) this.find("");
@@ -391,16 +457,14 @@ class MapView {
     else this.go(tree.dot(id).parent, id, null, FIRST);
   }
 
-  /** A card that was just made, the last of its note, is held next. One of another page first has to come on the map. */
-  private async holdNew(note: OpenNote): Promise<void> {
+  /** A card that was just made, the last of this page, is held next. */
+  private async holdNew(): Promise<void> {
     const { clicked } = this;
     this.query = "";
-    if (note !== this.sources[0]!.note) await note.settled();
-    else this.refresh(true);
+    this.refresh(true);
     await this.bring();
-    const page = this.idAt({ note, line: -1 });
-    const made = page === null ? undefined : this.tree.dot(page).kids.at(-1);
-    if (made !== undefined && this.clicked === clicked && (page === NOTE || this.outside.includes(made))) this.go(NOTE, made, null, FIRST);
+    const made = this.tree.dot(NOTE).kids.at(-1);
+    if (made !== undefined && this.clicked === clicked) this.go(NOTE, made, null, FIRST);
   }
 
   /** Puts the cards of another level on the table, and a held one can meet them. The top one is a single dot, and a click on it goes up. */
@@ -529,6 +593,23 @@ class MapView {
     } else void this.dropIn(one, other);
   }
 
+  /** The card comes out of the one it is in, and stands right after it on the level it was dropped on. */
+  private raise(id: number): void {
+    const { tree } = this;
+    const want = this.raisedTo! + tree.dot(this.place.root).depth;
+    let up = id;
+    while (tree.dot(up).depth > want) up = tree.dot(up).parent;
+    const [card, holder] = [this.cardOf(id), this.cardOf(up)];
+    const source = this.sources[0]!;
+    const lines = source.text.toJSON();
+    const indent = (line: string) => /^\s*/.exec(line)![0];
+    const [from, to] = [indent(lines[card.first]!), indent(lines[holder.first]!)];
+    const words = lines.slice(card.first, card.last + 1).map((line) => to + line.slice(from.length));
+    const next = lines.toSpliced(holder.last + 1, 0, ...words).toSpliced(card.first, card.last + 1 - card.first);
+    this.go(this.place.root, null, null, this.raisedTo!);
+    this.finish(`Moved out of ${this.nameOf(up, 30)}`, [this.change(source, next)]);
+  }
+
   private async dropIn(one: Spot, other: Spot): Promise<void> {
     const card = (spot: Spot) => () => {
       const id = this.dotOf(spot);
@@ -543,7 +624,7 @@ class MapView {
       return this.finish(told, [this.change(this.sources.find(({ note }) => note === one.note)!, lines.toSpliced(first, until - first), moveCard(lines, from, onto, "into"))]);
     }
     try {
-      this.finish(told, await moveAcross({ ...one, card: card(one) }, { ...other, card: card(other) }));
+      this.finish(told, (await linkInto({ ...one, card: card(one) }, { ...other, card: card(other) })).backs);
     } catch (error) {
       failed("Not moved", error);
     }
@@ -611,7 +692,7 @@ class MapView {
   /** How the cards lie. More than fit in a hand stay on the table. */
   private get lie(): "table" | "fan" {
     const { held } = this.place;
-    return held === null || this.level().filter((id) => id !== held).length > HAND_HOLDS ? "table" : "fan";
+    return held === null || this.why.size > 0 || this.counts.size > 0 || this.level().filter((id) => id !== held).length > HAND_HOLDS ? "table" : "fan";
   }
 
   private point(id: number | null): void {
@@ -657,7 +738,7 @@ class MapView {
       root,
       guests,
       links,
-      planes: lies.plates.map((_, index) => (!index ? "" : index === lies.linked ? (query ? "Found" : "Linked cards") : index === 1 ? "Its cards" : index === 2 ? "Inside them" : "Deeper")),
+      planes: lies.plates.map((_, index) => (!index ? "" : index === lies.linked ? (query ? "Found" : "Other pages") : index === 1 ? "Its cards" : index === 2 ? "Inside them" : "Deeper")),
       level,
       lit: this.lit ?? held,
       pair: held !== null && second !== null ? [held, second] : null,
@@ -709,7 +790,8 @@ class MapView {
       slot: whole || (held === null && !empty && !leaf) || text.length > 0 ? null : !writable ? "locked" : alone || empty || (leaf && held === null) ? "write" : this.choosing ? "choosing" : "drop",
       canClose: this.canPutBack,
       hint: query ? (cards.length ? "" : "No card has these words.") : leaf ? "Nothing in it yet." : empty || alone || many ? "" : moved && held === null ? (plate === LINKED ? "Cards of other pages that are linked with this one." : "What is inside the cards.") : held === null ? "Click a card or a dot to pick it up, double click to go into it." : own === 1 && !moved ? "Nothing else sits beside it, so these come from other topics." : mode === "wide" && !whole ? "Drag one up. A double click goes into it." : "",
-      finder: text.length ? null : { count: many ? `${cards.length} card${cards.length === 1 ? "" : "s"}` : "", words: query },
+      finder: text.length ? null : { count: many && !(held !== null && this.counts.size) ? `${cards.length} card${cards.length === 1 ? "" : "s"}` : "", words: query },
+      words: held === null || query || whole ? [] : [...telling(tree, held)].flatMap(([stem, word]) => (this.counts.has(stem) ? [{ stem, word, count: this.counts.get(stem)!.cards, notes: [...this.counts.get(stem)!.pages].map((page) => this.nameOf(page, 24)), on: stem === this.follow }] : [])).sort((a, b) => a.count - b.count).slice(0, 3),
       paragraphs: text.length ? { text: text.map(([first, last]) => tree.lines.slice(first, last + 1).join("\n")), change: writable } : null,
       mayDrag: mode === "wide",
       dropped: this.dropped,
@@ -724,7 +806,7 @@ class MapView {
     const count = new Map<string, number>();
     if (held !== null) for (const id of level) count.set(tree.name(id), (count.get(tree.name(id)) ?? 0) + 1);
     const mine = held !== null && lie === "table" ? wordsShared(tree, held, level) : null;
-    const joined = new Set(held === null ? [] : level.filter((id) => tree.links.some(({ from, to }) => (tree.isInside(from, held) && tree.isInside(to, id)) || (tree.isInside(to, held) && tree.isInside(from, id)))));
+    const joined = new Set(level.filter((id) => this.isTied(id)));
     const groups: { id: number; tag: string; outside: boolean }[][] = [[], [], [], []];
     for (const id of level) {
       const outside = this.outside.includes(id);
@@ -740,9 +822,10 @@ class MapView {
       const away = tree.dot(id).parent !== root || (held !== null && count.get(tree.name(id))! > 1);
       const place = away ? `${outside ? "" : "in "}${this.nameOf(tree.dot(id).parent, 22)}` : "";
       const tag = tied && !linked.startsWith("From") ? (outside ? `${place} · linked` : `Linked to ${this.nameOf(held!, 18)}`) : word ? [place, `also “${word}”`].filter(Boolean).join(" · ") : linked || place;
-      groups[group]!.push({ id, tag: outside && !tied && linked ? `${place} · ${linked}` : tag, outside: outside && !tied });
+      const same = held !== null && outside && !tied && this.why.get(id);
+      groups[group]!.push({ id, tag: same ? `in ${place}` : outside && !tied && linked ? `${place} · ${linked}` : tag, outside: outside && (!tied || this.counts.size > 0) });
     }
-    return groups.flat();
+    return this.why.size && held !== null ? [...groups[0]!, ...groups[3]!, ...groups[1]!, ...groups[2]!] : groups.flat();
   }
 
   /** Where an idea came from or what it is linked to, in plain words. */

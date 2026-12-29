@@ -1,14 +1,14 @@
 import type { ChangeSpec, EditorState, Line, StateCommand } from "@codemirror/state";
 import { EditorSelection, EditorState as State } from "@codemirror/state";
 import { indentStep, listLine, nextMarker } from "./list-line.ts";
-import { placeId } from "./place-id.ts";
+import { sourceMark, sourcesOf, tailOf } from "./place-id.ts";
 
 /** Enter goes on with the list. On an empty item it steps out, and at the edge it ends the list. A name at the end stays with the first half. */
 export const continueList: StateCommand = ({ state, dispatch }) => {
   const { main } = state.selection;
   const line = state.doc.lineAt(main.head);
   const item = listLine(line.text);
-  const own = placeId(line.text);
+  const own = tailOf(line.text);
   const named = own && main.from >= line.from && main.to <= line.from + own.from ? own : null;
   if ((!item && !named) || state.selection.ranges.length > 1 || main.from < line.from + (item?.start ?? 0)) return false;
   if (item?.start === line.length) {
@@ -18,9 +18,11 @@ export const continueList: StateCommand = ({ state, dispatch }) => {
   }
   const start = item ? `\n${item.indent}${nextMarker(item.marker)} ${item.task && "[ ] "}` : "\n";
   const insert = named ? `${line.text.slice(named.from)}${start}` : start;
+  // Words from another card that are split in two came from there, both of them.
+  const stays = named && main.to < line.from + named.from ? sourcesOf(line.text).map((one) => ` ${sourceMark(one)}`).join("") : "";
   dispatch(
     state.update({
-      changes: [{ from: main.from, to: main.to, insert }, ...(named ? [{ from: line.from + named.from, to: line.to }] : [])],
+      changes: [{ from: main.from, to: main.to, insert }, ...(named ? [{ from: line.from + named.from, to: line.to, insert: stays }] : [])],
       selection: EditorSelection.cursor(main.from + insert.length),
       scrollIntoView: true,
       userEvent: "input",

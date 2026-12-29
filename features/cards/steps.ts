@@ -10,11 +10,11 @@ import { glide } from "./glide.ts";
 export type Back = { undo: () => void; stop: () => void };
 
 /** One change that goes through these texts, so that each place stays a change of its own. */
-function through(texts: Text[]): ChangeSet {
+export function through(texts: Text[]): ChangeSet {
   return texts.slice(1).reduce((all, text, index) => all.compose(ChangeSet.of(difference(texts[index]!, text), texts[index]!.length)), ChangeSet.empty(texts[0]!.length));
 }
 
-function backOf(note: OpenNote, changes: ChangeSet, before: Text): Back {
+export function backOf(note: OpenNote, changes: ChangeSet, before: Text): Back {
   let back = changes.invert(before);
   const stop = note.listen((more) => (back = back.map(more)));
   return { stop, undo: () => note.change(back) };

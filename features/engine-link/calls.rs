@@ -5,7 +5,7 @@ use crate::moving;
 use crate::notes::{NOTE, Notes, plain};
 use crate::pictures::{Pictures, add};
 use crate::saving::{Saving, Typed};
-use crate::search::{Hit, by_name, search};
+use crate::search::{Hit, alike, by_name, search};
 use crate::settings::{FILE, Settings};
 use crate::web_page::web_page;
 use serde::Deserialize;
@@ -43,6 +43,11 @@ pub enum Call {
     },
     Search {
         query: String,
+        limit: usize,
+    },
+    /// Notes that share telling words, those with the rarest first.
+    Alike {
+        words: Vec<String>,
         limit: usize,
     },
     /// The path of the note each name means, or null.
@@ -149,6 +154,7 @@ impl Engine {
             }
             Call::Close { path } => json!(self.saving.close(&path)?),
             Call::Search { query, limit } => json!(self.search(&query, limit)),
+            Call::Alike { words, limit } => json!(alike(&self.notes(), &words, limit)),
             Call::Find { names } => {
                 let notes = self.notes();
                 json!(names.iter().map(|name| notes.find(name)).collect::<Vec<_>>())

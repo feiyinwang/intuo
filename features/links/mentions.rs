@@ -43,7 +43,16 @@ pub fn mentions(notes: &Notes, path: &str) -> Mentions {
     sources.sort_by_key(|source| std::cmp::Reverse(notes.by_path.get(*source).map_or(0, |note| note.changed)));
     for source in sources {
         let Some(note) = notes.by_path.get(source) else { continue };
+        let mut above: Vec<&str> = Vec::new();
         for line in prose(&note.text) {
+            let indent = |line: &str| line.len() - line.trim_start().len();
+            while !line.trim().is_empty() && above.last().is_some_and(|last| indent(last) >= indent(line)) {
+                above.pop();
+            }
+            let holder = above.last().copied();
+            if !line.trim().is_empty() {
+                above.push(line);
+            }
             let Some(part) = parts(line).find(|(name, _)| notes.meant(name) == Some(path)).map(|(_, part)| part) else {
                 continue;
             };
@@ -51,6 +60,9 @@ pub fn mentions(notes: &Notes, path: &str) -> Mentions {
             if part.is_empty() {
                 plain.push((found.len(), line));
             }
+            // Words that were taken from here say nothing new, the card they went into does.
+            let shown = line.contains("|↗]]");
+            let line = if shown { holder.unwrap_or(line) } else { line };
             let line = line.trim().chars().take(LONGEST_LINE).collect();
             found.push(Mention { path: source.clone(), link: notes.link_to(source), line, about });
         }
@@ -220,6 +232,13 @@ mod tests {
         ]);
         let expected = [("d.md", None), ("c.md", Some(4)), ("b.md", Some(3)), ("a.md", Some(2))];
         assert_eq!(abouts(&notes, "Trip.md"), expected.map(|(path, about)| (path.to_owned(), about)));
+    }
+
+    #[test]
+    fn words_taken_from_a_note_are_told_by_the_card_they_went_into() {
+        let notes =
+            notes(&[("Aunt.md", "My aunt ^a1"), ("Novel.md", "- Anna\n- She never swims\n  My aunt [[Aunt#^a1|↗]]")]);
+        assert_eq!(mentions(&notes, "Aunt.md").mentions[0].line, "- She never swims");
     }
 
     #[test]

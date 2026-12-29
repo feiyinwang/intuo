@@ -1,5 +1,5 @@
 import { itemTitle, listLine, nextMarker } from "../write/list-line.ts";
-import { placeId, withoutId } from "../write/place-id.ts";
+import { placeId, withoutName } from "../write/place-id.ts";
 import { type Card, headingLevel, isBlank } from "./read-cards.ts";
 
 export type Drop = "into" | "before" | "after";
@@ -120,7 +120,7 @@ function idLast(into: string[], words: string[]): string[] {
   const [own, theirs] = [placeId(into.at(-1)!), placeId(words.at(-1)!)];
   if (!own) return [...into, ...words];
   if (theirs) return [...into, "", ...words];
-  return [...into.slice(0, -1), withoutId(into.at(-1)!), ...words.slice(0, -1), `${words.at(-1)!} ^${own.id}`];
+  return [...into.slice(0, -1), withoutName(into.at(-1)!), ...words.slice(0, -1), `${words.at(-1)!} ^${own.id}`];
 }
 
 function indented(line: string, indent: string): string {

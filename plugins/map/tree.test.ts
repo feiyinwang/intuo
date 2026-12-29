@@ -58,9 +58,9 @@ test("several notes stand side by side, and link to each other", () => {
   const lines: string[] = [];
   const pages = notes.map(([name, text]) => (lines.push(name!), lines.push(...text!.split("\n")) - text!.split("\n").length - 1));
   const tree = new Tree(lines, pages);
-  assert.deepEqual(outline(tree), ["Day", ">a", ">b", "Coffee", ">Grind", "Empty", "Last", ">n"]);
+  assert.deepEqual(outline(tree), ["Day", ">a", ">b", "Coffee", ">Grind", "Empty", ">words", "Last", ">n"]);
   assert.deepEqual(tree.ties.map((tie) => [tree.name(tie.from), tree.name(tie.to!)]), [["b", "Grind"], ["n", "n"]]);
-  assert.deepEqual([tree.dot(0).tall, tree.startingAt(pages[3]!), tree.dot(tree.pageOf(8)).id], [2, 7, 7]);
+  assert.deepEqual([tree.dot(0).tall, tree.startingAt(pages[3]!), tree.dot(tree.pageOf(8)).id], [2, 8, 8]);
 });
 
 test("ideas that share a rarer word are found", () => {

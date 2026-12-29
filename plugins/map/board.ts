@@ -1,7 +1,8 @@
 import { type Choice, choiceButton, Rest } from "../../features/cards/fan.ts";
 import { el, iconButton, wordButton } from "../../features/look/dom.ts";
 import { appear, arrive, calm, comeFrom } from "../../features/look/motion.ts";
-import type { Face } from "./tree.ts";
+import { pileOf } from "./pile.ts";
+import { type Face, pieces, stem as stemOf } from "./tree.ts";
 
 /** One card as the board draws it. */
 export type Idea = {
@@ -30,6 +31,8 @@ export type Scene = {
   canClose: boolean;
   hint: string;
   finder: { count: string; words: string } | null;
+  /** Words of the held card that cards of other notes have too, and how many. */
+  words: { stem: string; word: string; count: number; notes: string[]; on: boolean }[];
   /** The note's own paragraphs, when it has no cards. */
   paragraphs: { text: string[]; change: boolean } | null;
   mayDrag: boolean;
@@ -47,6 +50,10 @@ export type On = {
   write: (words: string) => void;
   find: (words: string) => void;
   split: () => void;
+  follow: (word: string) => void;
+  /** Whether a carried card is over a level that it can go up to. */
+  above: (id: number, event: PointerEvent | null) => boolean;
+  raise: (id: number) => void;
   /** Put inside another card, or combined with it. */
   join: (id: number, onto: number, how: Choice) => void;
   /** Dropped on nothing: it stays there. */
@@ -57,6 +64,8 @@ export type On = {
 const FIRST_SHOWN = 12;
 /** More cards than this lie in straight rows. */
 const SWAY_UP_TO = 9;
+/** So many cards of the page fit beside each other. */
+const ROW_HOLDS = 3;
 const FAR_ENOUGH = 6;
 const COVERS = 0.22;
 const LIFTED = 146;
@@ -70,6 +79,11 @@ export class Board {
   private hint = el("p", { class: "map-hint" });
   private paragraphs = el("div", { class: "map-paragraphs" });
   private count = el("span", { class: "map-count" });
+  private words = el("section", { class: "map-others", ariaLabel: "In your other notes" });
+  /** The page's own cards in one line, so that what lies under them stays in sight however many they are. */
+  private here = el("div", { class: "map-own" });
+  private row = el("div", { class: "map-shelf" });
+  private all = false;
   private finder: HTMLElement;
   private search: HTMLInputElement;
   private cards = new Map<number, HTMLElement>();
@@ -86,8 +100,9 @@ export class Board {
     this.on = on;
     this.search = el("input", { type: "search", placeholder: "Find cards in all your notes", ariaLabel: "Find cards in all your notes", oninput: () => on.find(this.search.value) });
     this.finder = el("div", { class: "map-finder" }, this.search, this.count);
-    this.dom.append(this.desk, this.finder, this.hint, this.queue, this.paragraphs);
+    this.dom.append(this.desk, this.finder, this.here, this.row, this.words, this.hint, this.queue, this.paragraphs);
     this.queue.onscroll = () => this.grow();
+    this.row.onscroll = () => this.growRow();
   }
 
   show(scene: Scene): void {
@@ -101,6 +116,8 @@ export class Board {
     else if (!before.held && scene.held) this.left = now;
     const { top, shown } = elsewhere || (!before.held && scene.held) ? start : before.held && !scene.held ? this.left : now;
     this.shown = shown;
+    if (elsewhere || before?.held?.id !== scene.held?.id) this.all = false;
+    const along = before?.words.length && !elsewhere && before.held?.id === scene.held?.id ? [this.row.scrollLeft, this.row.scrollTop] as const : [0, 0] as const;
     this.scene = scene;
     this.dom.classList.toggle("holds", Boolean(scene.held));
 
@@ -111,12 +128,16 @@ export class Board {
     this.finder.hidden = !scene.finder;
     this.count.textContent = scene.finder?.count ?? "";
     if (scene.finder && this.search.value.trim() !== scene.finder.words) this.search.value = scene.finder.words;
+    this.words.hidden = !scene.words.length;
+    this.showPiles(scene);
     this.hint.textContent = scene.hint;
     this.showParagraphs(scene);
-    this.queue.className = `map-queue ${scene.lie}${scene.ideas.length > SWAY_UP_TO ? " tidy" : ""}`;
+    this.queue.className = `map-queue ${scene.lie}${(scene.words.length ? scene.ideas.filter((one) => one.outside) : scene.ideas).length > SWAY_UP_TO ? " tidy" : ""}`;
     this.queue.replaceChildren();
     this.drawn = 0;
     this.fill();
+    this.showHere();
+    [this.row.scrollLeft, this.row.scrollTop] = along;
     this.queue.scrollTop = top;
     requestAnimationFrame(() => this.grow());
     if (scene.second) this.slot.querySelector<HTMLElement>(".choose-combine")!.focus({ preventScroll: true });
@@ -130,6 +151,28 @@ export class Board {
       else if (Math.abs(before.width - now.width) > 24) arrive(card, before, now);
       else comeFrom(card, before, now);
     }
+  }
+
+  /** The cards of other notes lie in piles, one for each word they share with the held card. An open pile lies on the table. */
+  private showPiles({ words }: Scene): void {
+    const open = words.find((one) => one.on);
+    if (open) {
+      this.words.replaceChildren(el("div", { class: "map-open" }, el("h2", { class: "map-apart" }, el("mark", {}, open.word), " in your other notes"), wordButton("Put them back", () => this.on.follow(open.stem), { look: "plain", small: true })));
+      return;
+    }
+    this.words.replaceChildren(el("h2", { class: "map-apart" }, "In your other notes"), el("div", { class: "map-piles" }, ...words.map(({ stem, word, count, notes }) => pileOf(word, count, notes, () => {
+      this.all = false;
+      this.on.follow(stem);
+    }))));
+  }
+
+  /** Text with the words marked that brought the piles, or the open one. */
+  private marked(text: string, core: boolean, outside: boolean): (string | HTMLElement)[] {
+    const { words } = this.scene!;
+    const open = words.filter((one) => one.on);
+    const stems = new Set((open.length || !core ? open : words).map((one) => one.stem));
+    if (!stems.size || !(core || outside)) return [text];
+    return pieces(text).map((part) => (stems.has(stemOf(part.toLowerCase())) ? el("mark", {}, part) : part));
   }
 
   renumber(next: (id: number) => number | null): void {
@@ -147,6 +190,47 @@ export class Board {
     return this.cards.get(id);
   }
 
+  private ownCards(): Scene["ideas"] {
+    return this.scene!.words.length ? this.scene!.ideas.filter((one) => !one.outside) : [];
+  }
+
+  private showHere(): void {
+    const own = this.ownCards();
+    this.here.hidden = this.row.hidden = !own.length;
+    this.row.className = `map-shelf${own.length > ROW_HOLDS ? " more" : ""}${this.all ? " all" : ""}`;
+    this.dom.classList.toggle("lays-all", this.all && own.length > 0);
+    const all = wordButton(this.all ? "Back to one row" : `See all ${own.length}`, () => {
+      this.all = !this.all;
+      this.showHere();
+      this.row.scrollTo(0, 0);
+      this.growRow();
+    }, { look: "plain", small: true });
+    all.ariaExpanded = `${this.all}`;
+    this.here.replaceChildren(el("h2", { class: "map-apart" }, "On this page"), ...(own.length > ROW_HOLDS ? [all] : []));
+    this.row.replaceChildren();
+    this.fillRow(own.slice(0, this.shown), 0);
+  }
+
+  private fillRow(more: Scene["ideas"], from: number): void {
+    const tidy = this.ownCards().length > ROW_HOLDS;
+    for (const [index, { id, tag }] of more.entries()) {
+      const card = this.card(this.scene!.idea(id, tag), "card");
+      const turn = (((from + index) * 37 + id) % 11 - 5) / 5;
+      card.style.translate = tidy ? "0px 0px" : `0px ${turn * 3}px`;
+      card.style.rotate = `${tidy ? 0 : turn * 1.4}deg`;
+      this.row.append(card);
+    }
+  }
+
+  private growRow(): void {
+    const own = this.ownCards();
+    const { row } = this;
+    if (row.childElementCount >= own.length || (row.scrollLeft + row.clientWidth * 2 < row.scrollWidth || row.scrollTop + row.clientHeight * 2 < row.scrollHeight)) return;
+    this.shown = Math.max(this.shown, row.childElementCount) * 2;
+    this.fillRow(own.slice(row.childElementCount, this.shown), row.childElementCount);
+    requestAnimationFrame(() => this.growRow());
+  }
+
   /** Draws more cards before the end of those there comes in sight. */
   private grow(): void {
     if (!this.scene || this.shown >= this.scene.ideas.length || this.queue.scrollTop + this.queue.clientHeight * 2 < this.queue.scrollHeight) return;
@@ -156,11 +240,13 @@ export class Board {
   }
 
   private fill(): void {
-    const { ideas, idea, lie, dropped } = this.scene!;
+    const { idea, lie, dropped, words } = this.scene!;
+    const ideas = words.length ? this.scene!.ideas.filter((one) => one.outside) : this.scene!.ideas;
     const more = ideas.slice(this.drawn, this.shown);
     const tidy = ideas.length > SWAY_UP_TO;
     for (const [index, { id, tag, outside }] of more.entries()) {
-      if (lie === "table" && outside && !ideas[this.drawn - 1]?.outside) this.queue.append(el("h2", { class: "map-apart" }, "From other pages"));
+      if (lie === "table" && outside && !(this.drawn === 0 && this.scene!.words.some((one) => one.on)) && !ideas[this.drawn - 1]?.outside) this.queue.append(el("h2", { class: "map-apart" }, "From other pages"));
+      if (lie === "table" && !outside && ideas[this.drawn - 1]?.outside) this.queue.append(el("h2", { class: "map-apart" }, "On this page"));
       this.drawn++;
       const card = this.card(idea(id, tag), "card");
       const off = index - (more.length - 1) / 2;
@@ -177,9 +263,10 @@ export class Board {
     const { on } = this;
     const core = how === "core";
     const picture = face.picture ? [el("img", { class: "idea-picture", src: idea.address, alt: "Picture", draggable: false })] : [];
+    const away = !core && this.scene!.ideas.some((one) => one.id === id && one.outside);
     const long = face.title.length > 60;
-    const title = el("div", { class: `idea-title${long ? " long" : ""}${face.page ? " own-page" : ""}` }, ...(face.mark ? [el("span", { class: "idea-mark" }, face.mark)] : []), face.title || (picture.length ? "" : "Picture"));
-    const words = !face.words ? [] : [el("div", { class: `idea-words${face.code ? " code" : ""}` }, face.words)];
+    const title = el("div", { class: `idea-title${long ? " long" : ""}${face.page ? " own-page" : ""}` }, ...(face.mark ? [el("span", { class: "idea-mark" }, face.mark)] : []), ...(face.title ? this.marked(face.title, core, away) : [picture.length ? "" : "Picture"]));
+    const words = !face.words ? [] : [el("div", { class: `idea-words${face.code ? " code" : ""}` }, ...this.marked(face.words, core, away))];
     const steps = core
       ? [...(inside ? [el("button", { class: "idea-step", onclick: () => on.enter(id) }, `${inside} inside ›`)] : []), ...(face.page ? [el("button", { class: "idea-step", onclick: () => on.openPage(face.page) }, "Open its page ›")] : [])]
       : [];
@@ -251,6 +338,7 @@ export class Board {
     });
     let near: Near = null;
     let carried = false;
+    let raising = false;
     this.pressed = true;
     const move = (event: PointerEvent) => {
       const [x, y] = [event.clientX - down.clientX, event.clientY - down.clientY];
@@ -269,6 +357,14 @@ export class Board {
       }
       card.style.translate = `${x}px ${y}px`;
       card.style.rotate = `${Math.max(-6, Math.min(6, x / 30))}deg`;
+      raising = this.on.above(id, event);
+      card.classList.toggle("small", raising);
+      if (raising) {
+        rest.end();
+        card.classList.add("small");
+        near = null;
+        return;
+      }
       if (rest.chosen(event.clientX, event.clientY)) return;
       const before = near;
       near = this.under(card, id);
@@ -291,7 +387,9 @@ export class Board {
       const [x, y] = this.scene!.dropped.get(id) ?? (hole.style.translate.split(" ").map(Number.parseFloat) as [number, number]);
       this.slot.classList.remove("near");
       this.dom.classList.remove("carrying");
-      if (near && event.type === "pointerup") this.on.join(id, near.id, near.how === "slot" ? "combine" : choice);
+      this.on.above(id, null);
+      if (raising && event.type === "pointerup") this.on.raise(id);
+      else if (near && event.type === "pointerup") this.on.join(id, near.id, near.how === "slot" ? "combine" : choice);
       else this.on.lay(id, [x + event.clientX - down.clientX, y + event.clientY - down.clientY]);
       card.remove();
     };

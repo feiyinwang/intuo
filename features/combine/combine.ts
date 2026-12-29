@@ -13,6 +13,7 @@ import { titleOf } from "../page/title.ts";
 import { type OpenNote, openNote } from "../saving/open-note.ts";
 import { addIdea, addInside, type End, linkTo, nameCard, pointsTo, shownName } from "./link-cards.ts";
 import { type Question, question } from "./question.ts";
+import { live } from "./live.ts";
 import { sources } from "./sources.ts";
 
 /** A card by where it starts in its note. `view` is there when the note's page is. */
@@ -28,6 +29,8 @@ export type Host = {
   shown: (spot: Spot) => HTMLElement | undefined;
   /** Puts words into the box. */
   say: (words: string) => void;
+  /** Where the new card goes. Today's page when it isn't said. */
+  home?: () => OpenNote;
   /** The question is gone. */
   closed?: () => void;
   /** A new card was written. `from` is where its words were typed, `cards` where the two lay that it was made from. */
@@ -149,7 +152,7 @@ export class Combine {
 
   private async makeCard(words: string): Promise<void> {
     const { spots, ask, cards: lying } = this.asking!;
-    const target = await openNote(await periodPath("day", new Date()));
+    const target = this.host.home?.() ?? await openNote(await periodPath("day", new Date()));
     const names = await Promise.all(spots.map(({ note }) => (note === target ? "" : linkName(note.path))));
     if (!target.writable) throw new Error(`${titleOf(target.path)} can only be read`);
     const cards = this.cards();
@@ -163,7 +166,7 @@ export class Combine {
     this.close();
     const backs = steps.write();
     this.host.made?.(target, place, places);
-    notice(spots.every(({ note }) => note === target) ? "New card" : "New card on today’s page", ...undoing(backs, this.host.undone));
+    notice(spots.every(({ note }) => note === target) ? "New card" : `New card on ${this.host.home ? titleOf(target.path) : "today’s page"}`, ...undoing(backs, this.host.undone));
   }
 
   /** Both cards as they are now. */
@@ -221,5 +224,5 @@ export function combineCards(path: string): Extension {
     const note = await openNote(path);
     await view.plugin(plugin)?.start({ note, from, view }, { note, from: onto, view });
   };
-  return [plugin, sources, combining.of((view, from, onto) => void start(view, from, onto))];
+  return [plugin, sources, live(path), combining.of((view, from, onto) => void start(view, from, onto))];
 }

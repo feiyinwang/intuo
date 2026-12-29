@@ -23,6 +23,7 @@ type Calls = {
   save: [{ path: string; typed: Typed }, Saved];
   close: [{ path: string }, null];
   search: [{ query: string; limit: number }, Hit[]];
+  alike: [{ words: string[]; limit: number }, { paths: string[]; weights: Record<string, number> }];
   find: [{ names: string[] }, (string | null)[]];
   names: [{ query: string; limit: number }, { path: string; link: string }[]];
   mentions: [{ path: string }, { mentions: Mention[]; lines: number }];

@@ -121,6 +121,14 @@ export class Plates {
     turn(began);
   }
 
+  /** Lights the level under the pointer when a carried card can go there. */
+  aim(event: MouseEvent | null, can: (plate: number) => boolean): number | null {
+    const plate = event && this.plateAt(event);
+    const good = plate !== null && can(plate) ? plate : null;
+    this.hover(good);
+    return good;
+  }
+
   /** After the note was read again its dots have other numbers. */
   renumber(next: (id: number) => number | null): void {
     this.now = new Map([...this.now].flatMap(([id, spot]) => {

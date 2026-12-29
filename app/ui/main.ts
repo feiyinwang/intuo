@@ -21,11 +21,11 @@ import { showSoftwareMap } from "../../features/software-map/software-map.ts";
 import { showTips } from "../../features/tooltip/tooltip.ts";
 import { watchVersions } from "../../features/update/update.ts";
 import { bullets, heading, mark, numbers, plain, quote, toDo, webLink } from "../../features/write/format.ts";
-import { addMap, mapLinks } from "../../plugins/map/plugin.ts";
+import { addMap, mapInvite, mapLinks } from "../../plugins/map/plugin.ts";
 import { redo, undo } from "@codemirror/commands";
 import type { StateCommand } from "@codemirror/state";
 
-extendPages((path) => [links(path), pictures(path, "with its text"), find, combineCards(path), mapLinks(path)]);
+extendPages((path) => [links(path), pictures(path, "with its text"), find, combineCards(path), mapLinks(path), mapInvite(path)]);
 addMap();
 const keepAll = async () => Promise.all((await openNotes()).map((note) => note.keepNow()));
 await watchFolder(keepAll, () => activePage()?.focus());
