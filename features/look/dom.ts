@@ -9,7 +9,7 @@ export function el<Tag extends keyof HTMLElementTagNameMap>(tag: Tag, props: Pro
   return element;
 }
 
-const ICONS = {
+export const ICONS = {
   back: "M10 3 5 8l5 5",
   forward: "m6 3 5 5-5 5",
   close: "m4 4 8 8m0-8-8 8",

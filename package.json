@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "vite build app/ui --config vite.config.ts",
+    "gallery": "vite tools/gallery --config tools/gallery/vite.config.ts",
     "map": "node tools/map.ts",
     "check": "node tools/check.ts",
     "check:all": "node tools/check.ts --all",

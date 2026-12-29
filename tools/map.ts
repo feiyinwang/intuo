@@ -65,7 +65,7 @@ export function buildMap(): { features: Feature[]; problems: string[] } {
     for (const target of imports(path, text)) {
       const used = ownerOf(target);
       if (!used || used === folder) continue;
-      if (used.startsWith("plugins/") && !folder.startsWith("plugins/") && folder !== "app") problems.push(`${path} uses the plugin ${used}`);
+      if (used.startsWith("plugins/") && !folder.startsWith("plugins/") && !["app", "tools"].includes(folder)) problems.push(`${path} uses the plugin ${used}`);
       feature.uses.push(used);
     }
   }

@@ -38,7 +38,9 @@
    "features/write",
    "plugins/map"
   ],
-  "usedBy": [],
+  "usedBy": [
+   "tools"
+  ],
   "tests": [
    "app/src/sharing.rs",
    "app/src/update.rs",
@@ -120,7 +122,8 @@
    "features/page"
   ],
   "usedBy": [
-   "app"
+   "app",
+   "tools"
   ],
   "tests": []
  },
@@ -185,7 +188,8 @@
   ],
   "usedBy": [
    "app",
-   "plugins/map"
+   "plugins/map",
+   "tools"
   ],
   "tests": [
    "features/combine/combine.test.ts",
@@ -209,7 +213,8 @@
    "features/panes",
    "features/sidebar",
    "features/tooltip",
-   "plugins/map"
+   "plugins/map",
+   "tools"
   ],
   "tests": []
  },
@@ -417,7 +422,8 @@
    "features/software-map",
    "features/tooltip",
    "features/update",
-   "plugins/map"
+   "plugins/map",
+   "tools"
   ],
   "tests": [
    "features/look/press.test.ts"
@@ -519,7 +525,8 @@
    "features/panes",
    "features/pictures",
    "features/share",
-   "plugins/map"
+   "plugins/map",
+   "tools"
   ],
   "tests": [
    "features/notice/notice.test.ts"
@@ -551,7 +558,8 @@
    "features/panes",
    "features/search",
    "features/sidebar",
-   "plugins/map"
+   "plugins/map",
+   "tools"
   ],
   "tests": []
  },
@@ -576,7 +584,8 @@
    "features/moving",
    "features/search",
    "features/sidebar",
-   "plugins/map"
+   "plugins/map",
+   "tools"
   ],
   "tests": [
    "features/panes/panes.test.ts"
@@ -686,7 +695,8 @@
    "features/engine-link",
    "features/links",
    "features/moving",
-   "plugins/map"
+   "plugins/map",
+   "tools"
   ],
   "tests": [
    "features/search/search.rs"
@@ -731,7 +741,8 @@
   ],
   "usedBy": [
    "app",
-   "features/cards"
+   "features/cards",
+   "tools"
   ],
   "tests": [
    "features/share/share.test.ts"
@@ -755,7 +766,8 @@
    "features/settings"
   ],
   "usedBy": [
-   "app"
+   "app",
+   "tools"
   ],
   "tests": [
    "features/sidebar/sidebar.test.ts"
@@ -774,7 +786,8 @@
    "features/picker"
   ],
   "usedBy": [
-   "app"
+   "app",
+   "tools"
   ],
   "tests": []
  },
@@ -810,7 +823,8 @@
    "features/look"
   ],
   "usedBy": [
-   "app"
+   "app",
+   "tools"
   ],
   "tests": [
    "features/update/update.test.ts"
@@ -873,7 +887,8 @@
    "features/write"
   ],
   "usedBy": [
-   "app"
+   "app",
+   "tools"
   ],
   "tests": [
    "plugins/map/edits.test.ts",
@@ -890,9 +905,23 @@
   "where": "Not in the app",
   "limit": null,
   "uses": [
+   "app",
    "engine",
    "features/box",
-   "features/cards"
+   "features/calendar",
+   "features/cards",
+   "features/combine",
+   "features/commands",
+   "features/look",
+   "features/notice",
+   "features/page",
+   "features/panes",
+   "features/search",
+   "features/share",
+   "features/sidebar",
+   "features/software-map",
+   "features/update",
+   "plugins/map"
   ],
   "usedBy": [],
   "tests": []
