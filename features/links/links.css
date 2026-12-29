@@ -23,7 +23,7 @@
   font: 600 13px/18px var(--text-font); color: var(--ink-soft); background: color-mix(in srgb, var(--ink) 9%, transparent); transition: background 50ms, var(--press); text-align: center;
 }
 .link-count:hover { background: color-mix(in srgb, var(--ink) 22%, transparent); color: var(--ink); }
-.page-title .link-count { margin-top: 14px; }
+.page-head .link-count { flex: none; margin: 14px 0 0 -8px; }
 .mentions { width: min(660px, calc(100vw - 16px)); max-width: none; padding: 8px; border-radius: var(--corner-sheet); background: color-mix(in srgb, var(--ink) 8%, var(--paper)); animation: tray 160ms var(--soft-out); }
 @keyframes tray { from { opacity: 0; translate: 0 -4px; } }
 .mention { display: flex; align-items: center; gap: 8px; border-radius: var(--corner-panel); background: var(--sheet); & + & { margin-top: 6px; } }

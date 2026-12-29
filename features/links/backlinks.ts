@@ -89,8 +89,9 @@ export function backlinks(path: string) {
         const shown = [...byLine].map(([line, some]) => Decoration.widget({ widget: new Count(some), side: 1 }).range(doc.line(line).to));
         view.dispatch({ effects: setNumbers.of(Decoration.set(shown, true)) });
         const title = view.scrollDOM.querySelector(".page-title");
-        title?.querySelector(".link-count")?.remove();
-        if (mentions.length) title?.append(countButton(view, mentions));
+        title?.parentElement!.querySelector(".link-count")?.remove();
+        // Beside the title and not in it, so that the title is only the name.
+        if (mentions.length) title?.after(countButton(view, mentions));
       };
       const stop = onChangedOutside(() => void load());
       setTimeout(load);

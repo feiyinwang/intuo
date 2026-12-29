@@ -335,8 +335,9 @@ test("the map stays with a note that gets another name", async (t) => {
   await app.page.keyboard.press("ControlOrMeta+p");
   await app.page.keyboard.type("Rename this");
   await app.page.keyboard.press("Enter");
-  await app.page.getByPlaceholder("New name").fill("Coffee");
-  await app.page.getByText("Rename to “Coffee”").click();
+  await app.page.locator(".map .title-hint").waitFor();
+  await app.page.keyboard.type("Coffee");
+  await app.page.keyboard.press("Enter");
   await app.page.locator(":is(.page-head, .map-head) .button", { hasText: "Back to Coffee" }).waitFor();
 });
 

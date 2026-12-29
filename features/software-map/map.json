@@ -150,6 +150,7 @@
    "features/combine",
    "features/find",
    "features/links",
+   "features/moving",
    "features/page",
    "features/share",
    "plugins/map",
@@ -412,6 +413,7 @@
    "features/link-chips",
    "features/links",
    "features/missing-folder",
+   "features/moving",
    "features/notice",
    "features/page",
    "features/panes",
@@ -458,15 +460,16 @@
   "where": "Click the title, or ⌘P",
   "limit": null,
   "uses": [
+   "features/cards",
    "features/daily",
    "features/engine-link",
    "features/files",
    "features/links",
+   "features/look",
    "features/notes",
    "features/notice",
    "features/page",
    "features/panes",
-   "features/picker",
    "features/saving",
    "features/search",
    "features/settings"
@@ -604,7 +607,6 @@
   "usedBy": [
    "app",
    "features/commands",
-   "features/moving",
    "features/search",
    "features/software-map"
   ],

@@ -55,7 +55,7 @@ export const COMPONENTS = {
     name: "Search list",
     made: "features/picker/picker.ts",
     look: "features/picker/picker.css",
-    not: [{ when: "It asks for a new name", why: "It is for finding what is there.", instead: "a field of its own" }],
+    not: [{ when: "It asks for a new name", why: "It is for finding what is there.", instead: "the title itself, as in features/moving/moving.ts" }],
     example: 'pick({ placeholder: "Search notes", find })',
   },
 } satisfies Record<string, Component>;
