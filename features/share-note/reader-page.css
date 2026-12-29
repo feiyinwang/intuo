@@ -1,6 +1,6 @@
 /* Also the look of the page on the web, so it only knows what is inside `.reader`. */
 .reader {
-  --marked: light-dark(#efe7d7, #3b3426); --good: light-dark(#17603a, #7fc79c); --bad: light-dark(#97301d, #f0a08f); --on-bad: light-dark(#fff, #1d0d09);
+  --marked: light-dark(#efe7d7, #3b3426); --good: light-dark(#17603a, #7fc79c); --bad: light-dark(#97301d, #f0a08f); --on-bad: light-dark(#fff, #1d0d09); --table: light-dark(#ebe4d3, #1b1914);
   container-type: inline-size; height: 100%; background: var(--paper); color: var(--ink); font: 500 16px/1.5 var(--text-font); color-scheme: inherit;
 }
 .reader, .reader * { box-sizing: border-box; }
@@ -27,7 +27,7 @@
   & > footer { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin: 56px auto 0; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-soft); & section { width: 100%; max-width: 360px; color: var(--ink); } }
 }
 .reader > .page:not(.behind) article { padding-inline: max(24px, calc((100cqw - 640px) / 2)); }
-.reader .by { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 14px; & svg { fill: currentColor; stroke: none; } }
+.reader .by { display: inline-flex; text-decoration: none; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 14px; & svg { fill: currentColor; stroke: none; } }
 .reader img { display: block; max-width: 100%; height: auto; border-radius: var(--corner-panel); }
 .reader pre { overflow-x: auto; padding: 14px 16px; border-radius: var(--corner-panel); background: var(--card); font: 14px/1.55 ui-monospace, "SF Mono", Menlo, monospace; }
 .reader code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em; }
@@ -81,6 +81,17 @@
   & .body { margin-top: 12px; & .p { font-size: 17px; } }
 }
 
+/* A single card on a page of its own. */
+.reader .alone {
+  min-height: 100%; display: grid; align-content: center; justify-items: center; gap: 24px; padding: 40px 20px 28px; background: var(--table);
+  & > main { width: min(620px, 100%); padding: 14px 14px 24px; border-radius: var(--corner-sheet); background: var(--sheet); box-shadow: 0 0 0 1px var(--edge), 0 24px 48px -24px var(--shade); overflow-wrap: anywhere; & > :not(.body:first-child) { margin-inline: 22px; } }
+  & h1 { margin-block: 22px 10px; font-size: 30px; line-height: 1.2; font-weight: 650; letter-spacing: -0.025em; text-wrap: balance; }
+  & .body { & .p { font-size: 18px; line-height: 1.6; padding-block: 5px; } & figure { margin-block: 12px; } }
+  & .body:first-child figure { margin: 0 0 8px; & img { width: 100%; } }
+  & .made { display: inline-flex; align-items: center; gap: 8px; margin-top: 28px; font-size: 18px; font-weight: 650; letter-spacing: -0.02em; text-decoration: none; & svg { width: 22px; height: 22px; fill: currentColor; stroke: none; } }
+  & footer { font-size: 14px; color: var(--ink-soft); }
+}
+
 /* What only the writer sees. */
 .reader .mine { cursor: pointer; &:hover { box-shadow: 0 0 0 2px var(--strong); } }
 .reader .k .tag { position: absolute; inset: -9px -6px auto auto; padding: 0 9px; border-radius: var(--corner-full); background: var(--bad); color: var(--on-bad); font-size: 13px; line-height: 24px; font-weight: 600; letter-spacing: 0; }
@@ -94,6 +105,7 @@
   .reader aside { position: absolute; inset: auto 0 0; z-index: 1; max-height: 64%; padding: 20px 16px max(24px, env(safe-area-inset-bottom)); border: 0; border-radius: var(--corner-sheet) var(--corner-sheet) 0 0; box-shadow: var(--raised); &:not(.full) { display: none; } & .foot { margin-inline: -16px; padding-inline: 16px; } }
   .reader > .page.behind .over { inset: 0; padding: 12px; }
   .reader .read { padding-inline: 22px; }
+  .reader .alone { padding: 14px 12px 24px; & > main { padding: 10px 10px 20px; & > :not(.body:first-child) { margin-inline: 12px; } } & h1 { font-size: 26px; } & .body .p { font-size: 17px; } }
 }
 @media (prefers-reduced-motion: no-preference) {
   .reader .fresh .k { animation: reader-in 320ms var(--soft-out) backwards; }

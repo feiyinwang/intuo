@@ -3,7 +3,7 @@ import { dayName, dayOf } from "../daily/dates.ts";
 import { titleOf } from "../page/title.ts";
 import { addressOf } from "../pictures/picture.ts";
 import { openNote } from "../saving/open-note.ts";
-import { base64, markOf, newKey, toJpeg } from "../share/online.ts";
+import { markOf, newKey, photo } from "../share/online.ts";
 import { load } from "../share/pictures.ts";
 import { type Behind, cardAt, draftOf } from "./article.ts";
 import type { Article, Block, Card } from "./reader-page.ts";
@@ -22,8 +22,6 @@ export type Reading = { title: string; blocks: Block[]; behind: Map<string, (Beh
 
 const TOGETHER = 6;
 const MOST_PICTURES = 60;
-const WIDEST = 1600;
-const TALLEST = 5000;
 const SIGNS = "abcdefghijklmnopqrstuvwxyz0123456789";
 
 let known: Shared[] = [];
@@ -70,7 +68,7 @@ export async function readNote(path: string): Promise<Reading | null> {
 }
 
 /** Pictures by where the window gets them. */
-const addressed = (blocks: Block[], note: string) => blocks.map((block): Block => (block.kind === "picture" ? { ...block, picture: addressOf(note, block.picture) } : block));
+export const addressed = (blocks: Block[], note: string) => blocks.map((block): Block => (block.kind === "picture" ? { ...block, picture: addressOf(note, block.picture) } : block));
 
 /** The note's cards with what was chosen for them before. New ones start like the whole note. A card whose note was renamed is still the same. */
 export function cardsOf(reading: Reading, shared: Shared | undefined, level: Choice): Kept[] {
@@ -138,20 +136,13 @@ export async function putOnline(path: string, reading: Reading, cards: Kept[], l
 }
 
 /** Sends each picture once, and answers how to name them in what is sent after. One that can't be had is left out. */
-async function sendPictures(key: string, all: Block[][]): Promise<{ swap: (blocks: Block[]) => Block[]; lost: number }> {
+export async function sendPictures(key: string, all: Block[][]): Promise<{ swap: (blocks: Block[]) => Block[]; lost: number }> {
   const addresses = [...new Set(all.flat().flatMap((block) => (block.kind === "picture" ? [block.picture] : [])))];
   const names = new Map<string, string>();
   await eachOf(addresses.slice(0, MOST_PICTURES), async (address) => {
     const picture = await load(address);
     if (!picture) return;
-    const { image, width, height, ground } = picture;
-    const smaller = Math.min(1, WIDEST / width, TALLEST / height);
-    const canvas = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(width * smaller)), height: Math.max(1, Math.round(height * smaller)) });
-    const context = canvas.getContext("2d")!;
-    context.fillStyle = ground;
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const data = await base64(await toJpeg(canvas));
+    const data = await photo(picture);
     const name = markOf(data);
     await send("PUT", "/pictures", { key, name, data });
     names.set(address, name);

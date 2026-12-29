@@ -3,7 +3,7 @@ use crate::files::{Folder, has_extension};
 use crate::mentions::{mentions, peek};
 use crate::moving;
 use crate::notes::{NOTE, Notes, plain};
-use crate::online::{Card, ask_about_note, put_online, take_offline};
+use crate::online::{ask_about_note, put_online, take_offline};
 use crate::pictures::{Pictures, add};
 use crate::saving::{Saving, Typed};
 use crate::search::{Hit, alike, by_name, search};
@@ -86,7 +86,7 @@ pub enum Call {
     },
     /// Gives a card a link. Answers with its address.
     PutOnline {
-        card: Card,
+        card: Value,
     },
     TakeOffline {
         address: String,

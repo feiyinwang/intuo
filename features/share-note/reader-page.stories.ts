@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/html-vite";
 import { el } from "../look/dom.ts";
 import readerLook from "./reader-page.css?inline";
-import { type Article, type Card, readerPage, START, type View } from "./reader-page.ts";
+import { type Article, type Card, cardPage, readerPage, START, type View } from "./reader-page.ts";
 
 const card = (id: string, title: string, inside: string | null): Card => ({ id, title, date: "2026-03-03", size: "4 lines", whole: false, body: inside === null ? null : [{ kind: "text", runs: [[inside]] }] });
 
@@ -32,3 +32,8 @@ export default { title: "Features/Shared note" } satisfies Meta;
 export const Closed: StoryObj = { render: page({}) };
 export const BehindAParagraph: StoryObj = { render: page({ chosen: 1 }) };
 export const ACardIsOpen: StoryObj = { render: page({ chosen: 1, reading: "last" }) };
+export const ASingleCard: StoryObj = { render: () => {
+  const root = el("div", { class: "reader" });
+  root.innerHTML = cardPage("Decisions happen before the meeting", ARTICLE.blocks.map((one) => ({ ...one, cards: [] })), (name) => name);
+  return el("div", {}, el("style", {}, readerLook), root);
+} };

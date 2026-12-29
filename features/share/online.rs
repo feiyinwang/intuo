@@ -2,25 +2,14 @@
 //! shares is ever sent. The site's side is the folder `shared` in its own
 //! repository.
 
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::io::{self, Error, Write};
 use std::process::{Command, Stdio};
 
 const SITE: &str = "https://read.intuo.site";
 
-#[derive(Serialize, Deserialize)]
-pub struct Card {
-    /// Made by us. Only who has it can take the card away.
-    key: String,
-    title: String,
-    words: String,
-    /// JPEG as base64.
-    pictures: Vec<String>,
-}
-
-/// Answers with the address of the card.
-pub fn put_online(card: &Card) -> io::Result<String> {
+/// Answers with the address of the card. The page knows what a card is.
+pub fn put_online(card: &Value) -> io::Result<String> {
     let answer: Value = serde_json::from_slice(&ask("POST", "/c", &serde_json::to_vec(card)?)?)?;
     let address = answer["address"].as_str().filter(|address| id_in(address).is_some());
     address.map(str::to_owned).ok_or_else(|| Error::other("the site gave no address"))

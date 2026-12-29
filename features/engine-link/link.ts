@@ -34,7 +34,7 @@ type Calls = {
   addPicture: [{ path: string; data: string }, null];
   missingFolder: [Record<never, never>, string | null];
   webPage: [{ address: string }, WebPage | null];
-  putOnline: [{ card: { key: string; title: string; words: string; pictures: string[] } }, string];
+  putOnline: [{ card: { key: string; title: string; blocks: object[]; cover: string } }, string];
   takeOffline: [{ address: string; key: string }, null];
   askSite: [{ method: "PUT" | "POST" | "DELETE"; place: string; body: object }, unknown];
   shared: [Record<never, never>, unknown[]];

@@ -3,6 +3,10 @@ import { openDialog } from "../look/dialog.ts";
 import { el, iconButton, icon, wordButton } from "../look/dom.ts";
 import { clearNotice, notice } from "../notice/notice.ts";
 import { settings } from "../settings/settings.ts";
+import { cardOf, shownLines } from "../share-note/article.ts";
+import readerLook from "../share-note/reader-page.css?inline";
+import { type Block, cardPage } from "../share-note/reader-page.ts";
+import { addressed } from "../share-note/shared-note.ts";
 import { plainWords } from "../write/plain-words.ts";
 import { draw, ruler, toPng } from "./draw.ts";
 import { layOut, type Layout, type Measure, MOST_SHEETS, WIDTH, type Wishes } from "./layout.ts";
@@ -26,7 +30,16 @@ export async function shareCard(path: string, lines: string[], first: number, la
   const [measure, story] = await Promise.all([ruler(), storyOf(path, lines, first, last)]);
   const addresses = [...new Set(story.parts.flatMap((part) => (part.kind === "picture" ? [part.address] : [])))];
   const pictures = new Map(await Promise.all(addresses.map(async (address) => [address, await load(address)] as const)));
-  if (dialog.open) wait.replaceWith(...new Sharing(dialog, story, pictures, measure, (line) => plainWords(lines[line]!) || "Picture").parts);
+  const shown = shownLines(lines);
+  const read = (chosen: Set<number> | null) => {
+    const { title, body } = cardOf(shown, first, last, chosen);
+    const blocks = addressed(body, path);
+    // A card made from others shows a picture of theirs when it has none.
+    const lent = story.parts.find((part) => part.kind === "picture");
+    const whole = lent && (!chosen || chosen.has(lent.line)) && !blocks.some(({ kind }) => kind === "picture") ? [{ kind: "picture" as const, picture: lent.address }, ...blocks] : blocks;
+    return { title, blocks: whole.filter((one) => one.kind !== "picture" || pictures.get(one.picture)) };
+  };
+  if (dialog.open) wait.replaceWith(...new Sharing(dialog, story, pictures, measure, (line) => plainWords(lines[line]!) || "Picture", read).parts);
 }
 
 class Sharing {
@@ -35,6 +48,8 @@ class Sharing {
   private readonly pictures: Map<string, Picture | null>;
   private readonly measure: Measure;
   private readonly nameOf: (line: number) => string;
+  /** The card as readers of its link get it. */
+  private readonly read: (chosen: Set<number> | null) => { title: string; blocks: Block[] };
   private readonly wishes: Wishes = { fill: false, from: FROM_TOP, together: true, lines: null };
   private readonly view = el("div", { class: "share-view" });
   private readonly side = el("div", { class: "share-side" });
@@ -42,19 +57,23 @@ class Sharing {
   private readonly status = el("p", { class: "share-status", role: "status" });
   private readonly tooLong: boolean;
   private readonly several: boolean;
+  /** A link is the first choice. Pictures are for where links are not welcome. */
+  private asPictures = false;
+  /** What was ticked for the link, while pictures are made. */
+  private forLink: Set<number> | null = null;
   private layout: Layout;
   private at = 0;
 
-  constructor(dialog: HTMLDialogElement, story: Story, pictures: Map<string, Picture | null>, measure: Measure, nameOf: (line: number) => string) {
+  constructor(dialog: HTMLDialogElement, story: Story, pictures: Map<string, Picture | null>, measure: Measure, nameOf: (line: number) => string, read: Sharing["read"]) {
     this.dialog = dialog;
     this.story = story;
     this.pictures = pictures;
     this.measure = measure;
     this.nameOf = nameOf;
+    this.read = read;
     this.layout = this.layOut();
     this.tooLong = this.layout.sheets.length > MOST_SHEETS;
     this.several = this.layout.sheets.length > 1;
-    if (this.tooLong) this.wishes.lines = this.firstLines();
     this.view.onpointerdown = (event) => this.move(event);
     this.show();
   }
@@ -88,12 +107,35 @@ class Sharing {
     this.layout = this.layOut();
     this.at = Math.min(this.at, this.layout.sheets.length - 1);
     this.status.textContent = "";
-    this.showSheet();
+    if (this.asPictures) this.showSheet();
+    else this.showPage();
     const focused = this.side.contains(document.activeElement) ? document.activeElement?.getAttribute("data-name") : undefined;
     const scrolled = this.side.querySelector(".share-lines")?.scrollTop ?? 0;
     this.side.replaceChildren(...this.sideParts());
     this.side.querySelector(".share-lines")?.scrollTo(0, scrolled);
     if (focused) this.side.querySelector<HTMLElement>(`[data-name="${CSS.escape(focused)}"]`)?.focus();
+  }
+
+  /** What a click on the link shows. */
+  private showPage(): void {
+    const { title, blocks } = this.read(this.wishes.lines);
+    const page = el("div", { class: "reader", inert: true });
+    page.innerHTML = cardPage(title, blocks, (address) => address);
+    const before = this.view.querySelector(".share-page")?.scrollTop ?? 0;
+    const inside = el("div");
+    inside.attachShadow({ mode: "open" }).append(el("style", {}, readerLook), page);
+    const host = el("div", { class: "share-page", role: "region", ariaLabel: "What people see", tabIndex: 0 }, inside);
+    this.view.replaceChildren(host);
+    host.scrollTop = before;
+  }
+
+  private turn(asPictures: boolean): void {
+    this.asPictures = asPictures;
+    this.at = 0;
+    if (asPictures) this.forLink = this.wishes.lines;
+    this.wishes.lines = asPictures ? this.forLink ?? (this.tooLong ? this.firstLines() : null) : this.forLink;
+    this.show();
+    this.side.querySelector<HTMLElement>(".main")?.focus();
   }
 
   private showSheet(): void {
@@ -108,13 +150,13 @@ class Sharing {
     this.view.replaceChildren(canvas, ...(sheets.length > 1 ? [el("div", { class: "share-pages" }, back, `${this.at + 1} of ${sheets.length}`, forward)] : []));
   }
 
-  private canvas(at: number): HTMLCanvasElement {
+  private canvas(at: number, alone = this.layout.sheets.length < 2): HTMLCanvasElement {
     const { sheets } = this.layout;
-    return draw(sheets[at]!, sheets.length > 1 ? `${at + 1} / ${sheets.length}` : SITE);
+    return draw(sheets[at]!, !alone ? `${at + 1} / ${sheets.length}` : SITE);
   }
 
   private sideParts(): HTMLElement[] {
-    const { wishes, layout } = this;
+    const { wishes, layout, asPictures } = this;
     const lost = [...this.pictures.values()].filter((picture) => !picture).length;
     const count = layout.sheets.length;
     const nothing = !this.story.title && !this.lines().length;
@@ -122,17 +164,17 @@ class Sharing {
     const say = (words: string) => parts.push(el("p", {}, words));
     if (nothing) say(lost ? "There is nothing to share. The picture on this card could not be found." : "There is nothing on this card yet.");
     else if (lost) say(lost === 1 ? "One picture could not be found, so it is left out." : `${lost} pictures could not be found, so they are left out.`);
-    if (this.tooLong && wishes.lines) say("This card is too long to share whole. Tick what you want to show.");
-    else if (count > 1) say(`This ${wishes.lines ? "part" : "card"} is long, so it becomes ${count} pictures.`);
+    if (asPictures && this.tooLong && wishes.lines) say("This card is too long to share whole. Tick what you want to show.");
+    else if (asPictures && count > 1) say(`This ${wishes.lines ? "part" : "card"} is long, so it becomes ${count} pictures.`);
 
-    if (layout.canFill) {
+    if (asPictures && layout.canFill) {
       parts.push(choices("Picture", [
         { label: "Whole", on: !wishes.fill, looks: this.small("contain"), pick: () => this.change({ fill: false }) },
         { label: "Fill the card", on: wishes.fill, looks: this.small("cover"), pick: () => this.change({ fill: true }) },
       ]));
       if (wishes.fill) say("Drag the picture to choose what shows.");
     }
-    if (layout.canPart || !wishes.together) {
+    if (asPictures && (layout.canPart || !wishes.together)) {
       parts.push(choices("Pictures", [
         { label: "Together", on: wishes.together, pick: () => this.change({ together: true }) },
         { label: "One by one", on: !wishes.together, pick: () => this.change({ together: false }) },
@@ -140,18 +182,20 @@ class Sharing {
     }
     if (this.several && this.lines().length > 1) {
       parts.push(choices("What to share", [
-        { label: "The whole card", on: !wishes.lines, off: this.tooLong, pick: () => this.change({ lines: null }) },
+        { label: "The whole card", on: !wishes.lines, off: asPictures && this.tooLong, pick: () => this.change({ lines: null }) },
         { label: "Only a part", on: wishes.lines !== null, pick: () => this.change({ lines: wishes.lines ?? this.firstLines() }) },
       ]));
       if (wishes.lines) parts.push(this.ticks(wishes.lines));
     }
 
     // the clipboard holds one picture, so several are saved
-    const main = count > 1 ? button(`Save ${count} pictures`, () => this.save(), "main") : button("Copy", () => this.copy(), "main");
-    const link = button("Copy a link instead", () => this.link(), "plain");
-    main.disabled = link.disabled = nothing;
-    const about = el("div", { class: "share-about" }, link, el("p", {}, "It puts this card online."));
-    if (settings().online.length) about.append(button("See what is online", async () => this.showOnline(), "plain"));
+    const [name, run] = !asPictures ? ["Copy link", () => this.link()] as const : count > 1 ? [`Save ${count} pictures`, () => this.save()] as const : ["Copy picture", () => this.copy()] as const;
+    const main = button(name, run, "main");
+    const other = button(asPictures ? "Back to the link" : count > 1 ? "Use pictures instead" : "Use a picture instead", async () => this.turn(!asPictures), "plain");
+    main.disabled = nothing;
+    other.disabled = nothing && !asPictures;
+    const about = el("div", { class: "share-about" }, ...(asPictures ? [] : [el("p", {}, "It puts this card online.")]), other);
+    if (!asPictures && settings().online.length) about.append(button("See what is online", async () => this.showOnline(), "plain"));
     parts.push(el("div", { class: "share-go" }, this.status, main, about));
     return parts;
   }
@@ -224,7 +268,7 @@ class Sharing {
   }
 
   private link(): Promise<void> {
-    const card = async () => linkTo({ title: this.story.title, words: this.words(), pictures: await Promise.all(this.layout.sheets.map((_, at) => toJpeg(this.canvas(at)))) });
+    const card = async () => linkTo({ ...this.read(this.wishes.lines), cover: await toJpeg(this.canvas(0, true)) });
     return this.finish("copied", card, (one) => notice("Link copied. This card is online now.", { name: "Open", run: () => void openOutside(one.address) }));
   }
 

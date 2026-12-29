@@ -4,6 +4,8 @@
 }
 .share-wait { margin: auto; color: var(--ink-soft); animation: appear 200ms 300ms backwards; }
 .share-view { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; background: var(--card); & canvas { display: block; min-height: 0; max-width: 100%; max-height: 500px; border-radius: var(--corner-part); box-shadow: 0 0 0 1px var(--edge); } & .movable { cursor: grab; touch-action: none; &:active { cursor: grabbing; } } }
+.share-view:has(.share-page) { padding: 0; }
+.share-page { width: 100%; height: 100%; overflow-y: auto; overscroll-behavior: contain; &:focus-visible { outline-offset: -3px; } & > div { min-height: 100%; display: grid; } }
 .share-pages { flex: none; display: flex; align-items: center; gap: 10px; font-size: 14px; font-variant-numeric: tabular-nums; & .icon-button { background: var(--sheet); box-shadow: 0 0 0 1px var(--edge); } }
 .share-side {
   flex: none; width: 320px; display: flex; flex-direction: column; padding: 20px 24px 24px;
@@ -22,7 +24,7 @@
 @media (max-width: 700px) {
   .share { &[open] { flex-direction: column; overflow: auto; height: calc(100vh - 32px); } }
   .share > .icon-button { background: var(--sheet); }
-  .share-view { flex: none; padding: 20px 20px 16px; & canvas { max-height: 46vh; } }
+  .share-view { flex: none; padding: 20px 20px 16px; &:has(.share-page) { height: 46vh; } & canvas { max-height: 46vh; } }
   .share-side { flex: 1 0 auto; width: 100%; padding: 16px 20px 20px; }
   .share-lines { max-height: 220px; }
 }

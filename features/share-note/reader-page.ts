@@ -166,7 +166,17 @@ function report({ report }: View): string {
   return `<section class="k"><h3>What is wrong?</h3>${report === "failed" ? '<p class="bad">That didn’t go through. Try again.</p>' : ""}<button class="b" data-do="reported" data-kind="private">It shows private information</button><button class="b" data-do="reported" data-kind="other">It is something else</button></section>`;
 }
 
-/** The whole page. With `writer` it is the preview in the app. */
+const HOME = "https://intuo.site";
+
+/** A single card as a page of its own, all of it in one piece. */
+export function cardPage(title: string, blocks: Block[], address: (name: string) => string): string {
+  // As on the card in the app, what it begins with stands above its title.
+  const end = blocks.findIndex(({ kind }) => kind !== "picture");
+  const top = blocks.slice(0, end < 0 ? blocks.length : end);
+  return `<div class="alone"><main>${top.length ? body(top, address) : ""}${title ? `<h1>${esc(title)}</h1>` : ""}${top.length < blocks.length ? body(blocks.slice(top.length), address) : ""}<a class="made" href="${HOME}">${LOGO}intuo</a></main><footer><a href="${HOME}">Made from notes in Intuo. Get the app</a></footer></div>`;
+}
+
+/** The whole page of a note. With `writer` it is the preview in the app. */
 export function readerPage(article: Article, view: View, writer?: Writer): string {
   const address = writer?.pictureOf ?? ((name: string) => `${view.pictures}${name}.jpg`);
   const there = new Map(article.cards.map((card) => [card.id, card]));
@@ -182,7 +192,7 @@ export function readerPage(article: Article, view: View, writer?: Writer): strin
     : many ? list(cards, view) : `<h2>Behind this paragraph</h2>${cards.map((card) => face(card, view, address, writer)).join("")}`;
   const close = cards.length && !writer ? `<button class="round away" data-do="away" aria-label="Close">${CLOSE}</button>` : "";
   const has = article.blocks.some((one) => "cards" in one && one.cards?.some((id) => ids.has(id)));
-  return `<div class="page${has ? " behind" : ""}"><article><p class="by">${LOGO}Written from notes in Intuo</p><h1>${esc(article.title)}</h1>${article.blocks.map((one, at) => block(one, at, view, ids, address, writer && "cards" in one ? one.cards?.filter((id) => writer.asked[id] && there.get(id)?.body === null).length : 0)).join("")}${writer ? "" : `<footer><a href="https://intuo.site">What is Intuo?</a>${report(view)}</footer>`}</article>${has ? `<aside class="${cards.length ? "full" : ""}" aria-live="polite">${close}${panel}</aside>` : ""}${view.reading ? reading(cards, view, address) : ""}</div>`;
+  return `<div class="page${has ? " behind" : ""}"><article>${writer ? `<p class="by">${LOGO}Written from notes in Intuo</p>` : `<p><a class="by" href="${HOME}">${LOGO}Written from notes in Intuo</a></p>`}<h1>${esc(article.title)}</h1>${article.blocks.map((one, at) => block(one, at, view, ids, address, writer && "cards" in one ? one.cards?.filter((id) => writer.asked[id] && there.get(id)?.body === null).length : 0)).join("")}${writer ? "" : `<footer><a href="${HOME}">What is Intuo?</a>${report(view)}</footer>`}</article>${has ? `<aside class="${cards.length ? "full" : ""}" aria-live="polite">${close}${panel}</aside>` : ""}${view.reading ? reading(cards, view, address) : ""}</div>`;
 }
 
 /** A card as the lines of a note. `picture` says what to write for one. */

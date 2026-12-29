@@ -9,7 +9,14 @@ const picture = (width: number, height: number, color: string) => `<svg xmlns="h
 const PICTURES = { "upright.svg": picture(600, 900, "red"), "wide.svg": picture(900, 500, "red"), "chat.svg": picture(400, 2400, "red") };
 const LONG = Array.from({ length: 14 }, (_, at) => `\t- Line ${at + 1} says that writing a thing down is how I find out what I think about it.\n`).join("");
 
+/** Opens the window on the first card, at its pictures. */
 async function share(t: TestContext, text: string, size?: { width: number; height: number }): Promise<App> {
+  const app = await shareLink(t, text, size);
+  await usePictures(app);
+  return app;
+}
+const usePictures = (app: App) => app.page.locator(".share").getByRole("button", { name: /^Use (a picture|pictures) instead$/ }).click();
+async function shareLink(t: TestContext, text: string, size?: { width: number; height: number }): Promise<App> {
   const app = await launch({ "Ideas.md": text, ...PICTURES }, size);
   t.after(() => app.close());
   app.page.setDefaultTimeout(5000);
@@ -31,7 +38,7 @@ const BLUE = "0,0,255";
 test("a card is copied as a picture with its words, can be saved too, and the note stays as it was", async (t) => {
   const text = "- Everyone has AI now\n\t- So having it can’t be the point.\n";
   const app = await share(t, text);
-  await button(app, "Copy").click();
+  await button(app, "Copy picture").click();
   await app.page.getByText("Copied. Paste it anywhere.").waitFor();
   await app.page.locator(".share").waitFor({ state: "detached" });
   const copied = await app.page.evaluate(async () => {
@@ -68,7 +75,7 @@ test("a long card becomes several pictures, or only the ticked lines", async (t)
   const saved: string[] = [];
   app.page.on("download", (one) => saved.push(one.suggestedFilename()));
   await choice(app, "Only a part").click();
-  await button(app, "Copy").waitFor();
+  await button(app, "Copy picture").waitFor();
   const lines = app.page.getByRole("checkbox");
   assert.equal(await lines.count(), 14);
   await lines.last().click();
@@ -87,7 +94,7 @@ test("a card that is far too long asks what to share", async (t) => {
   const app = await share(t, `- All of it\n${LONG.repeat(12)}`);
   await app.page.getByText("This card is too long to share whole. Tick what you want to show.").waitFor();
   assert.equal(await choice(app, "The whole card").isDisabled(), true);
-  await button(app, "Copy").waitFor();
+  await button(app, "Copy picture").waitFor();
 });
 
 test("a long screenshot goes on over the next picture, and its title comes first", async (t) => {
@@ -106,12 +113,12 @@ test("a lost picture is left out and said, and alone there is nothing to share",
   await app.cards.nth(1).hover();
   await app.cards.nth(1).getByRole("button", { name: "Share card" }).click();
   await app.page.getByText("There is nothing to share.", { exact: false }).waitFor();
-  assert.equal(await button(app, "Copy").isDisabled(), true);
+  assert.equal(await button(app, "Copy link").isDisabled(), true);
 });
 
 test("two pictures share a card, or get one each", async (t) => {
   const app = await share(t, "- Two\n\t- ![[wide.svg]]\n\t- ![[upright.svg]]\n");
-  await button(app, "Copy").waitFor();
+  await button(app, "Copy picture").waitFor();
   await choice(app, "One by one").click();
   await button(app, "Save 2 pictures").waitFor();
 });
@@ -132,7 +139,7 @@ test("everything can be reached on a small screen", async (t) => {
   await choice(app, "Only a part").click();
   const box = await app.page.locator(".share").evaluate((one) => [one.scrollWidth, one.clientWidth]);
   assert.equal(box[0], box[1], "nothing sticks out");
-  await button(app, "Copy").click();
+  await button(app, "Copy picture").click();
   await app.page.getByText("Copied. Paste it anywhere.").waitFor();
 });
 
@@ -145,14 +152,15 @@ test("words break where people would break them", () => {
 });
 
 /** A small intuo.site of its own. It keeps what it was sent. */
+type Sent = { method: string; url: string; body: { key: string; title: string; blocks: { kind: string; picture?: string; runs?: string[][] }[]; cover: string; name?: string; data?: string } };
 async function site(t: TestContext) {
-  type Sent = { method: string; url: string; body: { key: string; title: string; words: string; pictures: string[] } };
   const web = { sent: [] as Sent[], down: false };
   const server = createServer(async (request, answer) => {
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk);
     if (web.down) return void answer.writeHead(503).end();
     web.sent.push({ method: request.method!, url: request.url!, body: JSON.parse(`${Buffer.concat(chunks)}`) });
+    if (request.url === "/n/pictures") return void answer.writeHead(204).end();
     answer.end(JSON.stringify({ address: `https://read.intuo.site/c/card${web.sent.length}` }));
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -163,14 +171,15 @@ async function site(t: TestContext) {
 
 test("a link puts only this card online, the same card once, and it can be taken away", async (t) => {
   const web = await site(t);
-  const app = await share(t, "- Everyone has AI now\n\t- So having it can’t be the point.\n\t- ![[wide.svg]]\n\n- Something private\n");
-  await button(app, "Copy a link instead").click();
+  const app = await shareLink(t, "- Everyone has AI now\n\t- So having it can’t be the point.\n\t- ![[wide.svg]]\n\n- Something private\n");
+  await button(app, "Copy link").click();
   await app.page.getByText("Link copied. This card is online now.").waitFor();
-  assert.equal(await app.page.evaluate(() => navigator.clipboard.readText()), "https://read.intuo.site/c/card1");
-  const { key, ...card } = web.sent[0]!.body;
+  assert.equal(await app.page.evaluate(() => navigator.clipboard.readText()), "https://read.intuo.site/c/card2");
+  const [picture, { body: { key, ...card } }] = web.sent as [Sent, Sent];
   assert.match(key, /^[0-9a-f]{64}$/);
-  assert.deepEqual({ ...card, pictures: card.pictures.length }, { title: "Everyone has AI now", words: "So having it can’t be the point.", pictures: 1 });
-  assert.ok(card.pictures[0]!.startsWith("/9j/"), "a JPEG");
+  assert.deepEqual([picture.url, picture.body.key], ["/n/pictures", key], "its picture came first");
+  assert.deepEqual([card.title, card.blocks], ["Everyone has AI now", [{ kind: "text", runs: [["So having it can’t be the point."]] }, { kind: "picture", picture: picture.body.name }]]);
+  assert.ok(card.cover.startsWith("/9j/"), "a JPEG for the chat");
 
   const open = async () => {
     await app.cards.first().hover();
@@ -178,9 +187,9 @@ test("a link puts only this card online, the same card once, and it can be taken
     await app.page.locator(".share-go").waitFor();
   };
   await open();
-  await button(app, "Copy a link instead").click();
+  await button(app, "Copy link").click();
   await app.page.locator(".share").waitFor({ state: "detached" });
-  assert.equal(web.sent.length, 1, "it was online already");
+  assert.equal(web.sent.length, 2, "it was online already");
 
   await app.start("/?note=Ideas.md");
   await open();
@@ -191,20 +200,36 @@ test("a link puts only this card online, the same card once, and it can be taken
   web.down = false;
   await button(app, "Take “Everyone has AI now” offline").click();
   await app.page.getByText("No card is online.").waitFor();
-  assert.deepEqual([web.sent[1]!.method, web.sent[1]!.url, web.sent[1]!.body], ["DELETE", "/c/card1", { key }]);
+  assert.deepEqual([web.sent.at(-1)!.method, web.sent.at(-1)!.url, web.sent.at(-1)!.body], ["DELETE", "/c/card2", { key }]);
 });
 
 test("a link has the ticked lines only, and without a connection the window says so", async (t) => {
   const web = await site(t);
-  const app = await share(t, `- Writing is thinking\n${LONG}`);
+  const app = await shareLink(t, `- Writing is thinking\n${LONG}`);
   await choice(app, "Only a part").click();
   await app.page.getByRole("checkbox").first().click();
   web.down = true;
-  await button(app, "Copy a link instead").click();
+  await button(app, "Copy link").click();
   await app.page.getByText("It was not copied.", { exact: false }).waitFor();
   web.down = false;
-  await button(app, "Copy a link instead").click();
+  await button(app, "Copy link").click();
   await app.page.getByText("Link copied.", { exact: false }).waitFor();
-  const { words } = web.sent[0]!.body;
-  assert.ok(!words.includes("Line 1 says") && words.startsWith("Line 2 says") && !words.includes("Line 14"), words);
+  const said = web.sent[0]!.body.blocks.map(({ runs }) => runs?.flat().join(""));
+  assert.ok(said[0]!.startsWith("Line 2 says") && !said.some((line) => line!.startsWith("Line 14 ")), said.join("\n"));
+});
+
+test("a link is the first choice, and shows a card of any length in one piece", async (t) => {
+  const web = await site(t);
+  const app = await shareLink(t, `- All of it\n\t- ![[wide.svg]]\n${LONG.repeat(12)}`);
+  assert.equal(await app.page.locator(".share canvas").count(), 0);
+  const preview = app.page.locator(".share-page");
+  assert.equal(await preview.getByText("Line 14 says").count(), 12, "nothing is cut");
+  assert.ok(await preview.evaluate((one) => one.scrollHeight > one.clientHeight * 3));
+  await usePictures(app);
+  assert.equal(await choice(app, "The whole card").isDisabled(), true);
+  await button(app, "Back to the link").click();
+  assert.equal(await choice(app, "The whole card").getAttribute("aria-checked"), "true", "what was ticked for pictures is not kept");
+  await button(app, "Copy link").click();
+  await app.page.getByText("Link copied. This card is online now.").waitFor();
+  assert.equal(web.sent.at(-1)!.body.blocks.length, 1 + 14 * 12);
 });

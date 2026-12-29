@@ -208,16 +208,21 @@ export function cardAt(whole: string[], part: string): Behind | null {
   let first = at;
   // A name stands at the end of a card's own words, which can be some lines below its start.
   while (first > 0 && !listLine(lines[first]!) && !headingLevel(lines[first]!) && lines[first - 1]!.trim() && !headingLevel(lines[first - 1]!)) first--;
-  const last = lastOf(lines, first);
+  return cardOf(lines, first, lastOf(lines, first));
+}
+
+/** What readers get of a card between two lines, or of those of its lines that were `chosen`. The lines are as `shownLines` leaves them. */
+export function cardOf(lines: string[], first: number, last: number, chosen: ReadonlySet<number> | null = null): Behind {
   const { title, rest } = titleAndRest(lines[first]!);
-  const inner = lines.slice(first + 1, last + 1);
+  const own = !chosen || chosen.has(first);
+  const inner = lines.slice(first + 1, last + 1).map((line, at) => (!chosen || chosen.has(first + 1 + at) || FENCE.test(line) ? line : ""));
   const depths = inner.filter((line) => listLine(line)).map((line) => listLine(line)!.depth);
   const long = title.length > LONGEST_TITLE;
   const body: Block[] = [
     ...(long ? [{ kind: "text" as const, runs: [[title]] as Run[] }] : []),
-    ...rest.map((words): Block => ({ kind: "text", runs: [[words]] })),
-    ...picturesIn(lines[first]!).map(({ source }): Block => ({ kind: "picture", picture: source })),
-    ...blocksOf(inner, Math.min(...depths, 99)),
+    ...(own ? rest : []).map((words): Block => ({ kind: "text", runs: [[words]] })),
+    ...(own ? picturesIn(lines[first]!) : []).map(({ source }): Block => ({ kind: "picture", picture: source })),
+    ...blocksOf(inner, Math.min(...depths, 99)).filter((one) => one.kind !== "code" || one.text.trim()),
   ];
   for (const block of body) if ("cards" in block) delete block.cards;
   return { title: long ? `${cut(title)}…` : title, size: sizeOf(body), whole: !body.length, body };

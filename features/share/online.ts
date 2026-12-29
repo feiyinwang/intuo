@@ -1,21 +1,28 @@
 import { copyLink, engine, type Online } from "../engine-link/link.ts";
 import { changeSettings, settings } from "../settings/settings.ts";
+import type { Block } from "../share-note/reader-page.ts";
+import { sendPictures } from "../share-note/shared-note.ts";
+import type { Picture } from "./pictures.ts";
 
-export type Card = { title: string; words: string; pictures: Blob[] };
+/** `cover` is the picture that a chat shows with the link. */
+export type Card = { title: string; blocks: Block[]; cover: Blob };
 
 /** What the site takes for one picture. A chat shows only a small preview for more. */
 const MOST_BYTES = 600_000;
-const MOST_TITLE = 200;
-const MOST_WORDS = 5000;
+const MOST_TITLE = 300;
+const WIDEST = 1600;
+const TALLEST = 5000;
 
 /** Copies the link to a card, and first puts the card online unless this very card is there already. */
-export async function linkTo({ title, words, pictures }: Card): Promise<Online> {
-  const card = { title: title.slice(0, MOST_TITLE), words: words.slice(0, MOST_WORDS), pictures: await Promise.all(pictures.map(base64)) };
+export async function linkTo({ title, blocks, cover }: Card): Promise<Online> {
+  const card = { title: title.slice(0, MOST_TITLE), blocks, cover: await base64(cover) };
   const mark = markOf(JSON.stringify(card));
   let one = settings().online.find((one) => one.mark === mark);
   if (!one) {
     const key = newKey();
-    one = { address: await engine("putOnline", { card: { ...card, key } }), key, title: card.title, mark };
+    // The pictures go first, so a reader never sees a hole.
+    const { swap } = await sendPictures(key, [blocks]);
+    one = { address: await engine("putOnline", { card: { ...card, blocks: swap(blocks), key } }), key, title: card.title, mark };
     changeSettings({ online: [one, ...settings().online] });
   }
   await copyLink(one.address);
@@ -34,6 +41,17 @@ export async function toJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
     if (jpeg && jpeg.size <= MOST_BYTES) return jpeg;
   }
   throw new Error("the picture is too large");
+}
+
+/** A picture as readers get it: not larger than a screen needs. */
+export function photo({ image, width, height, ground }: Picture): Promise<string> {
+  const smaller = Math.min(1, WIDEST / width, TALLEST / height);
+  const canvas = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(width * smaller)), height: Math.max(1, Math.round(height * smaller)) });
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = ground;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return toJpeg(canvas).then(base64);
 }
 
 export async function base64(blob: Blob): Promise<string> {
