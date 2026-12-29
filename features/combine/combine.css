@@ -1,6 +1,6 @@
 .meet { position: absolute; inset: 0; z-index: 6; overflow: auto; display: grid; align-content: start; justify-items: center; gap: 24px; padding: clamp(12px, 9vh, 72px) 20px 32px; background: var(--paper); animation: appear 160ms; }
 .meet-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; width: min(750px, 100%); }
-.meet-card { height: 118px; overflow: hidden; padding: 16px 20px; border-radius: var(--corner-card); background: var(--card); color: var(--ink-soft); font-size: 14px; line-height: 20px; transform-origin: 0 0; & p { margin: 3px 0 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } & img { float: right; width: 72px; height: 72px; margin-left: 12px; object-fit: cover; border-radius: var(--corner-part); } }
+.meet-card { height: 118px; overflow: hidden; padding: 16px 20px; color: var(--ink-soft); font-size: 14px; line-height: 20px; transform-origin: 0 0; & p { margin: 3px 0 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } & img { float: right; width: 72px; height: 72px; margin-left: 12px; object-fit: cover; border-radius: var(--corner-part); } }
 .meet-title { color: var(--ink); font-size: 16px; font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .meet-ask {
   width: min(480px, 100%); border-radius: var(--corner-sheet); background: var(--sheet); box-shadow: var(--raised); transform-origin: 50% 0; animation: grow 200ms var(--soft-out);
@@ -8,9 +8,8 @@
   & textarea { display: block; width: 100%; max-height: 40vh; padding: 12px 20px 16px; border: 0; outline: 0; resize: none; background: none; color: inherit; font: 500 16px/1.5 var(--text-font); }
   & textarea::placeholder { color: var(--ink-soft); opacity: 1; }
 }
-.meet-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 20px; padding: 12px 0 14px; border-top: 1px solid var(--line); font-size: 14px; & button { min-height: var(--button); padding: 0 16px; border-radius: var(--corner-full); } }
-.meet-back { margin-left: -16px; color: var(--ink-soft); &:hover { background: var(--card); color: var(--ink); } }
-.meet-done { background: var(--strong); color: var(--on-strong); font-weight: 600; &:disabled { background: var(--hover); color: var(--ink-soft); } }
+.meet-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 20px; padding: 12px 0 14px; border-top: 1px solid var(--line); font-size: 14px; }
+.meet-row > .plain { margin-left: -16px; }
 @keyframes grow { from { opacity: 0; transform: translateY(-5px) scale(0.96); } }
 @media (max-height: 560px), (max-width: 500px) { .meet { gap: 14px; padding-top: 12px; } .meet-cards { gap: 10px; } .meet-card { height: auto; max-height: 72px; padding: 11px 14px; & p { display: none; } & img { width: 36px; height: 36px; } } }
 @media (prefers-reduced-motion: reduce) { .meet, .meet-ask { animation: none; } }

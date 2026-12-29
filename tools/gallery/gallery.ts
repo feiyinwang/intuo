@@ -5,13 +5,13 @@
 import { CARDS, pretend, WORDS } from "./engine.ts";
 import { countOf, type Value, valuesOf, variables } from "./styles.ts";
 import { calendar } from "../../features/calendar/calendar.ts";
+import { choiceButton } from "../../features/cards/fan.ts";
 import { question } from "../../features/combine/question.ts";
 import { pickCommand } from "../../features/commands/commands.ts";
-import { el, type Icon, icon, iconButton, ICONS } from "../../features/look/dom.ts";
+import { el, type Icon, icon, iconButton, ICONS, wordButton } from "../../features/look/dom.ts";
 import { appear, arrive, comeFrom, flyFrom, leave, rise, slipBehind } from "../../features/look/motion.ts";
-import { notice } from "../../features/notice/notice.ts";
+import { failed, notice } from "../../features/notice/notice.ts";
 import { openPage } from "../../features/page/page.ts";
-import { faceButton } from "../../features/panes/panes.ts";
 import { searchNotes } from "../../features/search/search.ts";
 import { shareCard } from "../../features/share/share.ts";
 import { sidebar } from "../../features/sidebar/sidebar.ts";
@@ -163,12 +163,14 @@ function kept(name: string): Node {
 
 const opens = (name: string, run: () => unknown) => el("button", { class: "g-ask", onclick: () => void run() }, name);
 section("Components", "The real ones, and they work: press, type, tab through. What covers the window opens with a button.", 340, () => {
-  const off = iconButton("back", "Back", nothing);
-  off.disabled = true;
+  const dead = <Button extends HTMLButtonElement>(button: Button) => Object.assign(button, { disabled: true });
+  const off = dead(iconButton("back", "Back", nothing));
   return [
-    cell("Icon button", "idle, then off. Rest on one for its tooltip", row(iconButton("search", "Search", nothing, "Mod-o"), iconButton("panel", "Side panel", nothing, "Mod-]"), off)),
-    cell("Face button", "", row(faceButton("levels", "Map", nothing, "Mod-Shift-m"))),
-    cell("Notice", "", row(opens("Card deleted", () => notice("Card deleted", { name: "Undo", run: nothing })), opens("A long one", () => notice("Not saved yet: the disk is full. Your words are kept, and I'll try again.")))),
+    cell("Icon button", "small, off, middle, large, main. Rest on one for its tooltip", row(iconButton("search", "Search", nothing, { keys: "Mod-o" }), off, iconButton("share", "Share card", nothing, { size: "middle" }), iconButton("add", "Add pictures", nothing, { size: "large" }), iconButton("remove", "Delete card", nothing, { size: "middle", main: true }))),
+    cell("Button with words", "main, quiet, plain, with an icon", row(wordButton("Update", nothing, { look: "main" }), wordButton("Save picture", nothing), wordButton("Later", nothing, { look: "plain" }), wordButton("Map", nothing, { icon: "levels" }))),
+    cell("Button with words", "off, and small", row(dead(wordButton("Update", nothing, { look: "main" })), dead(wordButton("Save picture", nothing)), wordButton("Undo", nothing, { small: true }), wordButton("Take out", nothing, { look: "plain", small: true }))),
+    cell("Round choice button", "only when two cards meet", row(choiceButton("into"), choiceButton("combine"))),
+    cell("Notice", "", row(opens("Card deleted", () => notice("Card deleted", { name: "Undo", run: nothing })), opens("A long one", () => failed("Not saved yet", new Error("No space left on device (os error 28)"), "Your words are kept, and Intuo tries again.")))),
     cell("Picker", "", row(opens("Search notes", searchNotes), opens("All commands", pickCommand))),
     cell("Update card", "Update shows the failure, as there is nothing to get", row(opens("A new version", newVersion))),
     cell("Missing folder", "goes by itself after 5 seconds", row(opens("Take the folder away", loseFolder))),

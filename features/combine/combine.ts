@@ -8,7 +8,7 @@ import { periodPath } from "../daily/daily.ts";
 import { engine } from "../engine-link/link.ts";
 import { linkName } from "../links/link-name.ts";
 import { arrive, flyFrom } from "../look/motion.ts";
-import { notice } from "../notice/notice.ts";
+import { failed, notice } from "../notice/notice.ts";
 import { titleOf } from "../page/title.ts";
 import { type OpenNote, openNote } from "../saving/open-note.ts";
 import { addIdea, addInside, type End, linkTo, nameCard, pointsTo, shownName } from "./link-cards.ts";
@@ -129,7 +129,7 @@ export class Combine {
     try {
       await (words ? this.makeCard(words) : this.link());
     } catch (error) {
-      notice(`Not done, your words are still here: ${error instanceof Error ? error.message : error}`);
+      failed("Not done", error, "Your words are still here.");
     } finally {
       this.busy = false;
     }

@@ -1,7 +1,7 @@
 import { StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, WidgetType } from "@codemirror/view";
 import { engine, type Mention, onChangedOutside } from "../engine-link/link.ts";
-import { el, withTip } from "../look/dom.ts";
+import { el, withTip, wordButton } from "../look/dom.ts";
 import { popup } from "../look/popup.ts";
 import { titleOf } from "../page/title.ts";
 import { show } from "../panes/panes.ts";
@@ -67,7 +67,7 @@ function showMentions(view: EditorView, button: HTMLElement, mentions: Mention[]
         el("span", { class: "mention-title" }, titleOf(mention.path)),
         el("span", {}, plainWords(mention.line)),
       ),
-      ...(end || view.hasFocus ? [el("button", { class: "mention-insert", onmousedown: (event) => event.preventDefault(), onclick: () => insert(mention) }, "Insert")] : []),
+      ...(end || view.hasFocus ? [Object.assign(wordButton("Insert", () => insert(mention), { small: true }), { onmousedown: (event: MouseEvent) => event.preventDefault() })] : []),
     ),
   );
   const { left } = view.contentDOM.getBoundingClientRect();

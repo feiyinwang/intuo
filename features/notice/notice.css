@@ -4,4 +4,3 @@
   box-shadow: var(--raised);
   &:has(button) { padding-inline-end: 8px; }
 }
-.notice-action { min-height: 32px; padding: 0 12px; border-radius: var(--corner-part); background: color-mix(in srgb, var(--ink) 10%, transparent); font-weight: 600; }

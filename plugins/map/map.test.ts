@@ -44,7 +44,7 @@ async function file(app: App, wanted: string | RegExp, path = "a.md"): Promise<v
 }
 
 const held = (app: App, name: string) => app.page.locator(".idea.core .idea-title", { hasText: name });
-const fan = (app: App) => app.page.locator(".fan-button.fan-combine");
+const fan = (app: App) => app.page.locator(".fan-button.choose-combine");
 /** Holds one card over another until the two buttons come. */
 async function hold(app: App, one: string, other: string): Promise<void> {
   const [from, to] = [await placeOf(loose(app, one)), await placeOf(loose(app, other))];
@@ -315,7 +315,7 @@ test("a file that isn't plain text can be looked at, not changed", async (t) => 
   await loose(app, "b").click();
   assert.equal(await app.page.locator(".map-slot").innerText(), "This note can only be read");
   await app.page.locator(".map-queue .idea").first().click();
-  assert.equal(await app.page.locator(".map-choice").count(), 0);
+  assert.equal(await app.page.locator(".map .choice-button").count(), 0);
 });
 
 test("a picture is shown, and a card that is a link opens its page", async (t) => {
@@ -337,7 +337,7 @@ test("the map stays with a note that gets another name", async (t) => {
   await app.page.keyboard.press("Enter");
   await app.page.getByPlaceholder("New name").fill("Coffee");
   await app.page.getByText("Rename to “Coffee”").click();
-  await app.page.locator(".face-button", { hasText: "Back to Coffee" }).waitFor();
+  await app.page.locator(":is(.page-head, .map-head) .button", { hasText: "Back to Coffee" }).waitFor();
 });
 
 test("everything fits a phone, and two taps let cards meet", async (t) => {
@@ -453,7 +453,7 @@ test("a page's map has the cards of others that link to it, and those that only 
   });
   t.after(() => app.close());
   await app.start("/?note=Coffee.md");
-  await app.page.locator(".face-button").click();
+  await app.page.locator(":is(.page-head, .map-head) .button").click();
   await app.page.locator(".map-apart").waitFor();
   assert.deepEqual(await names(app), ["Grind", "Time", "Bitter", "Slow heat, as in Coffee"]);
   assert.equal(await app.page.locator(".map-apart").innerText(), "From other pages");
@@ -511,7 +511,7 @@ test("a click shows one card, and the next click another, while the map stays", 
   await loose(app, "a").click();
   await loose(app, "f").click();
   assert.deepEqual([await core(), await names(app)], [["f"], ["a"]]);
-  assert.equal(await app.page.locator(".map-choice").count(), 0);
+  assert.equal(await app.page.locator(".map .choice-button").count(), 0);
   await dot(app, "f");
   assert.deepEqual(await core(), ["f"], "a click on the shown one changes nothing");
   const ground = () => app.page.locator(".map-ground").getAttribute("d");

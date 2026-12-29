@@ -1,5 +1,5 @@
 import { copyPicture, savePictures, showSaved } from "../engine-link/link.ts";
-import { el, iconButton, icon } from "../look/dom.ts";
+import { el, iconButton, icon, wordButton } from "../look/dom.ts";
 import { clearNotice, notice } from "../notice/notice.ts";
 import { plainWords } from "../write/plain-words.ts";
 import { draw, ruler, toPng } from "./draw.ts";
@@ -30,7 +30,7 @@ export async function shareCard(path: string, lines: string[], first: number, la
 }
 
 function closeButton(): HTMLButtonElement {
-  const button = iconButton("close", "Close", () => button.closest("dialog")!.close());
+  const button = iconButton("close", "Close", () => button.closest("dialog")!.close(), { size: "middle" });
   return button;
 }
 
@@ -107,7 +107,7 @@ class Sharing {
     Object.assign(canvas, { role: "img", ariaLabel: sheets.length > 1 ? `Picture ${this.at + 1} of ${sheets.length}` : "The picture to share" });
     canvas.classList.toggle("movable", this.wishes.fill && this.layout.canFill);
     const turn = (by: number) => ((this.at += by), this.showSheet());
-    const [back, forward] = [iconButton("back", "Picture before", () => turn(-1)), iconButton("forward", "Next picture", () => turn(1))];
+    const [back, forward] = [iconButton("back", "Picture before", () => turn(-1), { size: "middle" }), iconButton("forward", "Next picture", () => turn(1), { size: "middle" })];
     back.disabled = this.at === 0;
     forward.disabled = this.at === sheets.length - 1;
     this.view.replaceChildren(canvas, ...(sheets.length > 1 ? [el("div", { class: "share-pages" }, back, `${this.at + 1} of ${sheets.length}`, forward)] : []));
@@ -151,10 +151,9 @@ class Sharing {
       if (wishes.lines) parts.push(this.ticks(wishes.lines));
     }
 
-    const all = button(count > 1 ? `Save ${count} pictures` : "Save picture", () => this.save());
-    const one = button(count > 1 ? "Copy this one" : "Copy picture", () => this.copy());
+    const all = button(count > 1 ? `Save ${count} pictures` : "Save picture", () => this.save(), count > 1);
+    const one = button(count > 1 ? "Copy this one" : "Copy picture", () => this.copy(), count === 1);
     const [main, other] = count > 1 ? [all, one] : [one, all];
-    main.classList.add("share-main");
     main.disabled = other.disabled = nothing;
     parts.push(el("div", { class: "share-go" }, this.status, main, other));
     return parts;
@@ -223,11 +222,11 @@ class Sharing {
   }
 }
 
-function button(name: string, run: () => Promise<void>): HTMLButtonElement {
-  const one = el("button", { onclick: () => {
+function button(name: string, run: () => Promise<void>, main: boolean): HTMLButtonElement {
+  const one = wordButton(name, () => {
     one.disabled = true;
     void run().finally(() => (one.disabled = false));
-  } }, name);
+  }, { look: main ? "main" : "quiet" });
   one.dataset.name = name;
   return one;
 }

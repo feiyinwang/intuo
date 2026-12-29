@@ -1,5 +1,5 @@
 import { chooseFolder, engine, onChangedOutside, onTrouble } from "../engine-link/link.ts";
-import { el, windowHandle } from "../look/dom.ts";
+import { el, windowHandle, wordButton } from "../look/dom.ts";
 import { clearNotice } from "../notice/notice.ts";
 
 const LOOK_EVERY = 1000;
@@ -52,7 +52,7 @@ function screen(folder: string, choose: (() => void) | undefined): HTMLElement {
       el("h1", {}, "Your notes folder is missing"),
       el("p", {}, "Intuo can’t find ", el("strong", {}, place), ". It may have been moved, renamed or deleted, or its disk isn’t connected."),
       el("p", {}, "Your notes open again by themselves once the folder is back. Words that weren’t saved yet are kept."),
-      ...(choose ? [el("button", { class: "missing-choose", onclick: choose }, "Choose another folder…")] : []),
+      ...(choose ? [wordButton("Choose another folder…", choose, { look: "main" })] : []),
     ),
   );
 }

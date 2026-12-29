@@ -31,11 +31,11 @@ async function hold(app: App, one: string, other: string, rest = true): Promise<
   await mouse.down();
   await mouse.move(to.x + to.width / 2 - 30, to.y + to.height / 2, { steps: 6 });
   await mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 3 });
-  if (rest) await atRest(app.page.locator(".fan-combine"));
+  if (rest) await atRest(app.page.locator(".choose-combine"));
 }
 async function combine(app: App, one: string, other: string): Promise<void> {
   await hold(app, one, other);
-  const button = (await app.page.locator(".fan-combine").boundingBox())!;
+  const button = (await app.page.locator(".choose-combine").boundingBox())!;
   await app.page.mouse.move(button.x + 32, button.y + 32, { steps: 5 });
   await app.page.mouse.up();
   await field(app).waitFor();
@@ -56,17 +56,17 @@ test("a quick drop goes inside, and so does the first button", async (t) => {
 test("without words the two are linked, once, and undo takes it back", async (t) => {
   const app = await open(t, { "a.md": DAY }, "a.md");
   await combine(app, "Tea", "Walks");
-  assert.equal(await app.page.locator(".meet-done").innerText(), "Just link them");
+  assert.equal(await app.page.locator(".meet .main").innerText(), "Just link them");
   assert.equal(await field(app).evaluate((one) => one === document.activeElement), true);
   await app.page.keyboard.press("Enter");
   await saved(app, "a.md", DAY.replace("- Tea", "- Tea\n\t- Linked to [[#^walk|Walks]]"));
   assert.match(await card(app, "Tea").innerText(), /Linked to Walks/);
   await combine(app, "Walks", "Tea");
-  assert.equal(await app.page.locator(".meet-done").isDisabled(), true);
+  assert.equal(await app.page.locator(".meet .main").isDisabled(), true);
   await app.page.keyboard.press("Enter");
   await app.page.keyboard.press("Escape");
   await field(app).waitFor({ state: "detached" });
-  await app.page.locator(".notice-action").click();
+  await app.page.locator(".notice .button").click();
   await saved(app, "a.md", DAY);
 });
 
@@ -82,7 +82,7 @@ test("words become a card on today's page, and one undo takes back both notes", 
   const [tea, dough] = [...app.read(`days/${TODAY}`).matchAll(/\^(\w{6})/g)].map((found) => found[1]);
   await saved(app, "f/a.md", DAY.replace("Tea", `Tea ^${tea}`).replace("Dough", `Dough ^${dough}`));
   assert.match(await app.page.locator(".notice").innerText(), /^New card on today’s page\s*Undo$/);
-  await app.page.locator(".notice-action").click();
+  await app.page.locator(".notice .button").click();
   await saved(app, "f/a.md", DAY);
   await saved(app, `days/${TODAY}`, old);
 });
@@ -91,13 +91,13 @@ test("on today's page the new card appears there, and its links open the cards",
   const app = await open(t, { [TODAY]: DAY }, TODAY);
   await combine(app, "Tea", "Walks");
   await app.page.keyboard.type("Both warm");
-  await app.page.locator(".meet-done").click();
+  await app.page.locator(".meet .main").click();
   await saved(app, TODAY, /- Lamp\n- Both warm\n\t- From \[\[#\^\w{6}\|Tea\]\] and \[\[#\^walk\|Walks\]\]\n$/);
   assert.match(await card(app, "Both warm").innerText(), /2 cards$/);
   assert.equal(await card(app, "Both warm").locator(".sheet").count(), 2);
   assert.doesNotMatch(await card(app, "Both warm").innerText(), /line|From/);
   assert.equal(await app.cards.count(), 3, "Dough, Lamp and the new one");
-  await app.page.locator(".notice-action").click();
+  await app.page.locator(".notice .button").click();
   await saved(app, TODAY, DAY);
   await app.page.waitForFunction(() => document.querySelectorAll(".card").length === 4);
 });
@@ -131,7 +131,7 @@ test("a card can be taken out, and comes back when the one made from it goes", a
   await app.page.getByRole("button", { name: "Take out Tea" }).click();
   await saved(app, "a.md", MADE.replace("[[#^tea|Tea]] and ", ""));
   assert.deepEqual(await app.page.locator(".source-title").allInnerTexts(), ["Far"]);
-  await app.page.locator(".notice-action").click();
+  await app.page.locator(".notice .button").click();
   await saved(app, "a.md", MADE);
   await app.page.waitForFunction(() => document.querySelectorAll(".source").length === 2);
   await app.page.getByRole("button", { name: "Close" }).click();
@@ -249,7 +249,7 @@ test("the question fits a small window, long words and long cards", async (t) =>
   const { width, height } = (await app.page.locator(".meet").boundingBox())!;
   const overflow = await app.page.locator(".meet").evaluate((one) => one.scrollWidth - one.clientWidth);
   assert.equal(overflow, 0, `${width} by ${height}`);
-  await app.page.locator(".meet-done").scrollIntoViewIfNeeded();
+  await app.page.locator(".meet .main").scrollIntoViewIfNeeded();
   assert.ok((await field(app).boundingBox())!.height <= 480 * 0.41);
   await app.page.setViewportSize({ width: 375, height: 600 });
   assert.equal(await app.page.locator(".meet").evaluate((one) => one.scrollWidth - one.clientWidth), 0);
@@ -258,7 +258,7 @@ test("the question fits a small window, long words and long cards", async (t) =>
 test("the buttons stay in the window, and close when the card moves on", async (t) => {
   const app = await open(t, { "a.md": DAY }, "a.md", { width: 420, height: 700 });
   await hold(app, "Tea", "Walks");
-  for (const name of [".fan-into", ".fan-combine"]) {
+  for (const name of [".choose-into", ".choose-combine"]) {
     const { x, y, width } = (await app.page.locator(name).boundingBox())!;
     assert.ok(x >= 0 && y >= 0 && x + width <= 420, `${name} at ${x}, ${y}`);
   }

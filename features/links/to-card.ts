@@ -2,7 +2,7 @@ import { ChangeSet, type EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { engine } from "../engine-link/link.ts";
 import { popup } from "../look/popup.ts";
-import { notice } from "../notice/notice.ts";
+import { failed } from "../notice/notice.ts";
 import { show } from "../panes/panes.ts";
 import { openNote } from "../saving/open-note.ts";
 import { inline } from "../write/inline.ts";
@@ -49,7 +49,7 @@ async function makeCard(view: EditorView, path: string, from: number, to: number
     try {
       insert = `[[${await moveInto(path, text)}]]`;
     } catch (error) {
-      return notice(`Not made into a card: ${error instanceof Error ? error.message : error}`);
+      return failed("Not made into a card", error);
     }
     if (view.state.sliceDoc(from - 1, to + 1) !== `[${text}]`) return;
   }

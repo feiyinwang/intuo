@@ -10,7 +10,7 @@
 
 .map { position: relative; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 0.85fr) minmax(0, 1fr); padding: 0 24px 16px; column-gap: 24px; background: var(--paper); font-size: 14px; outline: none; }
 .map [hidden] { display: none !important; }
-.map-head { grid-area: 1 / 1; display: flex; align-items: center; gap: 16px; min-width: 0; & .face-button { margin: 0; } }
+.map-head { grid-area: 1 / 1; display: flex; align-items: center; gap: 16px; min-width: 0; }
 .map-name { margin: 0; font: 400 36px/1.25 var(--title-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .map-trail {
   grid-area: 2 / 1; display: flex; align-items: center; min-height: 32px; margin-left: -4px; color: var(--ink-soft); white-space: nowrap; overflow: hidden;
@@ -59,7 +59,7 @@
   display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 150px; border: 1.5px dashed var(--map-rim); border-radius: var(--corner-card); color: var(--ink-soft); font-size: 14px; text-align: center;
   &:only-child { grid-column: 1 / 3; }
   & textarea { flex: 1; width: 100%; padding: 14px 16px 0; font-weight: 600; }
-  & .map-pill { align-self: flex-end; min-height: 32px; margin: 0 10px 10px; padding: 0 12px; }
+  & > .button { align-self: flex-end; margin: 0 10px 10px; }
 }
 .map-choose { flex: 1; align-self: stretch; color: inherit; font: inherit; &:hover { color: var(--ink); } }
 .carrying .map-slot, .map-slot[data-is="choosing"] { border-color: var(--strong); color: var(--ink); }
@@ -68,10 +68,9 @@
 .idea { position: relative; border-radius: var(--corner-card); text-align: start; user-select: none; height: 146px; flex: none; }
 .idea-sheet { position: absolute; inset: 0; border-radius: inherit; background: var(--card); box-shadow: 0 0 0 1px var(--edge), 0 4px 10px -6px var(--shade); transform: rotate(-2deg); }
 .idea:nth-child(even) > .idea-sheet { transform: rotate(2deg); }
-.idea-front { position: relative; height: 100%; display: flex; flex-direction: column; overflow: hidden; padding: 14px 16px; border-radius: inherit; background: var(--sheet); box-shadow: var(--rest); }
+.idea-front { position: relative; height: 100%; display: flex; flex-direction: column; overflow: hidden; padding: 14px 16px; }
 .idea-front { transition: var(--press); }
 @media (prefers-reduced-motion: no-preference) { .idea:active:not(.carried, :has(button:active)) > .idea-front { transform: scale(0.97); } }
-.idea.near > .idea-front { box-shadow: var(--target); }
 .idea-title { flex: none; font-size: 16px; line-height: 22px; letter-spacing: -0.01em; font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere; &.long { font-size: 14px; line-height: 20px; letter-spacing: 0; font-weight: 400; -webkit-line-clamp: 5; &:has(+ .idea-words) { -webkit-line-clamp: 3; } } &.own-page { text-decoration: underline dotted var(--map-accent); text-underline-offset: 3px; } }
 .idea-mark { color: var(--ink-soft); margin-inline-end: 6px; }
 /* Lines that don't fit go to a second column, out of sight, so none is cut in half. */
@@ -80,7 +79,7 @@
 .idea-steps { display: flex; gap: 12px; margin-top: auto; padding-top: 6px; font-size: 12px; line-height: 16px; color: var(--ink-soft); }
 .idea-step:hover { color: var(--ink); }
 .idea-tag { flex: none; margin-top: auto; padding-top: 6px; font-size: 12px; line-height: 16px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.idea.core { height: 150px; & .idea-title { padding-right: 20px; } & .idea-title.long { -webkit-line-clamp: 5; & + .idea-words { display: none; } } & > .icon-button { position: absolute; right: 6px; top: 6px; background: var(--sheet); } }
+.idea.core { height: 150px; & .idea-title { padding-right: 20px; } & .idea-title.long { -webkit-line-clamp: 5; & + .idea-words { display: none; } } & > .icon-button { position: absolute; right: 6px; top: 6px; } }
 .idea.carried.small { scale: 0.55; transition: scale 160ms var(--out); }
 .idea.carried { position: fixed; z-index: 40; cursor: grabbing; pointer-events: none; & > .idea-front { box-shadow: var(--raised); } }
 
@@ -95,7 +94,6 @@
 .map-finder { display: flex; align-items: center; gap: 12px; width: calc(100% - 12px); height: 40px; flex: none; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--corner-panel); background: var(--sheet); & input { flex: 1; min-width: 0; @media (pointer: fine) { font-size: 14px; } } }
 .map-count { font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
 .map-hint { margin: 0; min-height: 20px; order: 1; font-size: 14px; color: var(--ink-soft); }
-.map-pill { flex: none; min-height: var(--button); padding: 0 16px; border: 1px solid var(--line); border-radius: var(--corner-full); background: var(--sheet); font-size: 14px; font-weight: 600; color: var(--ink); &:hover { background: var(--hover); } &.main { background: var(--strong); color: var(--on-strong); border-color: var(--strong); } }
 .map-paragraphs { align-self: stretch; overflow-y: auto; padding: 40px 8% 24px 0; & p { margin: 0 0 14px; font-size: 16px; line-height: 1.55; font-weight: 400; white-space: pre-line; } }
 .map-board:has(> .map-paragraphs:not([hidden])) > :not(.map-paragraphs) { display: none; }
 .map-split { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px 0; background: var(--paper); font-size: 12px; color: var(--ink-soft); }
@@ -109,7 +107,6 @@
 /* A second card was picked */
 .map-slot > b { max-width: 100%; padding: 0 12px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .map-choices { display: flex; gap: 14px; margin-top: 10px; }
-.map-choice { display: grid; place-items: center; align-content: center; gap: 2px; width: 64px; height: 64px; border-radius: 50%; background: var(--sheet); color: var(--ink); box-shadow: var(--raised); font-size: 12px; font-weight: 600; line-height: 14px; & svg { width: 28px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } &:is(:hover, :focus-visible) { background: var(--strong); color: var(--on-strong); } }
 
 /* Several panes: only the map, and what is held on one line */
 .map[data-mode="pane"] {
@@ -120,7 +117,7 @@
   & .idea.core { width: auto; height: auto; & .idea-front { flex-direction: row; align-items: center; gap: 12px; padding: 9px 40px 9px 14px; border-radius: var(--corner-panel); } & .idea-title { display: block; max-width: 180px; padding: 0; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; } & :is(.idea-words, .idea-picture), & > .idea-sheet { display: none; } & .idea-steps { margin: 0; padding: 0; white-space: nowrap; } }
   & .map-slot { min-height: 42px; padding: 8px 14px; border-radius: var(--corner-panel); &[data-is="choose"] { flex-direction: row; gap: 10px; padding: 4px 6px 4px 14px; } & > b { max-width: 140px; padding: 0; } }
   & .map-choices { gap: 6px; margin: 0; }
-  & .map-choice { width: auto; height: 34px; padding: 0 12px; border-radius: var(--corner-full); box-shadow: 0 0 0 1px var(--edge); & svg { display: none; } }
+  & .choice-button { width: auto; height: 34px; padding: 0 12px; border-radius: var(--corner-full); box-shadow: 0 0 0 1px var(--edge); & svg { display: none; } }
   & .map-paragraphs { padding: 0; }
 }
 
@@ -136,11 +133,10 @@
   & .map-desk { width: 100%; grid-template-columns: 1fr 1fr; gap: 12px; }
   & .map-slot { min-height: 124px; }
   & .map-choices { gap: 6px; }
-  & .idea.core { height: 124px; & > .icon-button { width: 44px; height: 44px; right: 0; top: 0; background: none; } & .idea-step { min-height: 32px; } }
+  & .idea.core { height: 124px; & > .icon-button { right: 0; top: 0; } & .idea-step { min-height: 32px; } }
   & .map-queue.table { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding: 4px 2px 24px; & > .idea { translate: none !important; rotate: none !important; height: 128px; } }
   & .map-queue.fan { justify-content: flex-start; gap: 10px; overflow-x: auto; padding: 4px 4px 20px; scroll-snap-type: x proximity; & > .idea { flex: 0 0 150px !important; max-width: none !important; height: 128px; translate: none !important; rotate: none !important; scroll-snap-align: start; & > * { width: 150px; } } }
   & .map-hint { display: none; }
   & .map-paragraphs { padding: 4px 4px 14px; }
 }
-@media (pointer: coarse) { .map-pill { min-height: 44px; } }
 @media (max-width: 700px) { .map { font-size: 16px; } }

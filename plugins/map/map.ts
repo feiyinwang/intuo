@@ -12,7 +12,7 @@ import { engine } from "../../features/engine-link/link.ts";
 import { pathOf } from "../../features/links/follow.ts";
 import { moveAcross } from "../../features/links/move-across.ts";
 import { el } from "../../features/look/dom.ts";
-import { notice } from "../../features/notice/notice.ts";
+import { failed, notice } from "../../features/notice/notice.ts";
 import type { Page } from "../../features/page/page.ts";
 import { titleOf } from "../../features/page/title.ts";
 import { faceButton, type OpenFace, show } from "../../features/panes/panes.ts";
@@ -545,7 +545,7 @@ class MapView {
     try {
       this.finish(told, await moveAcross({ ...one, card: card(one) }, { ...other, card: card(other) }));
     } catch (error) {
-      notice(`Not moved: ${error instanceof Error ? error.message : error}`);
+      failed("Not moved", error);
     }
   }
 

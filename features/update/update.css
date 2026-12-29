@@ -9,9 +9,7 @@
   & :is(p, li) { color: var(--ink-soft); font-size: 13px; line-height: 20px; }
 }
 .update-front { position: relative; padding: 18px; border-radius: var(--corner-sheet); background: var(--sheet); box-shadow: var(--raised); rotate: -0.6deg; & > .icon-button { position: absolute; inset: 10px 10px auto auto; } }
-.update-row { display: flex; gap: 4px; margin: 14px 0 -4px; & > button { height: var(--button); padding: 0 16px; border-radius: var(--corner-full); font-size: 13px; font-weight: 600; } }
-.update-go { background: var(--strong); color: var(--on-strong); }
-.update-later { color: var(--ink-soft); &:hover { background: var(--hover); color: var(--ink); } }
+.update-row { display: flex; gap: 4px; margin: 14px 0 -4px; }
 .update-bars {
   display: flex; gap: 2.5px; height: 16px;
   & > i { width: 3px; border-radius: 2px; background: var(--ink); }

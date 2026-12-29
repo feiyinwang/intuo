@@ -1,6 +1,6 @@
 import { engine } from "../engine-link/link.ts";
 import { showToday } from "../daily/daily.ts";
-import { notice } from "../notice/notice.ts";
+import { failed, notice } from "../notice/notice.ts";
 import { titleOf } from "../page/title.ts";
 import { activePage, movePanes, show } from "../panes/panes.ts";
 import { pick } from "../picker/picker.ts";
@@ -43,7 +43,7 @@ async function rename(from: string, to: string): Promise<void> {
     await movePanes(from, to);
     notice(`Renamed to “${titleOf(to)}”`, { name: "Undo", run: () => void rename(to, from) });
   } catch (error) {
-    notice(`Not renamed: ${error instanceof Error ? error.message : error}`);
+    failed("Not renamed", error);
   }
 }
 
@@ -55,6 +55,6 @@ export async function deleteNote(): Promise<void> {
     if (!(await movePanes(from, null))) await showToday();
     notice(`“${titleOf(from)}” deleted`, { name: "Undo", run: () => void move(trash, from).then(() => show(from)) });
   } catch (error) {
-    notice(`Not deleted: ${error instanceof Error ? error.message : error}`);
+    failed("Not deleted", error);
   }
 }

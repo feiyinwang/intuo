@@ -9,7 +9,7 @@ const FAR = 110;
 const EDGE = 8;
 const SIGNS = { into: "M5 9v5h18V9M14 2v8M10.5 7l3.5 3.5L17.5 7", combine: "M2 5h8v8H2zM18 5h8v8h-8zM12 9h4" };
 export type Choice = keyof typeof SIGNS;
-export const CHOICES: Record<Choice, string> = { into: "Drop in", combine: "Combine" };
+const CHOICES: Record<Choice, string> = { into: "Drop in", combine: "Combine" };
 /** A card held still this long over another opens the buttons. */
 const HOLD = 140;
 const STILL = 5;
@@ -22,7 +22,7 @@ type Fan = {
   close: () => void;
 };
 
-export function choiceSign(choice: Choice): SVGSVGElement {
+function choiceSign(choice: Choice): SVGSVGElement {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 28 18");
   svg.setAttribute("aria-hidden", "true");
@@ -30,8 +30,15 @@ export function choiceSign(choice: Choice): SVGSVGElement {
   return svg;
 }
 
+/** The round button of a choice, the same on the page and on the Map. */
+export function choiceButton(choice: Choice, onclick: (() => void) | null = null): HTMLButtonElement {
+  return el("button", { class: `choice-button choose-${choice}`, onclick }, choiceSign(choice), CHOICES[choice]);
+}
+
 function round(choice: Choice, x: number, y: number, from: [number, number]): HTMLElement {
-  const button = el("div", { class: `fan-button fan-${choice}` }, choiceSign(choice), CHOICES[choice]);
+  const button = choiceButton(choice);
+  button.classList.add("fan-button");
+  button.tabIndex = -1;
   button.style.cssText = `left:${x - HALF}px;top:${y - HALF}px;--from-x:${from[0] - x}px;--from-y:${from[1] - y}px`;
   return button;
 }

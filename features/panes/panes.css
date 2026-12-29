@@ -5,7 +5,6 @@
 .pane.active .pane-title { color: var(--ink); opacity: 1; }
 .pane:only-child .pane-head > :last-child { visibility: hidden; }
 .pane-body { position: relative; flex: 1; min-height: 0; & > [inert] { visibility: hidden; } & > :not(.page) { position: absolute; inset: 0; } }
-.face-button { flex: none; display: flex; align-items: center; gap: 8px; height: var(--button); margin-top: 3px; padding: 0 16px 0 13px; border-radius: var(--corner-full); background: var(--hover); font-size: 14px; font-weight: 600; white-space: nowrap; &:hover { background: var(--line); } & .icon { width: 18px; height: 18px; } }
 @media (max-width: 700px) {
   .panes { overflow-x: auto; scroll-snap-type: x mandatory; }
   .pane { flex: 0 0 100%; scroll-snap-align: start; }

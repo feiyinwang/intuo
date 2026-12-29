@@ -12,5 +12,5 @@
   & > :nth-child(1) { transform: translate(-88px, 12px) rotate(-9deg); }
   & > :nth-child(2) { transform: translate(88px, 12px) rotate(9deg); }
 }
-.missing-choose { flex: none; min-height: var(--button); margin-top: 26px; padding: 0 20px; border-radius: var(--corner-full); font-size: 15px; font-weight: 600; background: var(--strong); color: var(--on-strong); }
+.missing > .button { margin-top: 26px; }
 @media (max-width: 500px) { .missing h1 { font-size: 32px; } }

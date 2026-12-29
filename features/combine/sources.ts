@@ -5,7 +5,7 @@ import { cardEvents, rewrite, showLine } from "../cards/card-actions.ts";
 import { cardsField, linesOf } from "../cards/folds.ts";
 import { type Behind, sourcesIn } from "../cards/tucked.ts";
 import { openLink } from "../links/follow.ts";
-import { el } from "../look/dom.ts";
+import { el, wordButton } from "../look/dom.ts";
 import { addressOf, notePath, picturesIn } from "../pictures/picture.ts";
 import { linkLine } from "../write/link-line.ts";
 import { titleAndRest } from "../write/title-and-rest.ts";
@@ -39,10 +39,11 @@ class Sources extends WidgetType {
     const path = view.state.facet(notePath);
     const enter = () => (one.line === null ? void openLink({ kind: "wiki", target: one.target }, path) : showLine(view, one.line));
     const words = el("p", {}, one.text === "" ? "Not there any more" : "");
-    const out = el("button", { class: "take-out", ariaLabel: `Take out ${one.shown}`, onclick: (event) => (event.stopPropagation(), takeOut(view, view.posAtDOM(dom), index, one)) }, "Take out");
+    const out = wordButton("Take out", (event) => (event.stopPropagation(), takeOut(view, view.posAtDOM(dom), index, one)), { look: "plain", small: true });
+    out.ariaLabel = `Take out ${one.shown}`;
     const card = el(
       "div",
-      { class: "source pressable", tabIndex: 0, role: "button", ariaLabel: `Open card: ${one.shown}`, onclick: enter, onkeydown: (event) => {
+      { class: "source card-frame still pressable", tabIndex: 0, role: "button", ariaLabel: `Open card: ${one.shown}`, onclick: enter, onkeydown: (event) => {
         if (event.target !== card || (event.key !== "Enter" && event.key !== " ")) return;
         event.preventDefault();
         event.stopPropagation();

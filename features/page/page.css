@@ -2,5 +2,6 @@
 .stage { flex: 1; min-height: 0; }
 .page-head { display: flex; align-items: flex-start; gap: 16px; width: 100%; max-width: 740px; margin: 0 auto; padding: 108px 40px 6px; }
 .page-title { margin: 0; font: 400 36px/45px var(--title-font); min-width: 0; overflow-wrap: anywhere; }
+.page-head .button { margin-top: 3px; }
 .page-remark { max-width: 740px; margin: 0 auto; padding: 0 40px; color: var(--ink-soft); }
 @media (max-width: 700px) { .page-head { padding-top: 40px; } }
