@@ -7,13 +7,29 @@ export type Composed = { lines: string[]; first: number };
 
 type Row = { level: number; text: string };
 
-/** Lines from the box: a tab in front is one level. Empty ones are dropped. */
-function rows(sent: string): Row[] {
-  return sent.split("\n").filter((line) => !isBlank(line)).map((line) => {
-    const tabs = /^\t*/.exec(line)![0].length;
-    return { level: tabs, text: line.trim() };
-  });
+/** Nothing, or a bullet without words. */
+const isEmpty = (line: string) => /^\s*[-*+]?\s*$/.test(line);
+
+/** The level of the first bullets in the box: they go under a plain title, but beside a bullet or a heading. */
+export function firstLevel(lines: string[]): 0 | 1 {
+  const title = lines.find((line) => !isEmpty(line)) ?? "";
+  return listLine(title) || headingLevel(title) ? 0 : 1;
 }
+
+/** How deep each line in the box is. A tab in front is one level. */
+export function levelsOf(lines: string[]): number[] {
+  const first = firstLevel(lines);
+  return lines.map((line) => /^\t*/.exec(line)![0].length + (listLine(line) ? first : 0));
+}
+
+/** Lines from the box. Empty ones are dropped. */
+function rows(sent: string): Row[] {
+  const lines = sent.split("\n").filter((line) => !isEmpty(line));
+  const levels = levelsOf(lines);
+  return lines.map((line, index) => ({ level: levels[index]!, text: line.trim() }));
+}
+
+export const hasWords = (sent: string) => !sent.split("\n").every(isEmpty);
 
 /** Puts what was sent at the end of the note, as a card of its own. The file keeps its last line break. */
 export function addToNote(note: string[], sent: string): Composed {
@@ -38,7 +54,7 @@ export function addToNote(note: string[], sent: string): Composed {
   if (title.level > 0 && endsInList) return add(words.map(({ level, text }) => asItem(text, step.repeat(level))), true);
   if (!rest.length && !endsInList && own.some((line) => headingLevel(line))) return add([title.text], false);
   const flat = rest.every((row) => row.level === 0);
-  const under = rest.map(({ level, text }) => (flat ? `  ${text}` : asItem(text, step.repeat(level), level ? "-" : marker)));
+  const under = rest.map(({ level, text }) => (flat && !listLine(text) ? `  ${text}` : asItem(text, step.repeat(level), level ? "-" : marker)));
   return add([asItem(title.text, "", marker), ...under], endsInList);
 }
 
@@ -60,7 +76,7 @@ export function addToCard(note: string[], card: Card, sent: string): Composed {
     }
     case "numbers": {
       const last = listLine(own.findLast((line) => listLine(line)?.indent === "")!)!;
-      const added = [`${nextMarker(last.marker)} ${words[0]!.text}`, ...items("   ", words.slice(1).map((row) => ({ ...row, level: Math.max(row.level - 1, 0) })))];
+      const added = [`${nextMarker(last.marker)} ${words[0]!.text.slice(listLine(words[0]!.text)?.start ?? 0)}`, ...items("   ", words.slice(1).map((row) => ({ ...row, level: Math.max(row.level - 1, 0) })))];
       return put([...own, ...added], added[0]!);
     }
     case "heading": {
@@ -71,7 +87,7 @@ export function addToCard(note: string[], card: Card, sent: string): Composed {
       return put(addToSection(own, added), added[0]!);
     }
     case "paragraph": {
-      if (words.every((row) => row.level === 0)) return put([...own, ...words.map((row) => row.text)], words[0]!.text);
+      if (words.every((row) => row.level === 0 && !listLine(row.text))) return put([...own, ...words.map((row) => row.text)], words[0]!.text);
       const added = items("", words.map((row) => ({ ...row, level: Math.max(row.level, 1) })));
       return put([`- ${own[0]}`, ...own.slice(1).map((line) => `  ${line}`), ...added], added[0]!);
     }

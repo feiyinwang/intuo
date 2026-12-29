@@ -1,6 +1,6 @@
 import { defaultKeymap, history, historyKeymap, isolateHistory, redo, undo } from "@codemirror/commands";
 import { Compartment, EditorSelection, EditorState, type StateCommand } from "@codemirror/state";
-import { Decoration, EditorView, keymap, placeholder, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view";
+import { Decoration, EditorView, keymap, placeholder, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { cardShown, leaveCard, rewrite } from "../cards/card-actions.ts";
 import { aimAt, cardAt, cardsField, linesOf } from "../cards/folds.ts";
 import { engine } from "../engine-link/link.ts";
@@ -12,27 +12,31 @@ import { el, iconButton } from "../look/dom.ts";
 import { choosePictures } from "../pictures/add-pictures.ts";
 import { pictures } from "../pictures/pictures.ts";
 import type { OpenNote } from "../saving/open-note.ts";
+import { continueList, deleteBullet } from "../write/keys.ts";
+import { listLine } from "../write/list-line.ts";
+import { markerOf } from "../write/look.ts";
 import { titleAndRest } from "../write/title-and-rest.ts";
-import { addToCard, addToNote } from "./compose.ts";
+import { addToCard, addToNote, firstLevel, hasWords, levelsOf } from "./compose.ts";
 
-const levelOf = (line: string) => /^\t*/.exec(line)![0].length;
+const tabsOf = (line: string) => /^\t*/.exec(line)![0].length;
 
 const newLine: StateCommand = ({ state, dispatch }) => {
   const { main } = state.selection;
   const line = state.doc.lineAt(main.from).text;
-  dispatch(state.update(state.replaceSelection(`\n${"\t".repeat(levelOf(line))}`), { scrollIntoView: true, userEvent: "input" }));
+  dispatch(state.update(state.replaceSelection(`\n${"\t".repeat(tabsOf(line))}`), { scrollIntoView: true, userEvent: "input" }));
   return true;
 };
 
 /** Changes the level of every selected line. A line goes at most one deeper than the one above. */
 const level = (by: 1 | -1): StateCommand => ({ state, dispatch }) => {
   const [first, last] = [state.selection.main.from, state.selection.main.to].map((at) => state.doc.lineAt(at).number);
+  const levels = levelsOf(linesOf(state.doc));
   const changes = [];
   for (let number = first!; number <= last!; number++) {
     const line = state.doc.line(number);
-    const most = number > 1 ? levelOf(state.doc.line(number - 1).text) + 1 : 1;
-    if (by > 0 && levelOf(line.text) < most) changes.push({ from: line.from, insert: "\t" });
-    if (by < 0 && levelOf(line.text)) changes.push({ from: line.from, to: line.from + 1 });
+    const most = number > 1 ? levels[number - 2]! + 1 : 1;
+    if (by > 0 && levels[number - 1]! < most) changes.push({ from: line.from, insert: "\t" });
+    if (by < 0 && tabsOf(line.text)) changes.push({ from: line.from, to: line.from + 1 });
   }
   const change = state.changes(changes);
   dispatch(state.update({ changes: change, selection: state.selection.map(change, 1), userEvent: "input.indent" }));
@@ -42,29 +46,24 @@ const level = (by: 1 | -1): StateCommand => ({ state, dispatch }) => {
 const backspace: StateCommand = ({ state, dispatch }) => {
   const { main } = state.selection;
   const line = state.doc.lineAt(main.head);
-  const tabs = levelOf(line.text);
+  const tabs = tabsOf(line.text);
   return main.empty && tabs > 0 && main.head <= line.from + tabs ? level(-1)({ state, dispatch }) : false;
 };
 
-class Bullet extends WidgetType {
-  override eq(): boolean {
-    return true;
-  }
-  toDOM(): HTMLElement {
-    return el("span", { class: "marker" }, "•");
-  }
-}
-const bullet = Decoration.replace({ widget: new Bullet() });
-
 function looks(view: EditorView) {
-  const found = [];
-  for (let number = 1; number <= view.state.doc.lines; number++) {
-    const line = view.state.doc.line(number);
-    const tabs = levelOf(line.text);
-    if (!tabs) continue;
-    found.push(Decoration.line({ class: "item deeper", attributes: { style: `--depth:${tabs - 1}` } }).range(line.from));
-    found.push(bullet.range(line.from, line.from + tabs));
-  }
+  const lines = linesOf(view.state.doc);
+  const levels = levelsOf(lines);
+  const first = firstLevel(lines);
+  const found = lines.flatMap((text, index) => {
+    const { from } = view.state.doc.line(index + 1);
+    const item = listLine(text);
+    // A sign without a space after it can still become something else.
+    const marked = item && item.start > item.indent.length + item.marker.length ? item : null;
+    const start = marked?.start ?? tabsOf(text);
+    if (!start) return [];
+    const look = Decoration.line({ class: levels[index] ? "item deeper" : "item", attributes: { style: `--depth:${Math.max(levels[index]! - first, 0)}` } });
+    return [look.range(from), markerOf(marked?.marker ?? "-", marked?.task ?? "").range(from, from + start)];
+  });
   return Decoration.set(found);
 }
 
@@ -110,6 +109,7 @@ export class Box {
             { key: "Shift-Enter", run: newLine },
             { key: "Enter", run: () => this.enter() },
             { key: "Tab", run: level(1), shift: level(-1) },
+            { key: "Backspace", run: deleteBullet },
             { key: "Backspace", run: backspace },
             { key: "Mod-z", run: () => this.takeBack() },
             { key: "Mod-Shift-z", run: () => redo(this.view) || redo(page) },
@@ -149,7 +149,7 @@ export class Box {
 
   /** There is nothing to send in an empty box. */
   private showSender(): void {
-    this.sender.disabled = !this.words.trim();
+    this.sender.disabled = !hasWords(this.words);
   }
 
   private get openFrom(): number | null {
@@ -200,9 +200,9 @@ export class Box {
   private enter(): boolean {
     const { state } = this.view;
     const line = state.doc.lineAt(state.selection.main.head);
-    if (line.text.trim()) return newLine(this.view);
-    if (levelOf(line.text)) return level(-1)(this.view);
-    return this.words.trim() ? this.send() : true;
+    if (line.text.trim()) return continueList(this.view) || newLine(this.view);
+    if (tabsOf(line.text)) return level(-1)(this.view);
+    return this.send();
   }
 
   private escape(): boolean {
@@ -213,7 +213,7 @@ export class Box {
 
   private send(): boolean {
     const { words, page } = this;
-    if (!words.trim() || !this.note.writable) return true;
+    if (!hasWords(words) || !this.note.writable) return true;
     const lines = linesOf(page.state.doc);
     const { goal } = this;
     const place = this.dom.getBoundingClientRect();

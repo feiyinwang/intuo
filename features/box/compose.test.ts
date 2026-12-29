@@ -38,3 +38,18 @@ test("words sent into a card go last in it, the way its lines are written", () =
   assert.equal(into("- x\n\nplain\n", 1, "next"), "- x\n\nplain\nnext\n");
   assert.equal(into("- x\n\nplain\n", 1, "\tunder"), "- x\n\n- plain\n  - under\n");
 });
+
+test("bullets typed in the box are saved the way they look there", () => {
+  assert.equal(sent("- a", "Plan\n- one\n\t- two\n- three"), "- a\n- Plan\n  - one\n    - two\n  - three");
+  assert.equal(sent("- a", "- one\n\t- two\n- three"), "- a\n- one\n  - two\n- three");
+  assert.equal(sent("- a", "## Plan\n- one\n- two"), "- a\n\n## Plan\n- one\n- two");
+  assert.equal(into("- a\n\t- b\n- c", 0, "- new"), "- a\n\t- b\n\t- new\n- c");
+  assert.equal(into("1. a\n2. b", 0, "- c"), "1. a\n2. b\n3. c");
+  assert.equal(into("- x\n\nplain", 1, "- under"), "- x\n\n- plain\n  - under");
+});
+
+test("a bullet without words is not saved, a year is", () => {
+  assert.equal(sent("- a", "Plan\n- one\n- "), "- a\n- Plan\n  - one");
+  assert.equal(into("- a\n- c", 0, "- "), "- a\n- c");
+  assert.equal(sent("", "2026."), "2026.");
+});

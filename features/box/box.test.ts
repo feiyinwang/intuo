@@ -114,3 +114,37 @@ test("the send button is off until there is something to send", async (t) => {
   await saved(app, `${TRIP}- Hi\n`);
   assert.ok(await send.isDisabled());
 });
+
+test("a dash and a space make a bullet, Enter goes on with it and Backspace takes it away", async (t) => {
+  const app = await open(t, TRIP);
+  const { keyboard } = app.page;
+  const bullets = app.page.locator(".box .marker");
+  await keyboard.type("Pack");
+  await keyboard.press("Enter");
+  await keyboard.type("-");
+  assert.equal(await bullets.count(), 0, "a dash alone can still become something else");
+  await keyboard.type(" shoes");
+  await keyboard.press("Enter");
+  await keyboard.press("Tab");
+  await keyboard.type("laces");
+  assert.match(await inBox(app), /^Pack\n•\s*shoes\n•\s*laces$/);
+  const [one, two] = await bullets.evaluateAll((all) => all.map((marker) => marker.getBoundingClientRect().x));
+  assert.ok(two! > one!, "Tab goes one deeper");
+  await keyboard.press("Enter");
+  assert.equal(await bullets.count(), 3);
+  await keyboard.press("Backspace");
+  await keyboard.press("Backspace");
+  assert.equal(await bullets.count(), 2);
+  await keyboard.press("Enter");
+  await saved(app, `${TRIP.trimEnd()}\n- Pack\n\t- shoes\n\t\t- laces\n`);
+});
+
+test("a bullet without words can't be sent", async (t) => {
+  const app = await open(t, TRIP);
+  await app.page.keyboard.type("- ");
+  assert.equal(await app.page.locator(".box .marker").count(), 1);
+  assert.ok(await app.page.getByRole("button", { name: "Send" }).isDisabled());
+  await app.page.keyboard.press("Enter");
+  assert.match(await inBox(app), /^Write an idea/);
+  assert.equal(app.read("a.md"), TRIP);
+});

@@ -80,7 +80,8 @@ function itemLine(depth: number, done: boolean): Decoration {
   return line;
 }
 
-function markerOf(marker: string, task: string): Decoration {
+/** How the marker of an item looks: a bullet, its number or a box to tick. */
+export function markerOf(marker: string, task: string): Decoration {
   if (task) return task === "x" ? checked : unchecked;
   return /\d/.test(marker) ? Decoration.replace({ widget: new Marker(marker) }) : bullet;
 }
