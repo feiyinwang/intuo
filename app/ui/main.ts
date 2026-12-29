@@ -13,7 +13,7 @@ import { openNotes } from "../../features/saving/open-note.ts";
 import { watchFolder } from "../../features/missing-folder/missing-folder.ts";
 import { newNote, searchNotes } from "../../features/search/search.ts";
 import { deleteNote, renameNote } from "../../features/moving/moving.ts";
-import { choosePictures } from "../../features/pictures/add-pictures.ts";
+import { choosePictures, refuseOtherDrops } from "../../features/pictures/add-pictures.ts";
 import { pictures } from "../../features/pictures/pictures.ts";
 import { lookForChanges, noteTyped, shareButton, watchAsks } from "../../features/share-note/asked.ts";
 import { keepCard } from "../../features/share-note/keep-card.ts";
@@ -30,6 +30,7 @@ import { redo, undo } from "@codemirror/commands";
 import type { StateCommand } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
+refuseOtherDrops();
 extendPages((path) => [links(path), pictures(path, "with its text"), find, combineCards(path), mapLinks(path), mapInvite(path), EditorView.updateListener.of(({ docChanged }) => void (docChanged && noteTyped(path)))]);
 addMap();
 addPaneTool(() => shareButton(() => activePage() && void shareNote(activePage()!.path)));

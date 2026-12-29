@@ -109,3 +109,58 @@ test("a picture in the box goes with its button or with Backspace, and the words
   await page.locator(".box .picture").waitFor({ state: "detached" });
   assert.match(await words(), /^Write an idea/);
 });
+
+/** Drops a file in the middle of `where`, or this far from its top. False when the window would open the file in place of Intuo. */
+const drop = (app: App, where: string, { from = "middle", name = "dot.png", type = "image/png" }: { from?: "middle" | number; name?: string; type?: string } = {}) =>
+  app.page.evaluate(([where, from, name, type, png]) => {
+    const place = document.querySelector(where)!.getBoundingClientRect();
+    const [clientX, clientY] = [place.x + place.width / 2, from === "middle" ? place.y + place.height / 2 : place.y + from];
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([Uint8Array.from(atob(png), (sign) => sign.charCodeAt(0))], name, { type }));
+    const send = (kind: string) => !document.elementFromPoint(clientX, clientY)!.dispatchEvent(new DragEvent(kind, { dataTransfer, clientX, clientY, bubbles: true, cancelable: true }));
+    return send("dragover") && send("drop");
+  }, [where, from, name, type, PNG] as const);
+
+test("a picture dropped around the box goes into the box, also with a card open", async (t) => {
+  const text = "Words\n\n- Card\n  - more\n";
+  const app = await open(t, text);
+  const { page } = app;
+  const emptied = async () => {
+    await loaded(app, ".box .picture");
+    await page.locator(".box .cm-content").focus();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Backspace");
+    await page.locator(".box .picture").waitFor({ state: "detached" });
+  };
+  const spots = [[".box", "middle"], [".box", 2], [".box", -12], [".page", 600]] as const;
+  for (const [where, from] of spots) {
+    assert.ok(await drop(app, where, { from }), `${where} ${from}`);
+    await emptied();
+  }
+  await app.cards.first().click();
+  await page.locator(".box-target").getByText("Add to Card").waitFor();
+  for (const [where, from] of spots) {
+    assert.ok(await drop(app, where, { from }), `${where} ${from}, card open`);
+    await emptied();
+  }
+  assert.equal(app.read("Ideas/Trip.md"), text, "nothing went into the note itself");
+});
+
+test("a picture dropped on a line goes into that line", async (t) => {
+  const app = await open(t, "Words");
+  assert.ok(await drop(app, ".stage .cm-line"));
+  await loaded(app, ".stage .picture");
+  assert.equal(await app.page.locator(".box .picture").count(), 0);
+});
+
+test("a file dropped anywhere else never takes the place of Intuo", async (t) => {
+  const app = await open(t, "Words");
+  assert.ok(await drop(app, ".top"), "the bar at the top");
+  assert.ok(await drop(app, ".pane-head"), "the head of the note");
+  assert.ok(await drop(app, ".box", { from: 2, name: "a.pdf", type: "application/pdf" }), "not a picture");
+  await app.page.getByRole("button", { name: "Search" }).click();
+  await app.page.locator(".picker").waitFor();
+  assert.ok(await drop(app, ".picker"), "a window over the note");
+  assert.ok(await drop(app, ".picker input"), "a field");
+  assert.equal(await app.page.locator(".picture").count(), 0);
+});

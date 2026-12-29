@@ -7,6 +7,7 @@ import { cards } from "../cards/cards.ts";
 import { engine } from "../engine-link/link.ts";
 import { el } from "../look/dom.ts";
 import { failed, notice } from "../notice/notice.ts";
+import { takeDrops } from "../pictures/add-pictures.ts";
 import { openNote } from "../saving/open-note.ts";
 import { editor } from "../write/editor.ts";
 import { titleOf } from "./title.ts";
@@ -38,8 +39,10 @@ export async function openPage(path: string): Promise<Page> {
   const box = new Box(view, note, draft);
   const head = el("div", { class: "page-head" }, el("h1", { class: "page-title" }, titleOf(path)));
   view.scrollDOM.prepend(head);
-  if (note.writable) dom.append(box.dom);
-  else head.after(el("p", { class: "page-remark" }, "This file isn't plain text in UTF-8, so it can only be read here."));
+  if (note.writable) {
+    dom.append(box.dom);
+    takeDrops(dom, box.view);
+  } else head.after(el("p", { class: "page-remark" }, "This file isn't plain text in UTF-8, so it can only be read here."));
   const close = () => {
     box.close();
     view.destroy();

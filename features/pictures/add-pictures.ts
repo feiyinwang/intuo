@@ -43,7 +43,7 @@ async function add(view: EditorView, files: File[], words: string): Promise<void
 
 const picturesOf = (data: DataTransfer | null) => [...(data?.files ?? [])].filter((file) => file.type.startsWith("image/"));
 
-/** Pasted and dropped pictures are stored beside the note. */
+/** Pasted pictures are stored beside the note. */
 export const addPictures = EditorView.domEventHandlers({
   paste(event, view) {
     const files = event.clipboardData?.getData("text/plain") ? [] : picturesOf(event.clipboardData);
@@ -52,16 +52,43 @@ export const addPictures = EditorView.domEventHandlers({
     void add(view, files, "image.png");
     return true;
   },
-  drop(event, view) {
-    const files = picturesOf(event.dataTransfer);
-    if (!files.length || view.state.readOnly) return false;
+});
+
+const holdsFiles = (event: DragEvent) => event.dataTransfer?.types.includes("Files") ?? false;
+
+/** A picture dropped on a line goes there. Anywhere else on the page it goes into the box. */
+export function takeDrops(page: HTMLElement, box: EditorView): void {
+  page.addEventListener("dragover", (event) => {
+    if (!holdsFiles(event)) return;
     event.preventDefault();
-    const at = view.posAtCoords({ x: event.clientX, y: event.clientY });
+    event.dataTransfer!.dropEffect = "copy";
+  });
+  // Before the editors, which would read the file as text.
+  page.addEventListener("drop", (event) => {
+    const files = picturesOf(event.dataTransfer);
+    if (!files.length) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const line = (event.target as Element).closest<HTMLElement>(".cm-line");
+    const view = (line && EditorView.findFromDOM(line)) ?? box;
+    const at = line && view.posAtCoords({ x: event.clientX, y: event.clientY });
     if (at !== null) view.dispatch({ selection: { anchor: at } });
     void add(view, files, "");
-    return true;
-  },
-});
+  }, { capture: true });
+}
+
+/** What nothing here takes is refused. Else the window would open it in place of Intuo. */
+export function refuseOtherDrops(): void {
+  for (const kind of ["dragover", "drop"] as const) {
+    addEventListener(kind, (event) => {
+      const target = event.target as HTMLElement;
+      const takesWords = target.isContentEditable || target.matches("input, textarea");
+      if (event.defaultPrevented || (takesWords && !holdsFiles(event))) return;
+      event.preventDefault();
+      event.dataTransfer!.dropEffect = "none";
+    });
+  }
+}
 
 /** Lets the person pick pictures from their device. */
 export function choosePictures(view: EditorView): void {
