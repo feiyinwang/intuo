@@ -1,6 +1,6 @@
 # Rules for every change
 
-For people and for coding agents. Every change follows these 24 principles. What the check can measure, it enforces. The rest is read against the diff before each commit.
+For people and for coding agents. Every change follows these 25 principles. What the check can measure, it enforces. The rest is read against the diff before each commit.
 
 ## Before writing
 
@@ -37,6 +37,14 @@ For people and for coding agents. Every change follows these 24 principles. What
 22. **Keep the overview.** Hand bulky reading to a helper, keep the conclusions.
 23. **Don't wait.** Go on with what can be undone, and show it. Ask before what can't.
 24. **Turn lessons into checks.** A mistake made twice becomes a test or a rule in `tools/check.ts`.
+
+## When the interface changes
+
+25. **Components first.** Take the first step that is enough:
+    1. Use a component of [DESIGN.md](DESIGN.md) as it is.
+    2. Give it a variant. A different purpose is not a variant.
+    3. Put existing components together.
+    4. Make a new one, and say in the commit why the first three were not enough.
 
 ## Read the diff with these questions
 
