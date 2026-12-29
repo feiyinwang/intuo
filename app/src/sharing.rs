@@ -10,11 +10,11 @@ use tauri::{AppHandle, Manager};
 
 const COPY_LINK: &str = "on run {address}\nset the clipboard to address\nend run";
 const COPY: &str = r#"on run {place, said}
-set picture to read (POSIX file place) as «class PNGf»
+set png to read (POSIX file place) as «class PNGf»
 if said is "" then
-set the clipboard to picture
+set the clipboard to png
 else
-set the clipboard to {«class PNGf»:picture, string:said}
+set the clipboard to {«class PNGf»:png, string:said}
 end if
 end run"#;
 
