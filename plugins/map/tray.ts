@@ -207,7 +207,7 @@ export class Tray {
   }
 
   private key(event: KeyboardEvent): void {
-    const cards = [...this.dom.querySelectorAll<HTMLElement>(".idea, .map-pile")];
+    const cards = [...this.dom.querySelectorAll<HTMLElement>(".idea")];
     const at = cards.indexOf(document.activeElement as HTMLElement);
     const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (event.key === "Escape") this.on.away();
@@ -261,7 +261,7 @@ export class Tray {
   private turn(pile: Pile | undefined): void {
     this.open = pile;
     this.draw();
-    this.dom.querySelector<HTMLElement>(".idea, .map-pile")?.focus({ preventScroll: true });
+    this.dom.querySelector<HTMLElement>(".idea")?.focus({ preventScroll: true });
   }
 
   private pile(pile: Pile): HTMLElement {
@@ -390,7 +390,7 @@ export class Tray {
       await Promise.all([one.note.settled(), other.note.settled()]);
       await this.fresh();
       if (key !== null) {
-        const left = this.dom.querySelectorAll<HTMLElement>(".idea, .map-pile");
+        const left = this.dom.querySelectorAll<HTMLElement>(".idea");
         (left[Math.min(key, left.length - 1)] ?? this.view.contentDOM).focus({ preventScroll: true });
       }
     } catch (error) {

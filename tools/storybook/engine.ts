@@ -47,6 +47,7 @@ const notes: Record<string, string> = {
     "",
     "`f/2.8` and a [[Walking and thinking]] link",
   ].join("\n"),
+  "Harbour plan.md": ["- Nobody sits on a bench that faces a wall", "\t- The one by the ferry is always full", "- The street is loud before nine"].join("\n"),
   "A quiet index of everything I still want to read about cities.md": "- Jane Jacobs",
 };
 const drafts: Record<string, string> = { [CARDS]: "A line that waits to be sent\n\tand one below it" };
@@ -65,7 +66,7 @@ notes[TODAY] = [
 /** What the page asks the engine to say next, to show a state that is rare in real life. */
 export const pretend: { settings: { dailyFolder: string; pinned: string[]; open: string[]; sidebar: boolean; calendar: boolean }; missingFolder: string | null; news: { version: string; changes: string[] } | null } = { settings: { dailyFolder: "", pinned: [ATTENTION], open: [WALKING], sidebar: false, calendar: false }, missingFolder: null, news: null };
 
-type Call = { call: string; path: string; query: string; names: string[]; link: string };
+type Call = { call: string; path: string; query: string; names: string[]; link: string; words: string[] };
 const named = (name: string) => Object.keys(notes).find((path) => path === `${name}.md`) ?? null;
 const answers: Record<string, (call: Call) => unknown> = {
   settings: () => pretend.settings,
@@ -76,6 +77,7 @@ const answers: Record<string, (call: Call) => unknown> = {
     Object.entries(notes)
       .filter(([path, text]) => `${path} ${text}`.toLowerCase().includes(query.toLowerCase()))
       .map(([path, text]) => ({ path, line: text.split("\n")[0], number: 1 })),
+  alike: ({ words }) => ({ paths: Object.keys(notes).filter((path) => words.some((word) => notes[path]!.toLowerCase().includes(word))) }),
   find: ({ names }) => names.map(named),
   names: ({ query }) => Object.keys(notes).map((path) => path.slice(0, -3)).filter((name) => name.toLowerCase().includes(query.toLowerCase())).map((link) => ({ path: `${link}.md`, link })),
   mentions: ({ path }) => ({

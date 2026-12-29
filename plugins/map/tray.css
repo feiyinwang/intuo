@@ -1,8 +1,6 @@
 .tray { position: absolute; z-index: 1; left: 50%; translate: -50% 0; width: min(756px, 100% - 70px); overflow: hidden auto; padding: 0 10px 14px; pointer-events: none; & > * { pointer-events: auto; } }
 .tray-head { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-height: 34px; padding-left: 4px; & h2 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; } }
 .tray-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 16px; padding-top: 12px; & .idea { cursor: grab; } }
-.tray .map-piles { margin-top: 12px; }
-.tray mark { padding: 1px 3px; margin: 0 -1px; border-radius: 5px; background: color-mix(in srgb, var(--map-accent) 14%, transparent); color: var(--map-deep); }
 .tray-hole { border: 1px dashed var(--line); }
 .page.has-tray { & > .behind > .veil { background: var(--paper); } & > .stage.on-top { max-height: 42%; } & .map-invite .icon { rotate: 180deg; } }
 .page:has(.whole-page) > .tray { display: none; }
