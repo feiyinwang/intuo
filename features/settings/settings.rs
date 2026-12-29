@@ -13,4 +13,16 @@ pub struct Settings {
     pub open: Vec<String>,
     pub sidebar: bool,
     pub calendar: bool,
+    /// Cards with a link, last shared first.
+    pub online: Vec<Online>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Online {
+    pub address: String,
+    /// Takes the card away again.
+    pub key: String,
+    pub title: String,
+    /// The same card has the same mark.
+    pub mark: String,
 }

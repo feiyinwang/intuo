@@ -1,4 +1,4 @@
-//! Puts a shared picture on the clipboard or among the downloads.
+//! Puts a shared card on the clipboard or among the downloads.
 
 use crate::update::run;
 use percent_encoding::percent_decode_str;
@@ -8,9 +8,15 @@ use std::path::{Path, PathBuf};
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, Manager};
 
+const COPY_LINK: &str = "on run {address}\nset the clipboard to address\nend run";
 const COPY: &str = r#"on run {place}
 set the clipboard to (read (POSIX file place) as «class PNGf»)
 end run"#;
+
+#[tauri::command(async)]
+pub fn copy_link(address: String) -> Result<(), String> {
+    run("osascript", &["-e", COPY_LINK, &address]).map(drop).map_err(|error| error.to_string())
+}
 
 #[tauri::command(async)]
 pub fn copy_picture(request: Request<'_>) -> Result<(), String> {
@@ -84,6 +90,15 @@ mod tests {
         assert_eq!(save(&folder, "Idea", b"two").unwrap(), folder.join("Idea (2).png"));
         assert_eq!(fs::read(folder.join("Idea.png")).unwrap(), b"one");
         save(&folder, "../Idea", b"three").unwrap_err();
+    }
+
+    /// Changes the clipboard, so only the release runs it.
+    #[test]
+    #[ignore]
+    fn a_copied_link_is_on_the_clipboard() {
+        let address = "https://intuo.site/c/abc234";
+        copy_link(address.into()).unwrap();
+        assert_eq!(run("pbpaste", &[]).unwrap(), address.as_bytes());
     }
 
     /// Changes the clipboard, so only the release runs it.

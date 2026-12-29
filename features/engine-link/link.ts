@@ -7,7 +7,9 @@ export type Change = { from: number; to: number; insert: string };
 export type Typed = { changes: Change[]; length: number };
 export type Saved = { changes: Change[]; gone: boolean };
 export type Hit = { path: string; line: string; number: number };
-export type Settings = { dailyFolder: string; pinned: string[]; open: string[]; sidebar: boolean; calendar: boolean };
+export type Settings = { dailyFolder: string; pinned: string[]; open: string[]; sidebar: boolean; calendar: boolean; online: Online[] };
+/** A card with a link. `key` takes it away again, and the same card has the same `mark`. */
+export type Online = { address: string; key: string; title: string; mark: string };
 
 /** A line in another note that links here, and the line of this note it is about, from 1. */
 export type Mention = { path: string; link: string; line: string; about: number | null };
@@ -31,6 +33,8 @@ type Calls = {
   addPicture: [{ path: string; data: string }, null];
   missingFolder: [Record<never, never>, string | null];
   webPage: [{ address: string }, WebPage | null];
+  putOnline: [{ card: { key: string; title: string; words: string; pictures: string[] } }, string];
+  takeOffline: [{ address: string; key: string }, null];
   settings: [Record<never, never>, Settings];
   changeSettings: [{ settings: Settings }, null];
 };
@@ -106,6 +110,12 @@ const onMac = isTauri() && /Mac/.test(navigator.platform);
 export async function copyPicture(png: Promise<Blob>): Promise<void> {
   if (onMac) await invoke("copy_picture", await (await png).arrayBuffer());
   else await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+}
+
+/** Puts the address of a card where Paste finds it. */
+export async function copyLink(address: string): Promise<void> {
+  if (onMac) await invoke("copy_link", { address });
+  else await navigator.clipboard.writeText(address);
 }
 
 /** Saves pictures among the downloads and never over another file. Returns where the first one is, if that can be shown. */

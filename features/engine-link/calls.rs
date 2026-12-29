@@ -3,6 +3,7 @@ use crate::files::{Folder, has_extension};
 use crate::mentions::{mentions, peek};
 use crate::moving;
 use crate::notes::{NOTE, Notes, plain};
+use crate::online::{Card, put_online, take_offline};
 use crate::pictures::{Pictures, add};
 use crate::saving::{Saving, Typed};
 use crate::search::{Hit, by_name, search};
@@ -76,6 +77,14 @@ pub enum Call {
     /// What a page on the web says it is about, or null.
     WebPage {
         address: String,
+    },
+    /// Gives a card a link. Answers with its address.
+    PutOnline {
+        card: Card,
+    },
+    TakeOffline {
+        address: String,
+        key: String,
     },
     Settings,
     ChangeSettings {
@@ -164,6 +173,8 @@ impl Engine {
             Call::AddPicture { path, data } => json!(add(&self.folder, &path, &data)?),
             Call::MissingFolder => json!(self.missing_folder()),
             Call::WebPage { address } => json!(web_page(&address)?),
+            Call::PutOnline { card } => json!(put_online(&card)?),
+            Call::TakeOffline { address, key } => json!(take_offline(&address, &key)?),
             Call::Settings => json!(self.settings()?),
             Call::ChangeSettings { settings } => {
                 json!(self.state.stash(FILE, &serde_json::to_vec_pretty(&settings)?)?)

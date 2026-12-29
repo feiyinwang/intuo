@@ -1,9 +1,11 @@
-import { copyPicture, savePictures, showSaved } from "../engine-link/link.ts";
+import { copyPicture, type Online, openOutside, savePictures, showSaved } from "../engine-link/link.ts";
 import { el, iconButton, icon } from "../look/dom.ts";
 import { clearNotice, notice } from "../notice/notice.ts";
+import { settings } from "../settings/settings.ts";
 import { plainWords } from "../write/plain-words.ts";
 import { draw, ruler, toPng } from "./draw.ts";
 import { layOut, type Layout, type Measure, MOST_SHEETS, WIDTH, type Wishes } from "./layout.ts";
+import { linkTo, takeOffline, toJpeg } from "./online.ts";
 import { load, type Picture } from "./pictures.ts";
 import { type Story, storyOf } from "./story.ts";
 
@@ -153,11 +155,38 @@ class Sharing {
 
     const all = button(count > 1 ? `Save ${count} pictures` : "Save picture", () => this.save());
     const one = button(count > 1 ? "Copy this one" : "Copy picture", () => this.copy());
-    const [main, other] = count > 1 ? [all, one] : [one, all];
-    main.classList.add("share-main");
-    main.disabled = other.disabled = nothing;
-    parts.push(el("div", { class: "share-go" }, this.status, main, other));
+    const link = button("Copy link", () => this.link());
+    link.classList.add("share-main");
+    link.disabled = one.disabled = all.disabled = nothing;
+    const online = el("p", { class: "share-about" }, "A link puts this card online, and only this card. ");
+    if (settings().online.length) online.append(button("See what is online", async () => this.showOnline()));
+    parts.push(el("div", { class: "share-go" }, this.status, online, link, ...(count > 1 ? [all, one] : [one, all])));
     return parts;
+  }
+
+  /** The cards with a link, in the place of the choices. */
+  private showOnline(): void {
+    const rows = settings().online.map((one) => {
+      const name = one.title || "Picture";
+      const remove = iconButton("remove", `Take “${name}” offline`, () => void this.takeAway(one, remove));
+      return el("div", { class: "share-online" }, el("button", { onclick: () => void openOutside(one.address) }, name), remove);
+    });
+    const back = button("Back", async () => this.show());
+    this.side.replaceChildren(el("h2", {}, "Online now"), el("p", {}, rows.length ? "Whoever has the link can see these cards." : "No card is online."), el("div", { class: "share-lines" }, ...rows), el("div", { class: "share-go" }, this.status, back));
+    back.focus();
+  }
+
+  private async takeAway(one: Online, remove: HTMLButtonElement): Promise<void> {
+    remove.disabled = true;
+    this.status.textContent = "";
+    try {
+      await takeOffline(one);
+      this.showOnline();
+      this.status.textContent = "It is offline. A chat may still show its picture.";
+    } catch {
+      remove.disabled = false;
+      this.status.textContent = "It is still online. Please check your connection and try again.";
+    }
   }
 
   /** A small card that shows what a choice does to its picture. */
@@ -194,6 +223,13 @@ class Sharing {
       this.showSheet();
     }, { signal: stop.signal });
     for (const end of ["pointerup", "pointercancel"]) addEventListener(end, () => stop.abort(), { signal: stop.signal });
+  }
+
+  private link(): Promise<void> {
+    const { story, wishes } = this;
+    const said = story.parts.flatMap((part) => (part.kind === "words" && (!wishes.lines || wishes.lines.has(part.line)) ? [part.text] : []));
+    const card = async () => linkTo({ title: story.title, words: said.join("\n"), pictures: await Promise.all(this.layout.sheets.map((_, at) => toJpeg(this.canvas(at)))) });
+    return this.finish("copied", card, (one) => notice("Link copied. This card is online now.", { name: "Open", run: () => void openOutside(one.address) }));
   }
 
   private copy(): Promise<void> {

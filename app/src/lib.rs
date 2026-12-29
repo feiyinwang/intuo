@@ -50,6 +50,8 @@ pub fn run() {
         #[cfg(target_os = "macos")]
         update::update,
         #[cfg(target_os = "macos")]
+        sharing::copy_link,
+        #[cfg(target_os = "macos")]
         sharing::copy_picture,
         #[cfg(target_os = "macos")]
         sharing::save_picture,

@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { test, type TestContext } from "node:test";
 import { type App, atRest, launch } from "../../tools/page.ts";
 import { type Style, wrap } from "./layout.ts";
@@ -136,4 +138,69 @@ test("words break where people would break them", () => {
   assert.deepEqual(lines("one two, three", 8), ["one two,", "three"]);
   assert.deepEqual(lines("想法是写出来的，不是找到的。", 8).filter((line) => /^[，。]/.test(line)), []);
   assert.deepEqual(lines("abcdefghij", 4), ["abcd", "efgh", "ij"]);
+});
+
+/** A small intuo.site of its own. It keeps what it was sent. */
+async function site(t: TestContext) {
+  type Sent = { method: string; url: string; body: { key: string; title: string; words: string; pictures: string[] } };
+  const web = { sent: [] as Sent[], down: false };
+  const server = createServer(async (request, answer) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk);
+    if (web.down) return void answer.writeHead(503).end();
+    web.sent.push({ method: request.method!, url: request.url!, body: JSON.parse(`${Buffer.concat(chunks)}`) });
+    answer.end(JSON.stringify({ address: `https://intuo.site/c/card${web.sent.length}` }));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  process.env.INTUO_SITE = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  t.after(() => server.close());
+  return web;
+}
+
+test("a link puts only this card online, the same card once, and it can be taken away", async (t) => {
+  const web = await site(t);
+  const app = await share(t, "- Everyone has AI now\n\t- So having it can’t be the point.\n\t- ![[wide.svg]]\n\n- Something private\n");
+  await button(app, "Copy link").click();
+  await app.page.getByText("Link copied. This card is online now.").waitFor();
+  assert.equal(await app.page.evaluate(() => navigator.clipboard.readText()), "https://intuo.site/c/card1");
+  const { key, ...card } = web.sent[0]!.body;
+  assert.match(key, /^[0-9a-f]{64}$/);
+  assert.deepEqual({ ...card, pictures: card.pictures.length }, { title: "Everyone has AI now", words: "So having it can’t be the point.", pictures: 1 });
+  assert.ok(card.pictures[0]!.startsWith("/9j/"), "a JPEG");
+
+  const open = async () => {
+    await app.cards.first().hover();
+    await app.cards.first().getByRole("button", { name: "Share card" }).click();
+    await app.page.locator(".share-go").waitFor();
+  };
+  await open();
+  await button(app, "Copy link").click();
+  await app.page.locator(".share").waitFor({ state: "detached" });
+  assert.equal(web.sent.length, 1, "it was online already");
+
+  await app.start("/?note=Ideas.md");
+  await open();
+  await button(app, "See what is online").click();
+  web.down = true;
+  await button(app, "Take “Everyone has AI now” offline").click();
+  await app.page.getByText("It is still online.", { exact: false }).waitFor();
+  web.down = false;
+  await button(app, "Take “Everyone has AI now” offline").click();
+  await app.page.getByText("No card is online.").waitFor();
+  assert.deepEqual([web.sent[1]!.method, web.sent[1]!.url, web.sent[1]!.body], ["DELETE", "/c/card1", { key }]);
+});
+
+test("a link has the ticked lines only, and without a connection the window says so", async (t) => {
+  const web = await site(t);
+  const app = await share(t, `- Writing is thinking\n${LONG}`);
+  await choice(app, "Only a part").click();
+  await app.page.getByRole("checkbox").first().click();
+  web.down = true;
+  await button(app, "Copy link").click();
+  await app.page.getByText("It was not copied.", { exact: false }).waitFor();
+  web.down = false;
+  await button(app, "Copy link").click();
+  await app.page.getByText("Link copied.", { exact: false }).waitFor();
+  const { words } = web.sent[0]!.body;
+  assert.ok(!words.includes("Line 1 says") && words.startsWith("Line 2 says") && !words.includes("Line 14"), words);
 });

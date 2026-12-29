@@ -15,6 +15,8 @@ pub mod mentions;
 pub mod moving;
 #[path = "../../features/notes/notes.rs"]
 pub mod notes;
+#[path = "../../features/share/online.rs"]
+pub mod online;
 #[path = "../../features/pictures/pictures.rs"]
 pub mod pictures;
 #[path = "../../features/saving/saving.rs"]
