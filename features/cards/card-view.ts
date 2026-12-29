@@ -5,7 +5,9 @@ import { linkLine } from "../write/link-line.ts";
 import { listLine } from "../write/list-line.ts";
 import { titleAndRest } from "../write/title-and-rest.ts";
 import { picturesBehind } from "./behind.ts";
+import { cardAt, linesOf } from "./folds.ts";
 import type { Behind } from "./tucked.ts";
+import { shareCard } from "../share/share.ts";
 import { addInside, aim, deleteCard, dragCard, enterCard, enterInner, keyOnCard } from "./card-actions.ts";
 
 /** A card in a row: where it starts, counted from the row, and its markdown. */
@@ -31,8 +33,15 @@ function cardButtons(view: EditorView, title: string, from: () => number, add: (
     "div",
     { class: "card-tools" },
     iconButton("remove", "Delete card", (event) => (event.stopPropagation(), deleteCard(view, from()))),
+    iconButton("share", "Share card", (event) => (event.stopPropagation(), share(view, from()))),
     iconButton("add", `Add to ${title}`, (event) => (event.stopPropagation(), add(view, from()))),
   );
+}
+
+/** Shows how a card looks to others, before it is copied or saved. */
+export function share(view: EditorView, from: number): void {
+  const card = cardAt(view.state, from);
+  if (card) void shareCard(view.state.facet(notePath), linesOf(view.state.doc), card.first, card.last);
 }
 
 /** A low card: nothing inside to look into. */

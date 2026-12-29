@@ -120,7 +120,7 @@ fn clear(folder: &Path) -> io::Result<()> {
     }
 }
 
-fn run(program: &str, args: &[&str]) -> io::Result<Vec<u8>> {
+pub fn run(program: &str, args: &[&str]) -> io::Result<Vec<u8>> {
     let done = Command::new(program).args(args).output()?;
     if done.status.success() {
         return Ok(done.stdout);

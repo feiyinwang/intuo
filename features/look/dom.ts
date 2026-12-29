@@ -24,6 +24,8 @@ const ICONS = {
   remove: "M3 4.5h10M6.5 4.5v-2h3v2M4.5 4.5l.5 9h6l.5-9M6.7 7v4M9.3 7v4",
   add: "M8 3v10M3 8h10",
   web: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM2 8h12M8 2c-3.6 3.5-3.6 8.5 0 12 3.6-3.5 3.6-8.5 0-12z",
+  share: "M8 9.8V2.3M5.2 5 8 2.2 10.8 5M5 7.2H3.5v6.3h9V7.2H11",
+  tick: "m4 8.5 2.7 2.7L12 5.5",
   levels: "M8 2.5 14 5.5 8 8.5 2 5.5zM2 8l6 3 6-3M2 10.5l6 3 6-3",
 } as const;
 export type Icon = keyof typeof ICONS;

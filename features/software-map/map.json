@@ -30,6 +30,7 @@
    "features/saving",
    "features/search",
    "features/settings",
+   "features/share",
    "features/sidebar",
    "features/software-map",
    "features/tooltip",
@@ -39,6 +40,7 @@
   ],
   "usedBy": [],
   "tests": [
+   "app/src/sharing.rs",
    "app/src/update.rs",
    "app/ui/full-screen.test.ts"
   ]
@@ -136,6 +138,7 @@
    "features/look",
    "features/pictures",
    "features/saving",
+   "features/share",
    "features/write"
   ],
   "usedBy": [
@@ -145,6 +148,7 @@
    "features/find",
    "features/links",
    "features/page",
+   "features/share",
    "plugins/map",
    "tools"
   ],
@@ -272,6 +276,7 @@
    "features/saving",
    "features/search",
    "features/settings",
+   "features/share",
    "features/sidebar",
    "features/update",
    "plugins/map"
@@ -407,6 +412,7 @@
    "features/panes",
    "features/picker",
    "features/pictures",
+   "features/share",
    "features/sidebar",
    "features/software-map",
    "features/tooltip",
@@ -512,6 +518,7 @@
    "features/page",
    "features/panes",
    "features/pictures",
+   "features/share",
    "plugins/map"
   ],
   "tests": [
@@ -617,6 +624,7 @@
    "features/cards",
    "features/combine",
    "features/engine-link",
+   "features/share",
    "plugins/map"
   ],
   "tests": [
@@ -704,6 +712,30 @@
    "features/sidebar"
   ],
   "tests": []
+ },
+ {
+  "id": "share",
+  "folder": "features/share",
+  "name": "Share",
+  "zh": "分享",
+  "does": "Turns a card into pictures that look like it, and copies or saves them. A long card becomes several, or only the lines you tick.",
+  "where": "The share button on a card",
+  "limit": null,
+  "uses": [
+   "features/cards",
+   "features/engine-link",
+   "features/look",
+   "features/notice",
+   "features/pictures",
+   "features/write"
+  ],
+  "usedBy": [
+   "app",
+   "features/cards"
+  ],
+  "tests": [
+   "features/share/share.test.ts"
+  ]
  },
  {
   "id": "sidebar",
@@ -805,6 +837,7 @@
    "features/page",
    "features/pictures",
    "features/search",
+   "features/share",
    "plugins/map"
   ],
   "tests": [

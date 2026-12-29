@@ -2,6 +2,7 @@ import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { el, iconButton } from "../look/dom.ts";
 import { appear, arrive, leave } from "../look/motion.ts";
 import { cardShown, closeCard, deleteCard } from "./card-actions.ts";
+import { share } from "./card-view.ts";
 import { cardsField } from "./folds.ts";
 
 /** Lays the open card over the note as a sheet of paper. The note stays put behind it, as a picture. */
@@ -16,7 +17,7 @@ export const openPaper = ViewPlugin.fromClass(
 
     constructor(view: EditorView) {
       this.view = view;
-      this.tools = el("div", { class: "open-tools" }, iconButton("remove", "Delete card", () => this.open && deleteCard(view, this.open.from)), iconButton("close", "Close", () => closeCard(view), "Escape"));
+      this.tools = el("div", { class: "open-tools" }, iconButton("share", "Share card", () => this.open && share(view, this.open.from)), iconButton("remove", "Delete card", () => this.open && deleteCard(view, this.open.from)), iconButton("close", "Close", () => closeCard(view), "Escape"));
       if (this.open) queueMicrotask(() => this.lay());
     }
 

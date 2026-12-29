@@ -7,6 +7,8 @@ mod menu;
 #[cfg(desktop)]
 mod notes_folder;
 #[cfg(target_os = "macos")]
+mod sharing;
+#[cfg(target_os = "macos")]
 mod update;
 #[cfg(desktop)]
 mod watching;
@@ -47,6 +49,12 @@ pub fn run() {
         update::version_news,
         #[cfg(target_os = "macos")]
         update::update,
+        #[cfg(target_os = "macos")]
+        sharing::copy_picture,
+        #[cfg(target_os = "macos")]
+        sharing::save_picture,
+        #[cfg(target_os = "macos")]
+        sharing::show_saved,
         #[cfg(feature = "measure")]
         report
     ]);
@@ -138,7 +146,9 @@ fn picture(engine: &Engine, address: &str) -> Response<Vec<u8>> {
         Ok(Some((bytes, kind))) => (200, kind, bytes),
         _ => (404, "text/plain", Vec::new()),
     };
-    Response::builder().status(status).header("content-type", kind).body(bytes).expect("a plain answer")
+    // Only our own window can ask, and Share draws pictures into a new one.
+    let answer = Response::builder().status(status).header("content-type", kind);
+    answer.header("access-control-allow-origin", "*").body(bytes).expect("a plain answer")
 }
 
 /// Web and mail addresses only, so a note can't start a program.

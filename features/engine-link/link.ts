@@ -99,6 +99,37 @@ export async function update(): Promise<void> {
   if (!(await fetch("/update", { method: "POST" })).ok) throw new Error("no update");
 }
 
+/** On a Mac the system's own tools copy and save. Elsewhere the browser does. */
+const onMac = isTauri() && /Mac/.test(navigator.platform);
+
+/** Puts a picture where Paste finds it. */
+export async function copyPicture(png: Promise<Blob>): Promise<void> {
+  if (onMac) await invoke("copy_picture", await (await png).arrayBuffer());
+  else await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+}
+
+/** Saves pictures among the downloads and never over another file. Returns where the first one is, if that can be shown. */
+export async function savePictures(name: string, pngs: Blob[]): Promise<string | null> {
+  let first: string | null = null;
+  for (const [index, png] of pngs.entries()) {
+    const own = pngs.length > 1 ? `${name} ${index + 1}` : name;
+    if (onMac) {
+      const path = await invoke<string>("save_picture", await png.arrayBuffer(), { headers: { name: encodeURIComponent(own) } });
+      first ??= path;
+      continue;
+    }
+    const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(png), download: `${own}.png` });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  }
+  return first;
+}
+
+/** Shows a saved picture in its folder. */
+export async function showSaved(path: string): Promise<void> {
+  await invoke("show_saved", { path });
+}
+
 /** Tells which notes changed on the disk without us. Returns how to stop. */
 export function onChangedOutside(tell: (paths: string[]) => void): () => void {
   if (isTauri()) {
