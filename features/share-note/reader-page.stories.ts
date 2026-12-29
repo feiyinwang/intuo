@@ -30,8 +30,9 @@ const page = (more: Partial<View>) => () => {
 export default { title: "Features/Shared note" } satisfies Meta;
 
 export const Closed: StoryObj = { render: page({}) };
-export const BehindAParagraph: StoryObj = { render: page({ chosen: 1 }) };
-export const ACardIsOpen: StoryObj = { render: page({ chosen: 1, reading: "last" }) };
+export const ItsNotes: StoryObj = { render: page({ open: true }) };
+export const Asked: StoryObj = { render: page({ open: true, step: "form", mine: { people: "2026-12-29", priya: "2026-12-29" } }) };
+export const ANoteIsRead: StoryObj = { render: page({ open: true, reading: "last" }) };
 export const ASingleCard: StoryObj = { render: () => {
   const root = el("div", { class: "reader" });
   root.innerHTML = cardPage("Decisions happen before the meeting", ARTICLE.blocks.map((one) => ({ ...one, cards: [] })), (name) => name);

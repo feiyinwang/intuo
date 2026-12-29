@@ -132,7 +132,6 @@ test("a card with nothing more inside is shown whole, and offers no title alone"
   await site(t);
   const app = await start(t);
   await open(app);
-  await app.page.locator(".p", { hasText: "So send the pages" }).click();
   await card(app, "Silence").getByText("this is the whole card").waitFor();
   await card(app, "Silence").click();
   assert.deepEqual(await app.page.getByRole("menuitemradio").allTextContents(), ["Show it", "Hide it"]);
@@ -290,7 +289,7 @@ test("300 cards behind a note open at once", async (t) => {
   web.page.asked = Object.fromEntries([...web.page.cards.keys()].slice(100, 112).map((id) => [id, 1]));
   await askAgain(app);
   await open(app);
-  await app.page.locator(".p.on", { hasText: "Line 100" }).waitFor();
+  await app.page.locator(".k").first().getByText("Card 10").waitFor();
   await button(app, "Show all 12").click();
   await says(app, "12 cards are open now");
   assert.equal([...web.page.cards.values()].filter(({ body }) => body).length, 12);
@@ -318,6 +317,7 @@ test("everything can be reached with the keyboard and on a small screen", async 
   const box = await app.page.locator(".share-note").evaluate((one) => [one.scrollWidth, one.clientWidth]);
   assert.equal(box[0], box[1], "nothing sticks out");
   await card(app, "Priya").focus();
+  assert.equal(await app.page.locator(".note-preview").evaluate((one) => one.scrollLeft + one.scrollTop), 0, "the preview stays in its place");
   await app.page.keyboard.press("Enter");
   await app.page.keyboard.press("ArrowDown");
   await app.page.keyboard.press("ArrowUp");

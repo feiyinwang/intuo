@@ -6,7 +6,7 @@ import { notice } from "../notice/notice.ts";
 import { titleOf } from "../page/title.ts";
 import { askedOf, lookForAsks, lookForChanges, tellBadges } from "./asked.ts";
 import readerLook from "./reader-page.css?inline";
-import { type Block, nameOf, readerPage, said, START, type View } from "./reader-page.ts";
+import { nameOf, readerPage, said, START } from "./reader-page.ts";
 import { articleOf, cardsOf, changeCards, type Choice, forget, isChanged, isGone, type Kept, loadShared, putOnline, type Reading, readNote, type Shared, sharedOf, takeOffline } from "./shared-note.ts";
 
 const LEVELS: [Choice, string, string][] = [
@@ -48,7 +48,6 @@ class Window {
   readonly parts: HTMLElement[];
   private cards: Kept[] = [];
   private level: Choice = "title";
-  private view: View = START;
   private changed = false;
   private sure = false;
   private busy = false;
@@ -73,7 +72,6 @@ class Window {
     this.parts = reading ? [preview, this.side] : [this.side];
     if (!reading) dialog.classList.add("alone");
     this.read();
-    this.view = { ...START, chosen: this.first() };
     this.show();
   }
 
@@ -99,16 +97,6 @@ class Window {
     return this.cards.filter(({ id, choice }) => choice === "title" && asked[id]).sort((a, b) => asked[b.id]! - asked[a.id]!);
   }
 
-  /** The paragraph with the card that most people asked for, else the first with any. */
-  private first(): number | null {
-    const [most] = this.wanted();
-    const has = (block: Block, place?: string) => "cards" in block && Boolean(place ? block.cards?.includes(place) : block.cards?.length);
-    const blocks = this.reading?.blocks ?? [];
-    const at = most ? blocks.findIndex((block) => has(block, most.place)) : -1;
-    const any = at < 0 ? blocks.findIndex((block) => has(block)) : at;
-    return any < 0 ? null : any;
-  }
-
   show(): void {
     this.showPage();
     this.showSide();
@@ -119,7 +107,7 @@ class Window {
     if (!this.reading) return;
     this.label.textContent = this.changed ? "What readers will see" : "What readers see";
     const before = ["article", "aside"].map((part) => this.page.querySelector(part)?.scrollTop ?? 0);
-    this.page.innerHTML = readerPage(articleOf(this.reading, this.cards), this.view, { asked: askedOf(this.shared), pictureOf: (address) => address });
+    this.page.innerHTML = readerPage(articleOf(this.reading, this.cards), { ...START, open: true }, { asked: askedOf(this.shared), pictureOf: (address) => address });
     for (const [index, part] of ["article", "aside"].entries()) this.page.querySelector(part)?.scrollTo(0, before[index]!);
   }
 
@@ -313,10 +301,6 @@ class Window {
   private click(event: MouseEvent): void {
     event.preventDefault();
     const one = (event.target as Element).closest<HTMLElement>("[data-do]");
-    if (one?.dataset.do === "choose") {
-      this.view = { ...this.view, chosen: Number(one.dataset.at) };
-      this.showPage();
-    }
     const card = one?.dataset.do === "change" && !this.busy && this.cards.find(({ id }) => id === one.dataset.card);
     if (card) this.menu(one!, card);
   }

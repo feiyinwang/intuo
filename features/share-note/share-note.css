@@ -1,6 +1,6 @@
 .share.share-note { width: min(1080px, calc(100vw - 32px)); height: min(680px, calc(100vh - 32px)); &.alone { width: min(460px, calc(100vw - 32px)); height: auto; & .share-side { width: 100%; } } }
 .share-note .share-side { width: 340px; overflow-y: auto; }
-.note-preview { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 18px 0 0 24px; background: var(--card); overflow: hidden; & .note-label { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-soft); } }
+.note-preview { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 18px 0 0 24px; background: var(--card); overflow: clip; & .note-label { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-soft); } }
 /* The page as on a larger window, made smaller. */
 .note-page { --small: 0.72; flex: none; width: calc(100% / var(--small)); height: calc((100% - 30px) / var(--small)); transform: scale(var(--small)); transform-origin: 0 0; overflow: hidden; border-radius: var(--corner-card) 0 0; background: var(--paper); box-shadow: 0 0 0 1px var(--edge), 0 8px 30px -12px var(--shade); }
 

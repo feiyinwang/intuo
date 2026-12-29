@@ -19,25 +19,36 @@ export type Block =
 export type Card = { id: string; title: string; date: string; size: string; whole: boolean; body: Block[] | null };
 export type Article = { id: string; title: string; blocks: Block[]; cards: Card[] };
 
-/** What happened with a card on this side. `others` asked for it too. */
-export type Mine = { state: "asking" | "failed" } | { state: "asked"; now: boolean; day: string; others: number };
+/** What stands below the cards. Empty: what follows from what was asked before. */
+export type Step = "" | "asking" | "failed" | "crowded" | "form" | "wrong" | "sending" | "unsent" | "privacy" | "nomail" | "mailed" | "deleted";
 
 export type View = {
-  /** The paragraph that is open, by its place among the blocks. */
-  chosen: number | null;
-  /** Every title of a long list is shown. */
+  /** The notes stand beside the article. */
+  open: boolean;
+  /** Every one of many notes is shown. */
+  all: boolean;
+  /** The article is long, so the way to its notes stands at its end too. */
   long: boolean;
-  picked: ReadonlySet<string>;
-  mine: Readonly<Record<string, Mine>>;
-  /** The card that is read over the article. */
+  /** The day on which this browser asked for a card. */
+  mine: Readonly<Record<string, string>>;
+  /** Asked for, and not looked at since they opened. */
+  fresh: ReadonlySet<string>;
+  /** Were open, and are not any more. */
+  shut: ReadonlySet<string>;
+  /** How many that were asked for are gone. */
+  lost: number;
+  step: Step;
+  email: string;
+  /** Whether an address waits for the notes. Not known before the site has answered. */
+  mail: boolean | undefined;
+  news: boolean;
+  /** The card that is read in the place of the article. */
   reading: string | null;
-  report: "" | "asked" | "sent" | "failed";
-  /** What the button to keep a card says, and what it says of itself after a click. */
-  keep: string;
+  /** How the card that is read can be kept, by what this reader has. */
+  keeping: "" | "mac" | "phone" | "other";
   kept: string;
-  /** Intuo did not open, so it is offered. */
-  missing: boolean;
-  /** Where the pictures are, before their names. */
+  report: "" | "asked" | "sent" | "failed";
+  /** Where the pictures of the article are. */
   pictures: string;
 };
 
@@ -45,17 +56,18 @@ export type View = {
 export type Writer = { asked: Readonly<Record<string, number>>; pictureOf: (name: string) => string };
 
 const isOpen = ({ body, whole }: Card) => body !== null || whole;
-const FEW = 3;
-const SHOWN = 2;
+const FEW = 10;
+const SHOWN = 8;
 const MOST_SAID = 99;
+export const DAYS = 14;
 
-export const START: View = { chosen: null, long: false, picked: new Set(), mine: {}, reading: null, report: "", keep: "Save as Markdown", kept: "", missing: false, pictures: "" };
+export const START: View = { open: false, all: false, long: false, mine: {}, fresh: new Set(), shut: new Set(), lost: 0, step: "", email: "", mail: undefined, news: false, reading: null, keeping: "", kept: "", report: "", pictures: "" };
 
 const esc = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
 
 const LOGO = '<svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><rect x="12" y="14" width="6" height="72" rx="3" opacity=".2"/><rect x="26" y="14" width="10" height="72" rx="5" opacity=".36"/><rect x="44" y="14" width="15" height="72" rx="7.5" opacity=".62"/><rect x="67" y="14" width="22" height="72" rx="11"/></svg>';
 const sign = (path: string) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>`;
-const [BACK, FORWARD, CLOSE, TICK] = ["M10 3 5 8l5 5", "m6 3 5 5-5 5", "m4 4 8 8m0-8-8 8", "m4 8.5 2.7 2.7L12 5.5"].map(sign) as [string, string, string, string];
+const [BACK, FORWARD, CLOSE, TICK, NOTES] = ["M10 3 5 8l5 5", "m6 3 5 5-5 5", "m4 4 8 8m0-8-8 8", "m4 8.5 2.7 2.7L12 5.5", "M5.2 2.4h6.4a2 2 0 0 1 2 2v5.6M3.6 5.2h5.6a1.200 1.200 0 0 1 1.200 1.200v6a1.200 1.200 0 0 1-1.200 1.200H3.600a1.200 1.200 0 0 1-1.200-1.200v-6a1.200 1.200 0 0 1 1.200-1.200z"].map(sign) as [string, string, string, string, string];
 
 const TAGS: Record<string, string> = { b: "strong", i: "em", s: "s", c: "code" };
 const SAFE = /^(?:https?:|mailto:)/i;
@@ -83,86 +95,112 @@ export function nameOf({ title, date }: Pick<Card, "title" | "date">): string {
   return title || (date ? `A note from ${said(date)}` : "A note without a title");
 }
 
-const about = (card: Card, size: string) => [card.title && said(card.date), size].filter(Boolean).join(", ");
-
-function block(one: Block, at: number, view: View, there: ReadonlySet<string>, address: (name: string) => string, asked = 0): string {
+function block(one: Block, address: (name: string) => string): string {
   if (one.kind === "picture") return `<figure><img src="${esc(address(one.picture))}" alt="" loading="lazy"></figure>`;
   if (one.kind === "line") return "<hr>";
   if (one.kind === "code") return `<pre><code>${esc(one.text)}</code></pre>`;
   if (one.kind === "heading") return `<h${Math.min(one.level + 1, 6)}>${words(one.runs)}</h${Math.min(one.level + 1, 6)}>`;
-  const behind = one.cards?.filter((id) => there.has(id)).length ?? 0;
   const [look, depth] = one.kind === "item" ? [`item${one.sign ? " signed" : ""}`, one.depth] : [one.kind, 0];
   const mark = one.kind === "item" ? `<i class="sign" aria-hidden="true">${esc(one.sign)}</i>` : "";
-  const chip = behind ? `<button class="chip" data-do="choose" data-at="${at}" aria-expanded="${view.chosen === at}">${count(behind, "note")}${asked ? `<b>, ${atMost(asked)} asked for</b>` : ""}</button>` : "";
-  return `<div class="p ${look}${behind ? " has" : ""}${view.chosen === at ? " on" : ""}" style="--depth:${depth}"${behind ? ` data-do="choose" data-at="${at}"` : ""}>${mark}<p>${words(one.runs)}${chip}</p></div>`;
+  return `<div class="p ${look}" style="--depth:${depth}">${mark}<p>${words(one.runs)}</p></div>`;
 }
 
-const body = (blocks: Block[], address: (name: string) => string) => `<div class="body">${blocks.map((one, at) => block(one, at, START, new Set(), address)).join("")}</div>`;
+const body = (blocks: Block[], address: (name: string) => string) => `<div class="body">${blocks.map((one) => block(one, address)).join("")}</div>`;
 
-function waiting({ now, day, others }: Mine & { state: "asked" }): string {
-  const also = others ? ` You and ${atMost(others)} ${others === 1 ? "other" : "others"} asked.` : "";
-  return now
-    ? '<p class="done">✓ Asked</p><p class="soft">The writer sees this when they open Intuo. Come back later.</p>'
-    : `<p class="done">✓ You asked on ${said(day)}</p><p class="soft">${also ? `${also.trim()} The writer hasn’t opened it.` : "Not open yet. It will show here when it is."}</p>`;
+const act = (name: string, what: string, look = "b main") => `<button type="button" class="${look}" data-do="${what}">${name}</button>`;
+
+/** The first words inside, or what is there when there are none. */
+function inside({ body, size }: Card): string {
+  const said = (body ?? []).flatMap((one) => ("runs" in one ? [plain(one.runs)] : one.kind === "code" ? [one.text] : [])).join(" ").slice(0, 300);
+  return said || size.charAt(0).toUpperCase() + size.slice(1);
 }
 
-/** A card by itself, for a paragraph with few. */
-function face(card: Card, view: View, address: (name: string) => string, writer?: Writer): string {
-  const mine = view.mine[card.id];
-  const asked = writer?.asked[card.id] ?? 0;
-  const open = card.body !== null;
-  let more = "";
-  if (open && !card.whole) more = `${body(card.body!, address)}${writer ? "" : keepButton(card, view)}`;
-  else if (!open && !card.whole && !writer) {
-    if (mine?.state === "asked") more = waiting(mine);
-    else if (mine?.state === "asking") more = '<button class="b" disabled>Asking…</button>';
-    else if (mine?.state === "failed") more = `<p class="bad">That didn’t go through.</p><button class="b main" data-do="ask" data-card="${card.id}">Try again</button>`;
-    else more = `<button class="b" data-do="ask" data-card="${card.id}">Ask to see it</button>`;
+function face(card: Card, view: View, writer: Writer | undefined, news: boolean): string {
+  const open = isOpen(card);
+  const tag = view.fresh.has(card.id) && open ? '<small class="good">✓ Just opened</small>' : view.shut.has(card.id) && !open ? "<small>The writer closed it again</small>" : news ? (view.mine[card.id] ? "<small>You asked</small>" : '<small class="good">New</small>') : "";
+  const words = `<h3>${esc(nameOf(card))}</h3>${tag}${card.body?.length ? `<p>${esc(inside(card))}</p>` : ""}`;
+  if (writer) {
+    const asked = open ? 0 : writer.asked[card.id];
+    return `<section class="k mine${open ? "" : " shut"}" data-do="change" data-card="${card.id}" tabindex="0" role="button" aria-haspopup="menu" aria-label="${esc(nameOf(card))}, ${open ? "open" : "only the title"}">${words}${card.whole ? "<small>this is the whole card</small>" : ""}${asked ? `<b class="tag">${atMost(asked)} asked</b>` : ""}</section>`;
   }
-  const inside = `<h3>${esc(nameOf(card))}</h3><p class="soft">${about(card, card.whole ? "this is the whole card" : open ? "" : card.size)}</p>${more}`;
-  if (!writer) return `<section class="k" data-card="${card.id}">${inside}</section>`;
-  const tag = asked && !open ? `<b class="tag">${atMost(asked)} asked</b>` : "";
-  return `<section class="k mine" data-do="change" data-card="${card.id}" tabindex="0" role="button" aria-haspopup="menu" aria-label="${esc(nameOf(card))}, ${open ? "open" : "only the title"}">${inside}${tag}</section>`;
+  return open
+    ? `<button type="button" class="k${view.reading === card.id ? " now" : ""}" data-do="read" data-card="${card.id}">${words}</button>`
+    : `<section class="k shut">${words}</section>`;
 }
 
-function keepButton(card: Card, view: View): string {
-  return `<button class="b keep" data-do="keep" data-card="${card.id}">${esc(view.kept || view.keep)}</button>${view.missing ? '<p class="soft">Intuo did not open. <a href="https://intuo.site" target="_blank" rel="noopener">Get Intuo</a></p>' : ""}`;
+function mailForm({ step, email }: View): string {
+  const wrong = { wrong: "Check the address.", unsent: "That didn’t go through. Try again." }[step as string];
+  return `<label for="mail">Your email</label><input id="mail" type="email" autocomplete="email" maxlength="254" data-do="type" value="${esc(email)}"${wrong ? ' aria-invalid="true" aria-describedby="wrong"' : ""}>${wrong ? `<p class="bad" id="wrong">${wrong}</p>` : ""}<button type="button" class="b main" data-do="mail"${step === "sending" ? " disabled" : ""}>${step === "sending" ? "One moment…" : "Email me"}</button>`;
 }
 
-/** Many cards: what can be read comes first, the others are ticked. */
-function list(cards: Card[], view: View): string {
-  const [open, shut] = [cards.filter(isOpen), cards.filter((card) => !isOpen(card))];
-  const left = shut.filter(({ id }) => view.mine[id]?.state !== "asked");
-  const shown = view.long || shut.length <= FEW ? shut : shut.slice(0, SHOWN);
-  const picked = left.filter(({ id }) => view.picked.has(id)).length;
-  const row = (card: Card) => `<span><b>${esc(nameOf(card))}</b><small>${about(card, card.body || card.whole ? "" : card.size)}</small></span>`;
-  const [asking, failed] = ["asking", "failed"].map((state) => left.some(({ id }) => view.mine[id]?.state === state));
-  const ask = picked ? (picked === 1 ? "Ask to see this card" : `Ask to see these ${picked}`) : left.length < shut.length ? (left.length === 1 ? "Ask to see the other one" : `Ask to see the other ${left.length}`) : left.length === 1 ? "Ask to see it" : `Ask to see all ${left.length}`;
-  return [
-    open.length ? `<h2>${open.length} you can read now</h2>${open.map((card) => `<button class="k row${view.reading === card.id ? " now" : ""}" data-do="read" data-card="${card.id}">${row(card)}${FORWARD}</button>`).join("")}` : "",
-    shut.length ? `<h2>${open.length ? `${shut.length} you can ask to see` : "Behind this paragraph"}</h2>` : "",
-    ...shown.map((card) => view.mine[card.id]?.state === "asked"
-      ? `<div class="k row">${row(card)}<em>✓ Asked</em></div>`
-      : `<button class="k row${view.picked.has(card.id) ? " picked" : ""}" role="checkbox" aria-checked="${view.picked.has(card.id)}" data-do="pick" data-card="${card.id}">${row(card)}<i class="tick">${TICK}</i></button>`),
-    shown.length < shut.length ? `<button class="more" data-do="long">${count(shut.length - shown.length, "more title")}</button>` : "",
-    !shut.length ? "" : left.length
-      ? `<div class="foot">${failed ? '<p class="bad">That didn’t go through.</p>' : ""}<button class="b main" data-do="askmany"${asking ? " disabled" : ""}>${asking ? "Asking…" : failed ? "Try again" : ask}</button></div>`
-      : '<div class="foot"><p class="done">✓ You asked to see all. Come back later.</p></div>',
-  ].join("");
+/** Asking, and what follows from it. One thing at a time. */
+function foot(cards: Card[], view: View): string {
+  const closed = cards.filter((card) => !isOpen(card));
+  const left = closed.filter(({ id }) => !view.mine[id] && !view.shut.has(id));
+  const waiting = closed.filter(({ id }) => view.mine[id] && !view.shut.has(id));
+  const part = (title: string, more = "") => `<div class="foot" role="status"><h2>${title}</h2>${more}</div>`;
+  const choices = (...all: string[]) => `<div class="two">${all.join("")}</div>`;
+  switch (view.step) {
+    case "asking": return `<div class="foot bare"><button type="button" class="b main" disabled>Asking…</button></div>`;
+    case "failed": return part("That didn’t go through", act("Try again", "ask"));
+    case "crowded": return part("Too many tries", `<p>Wait a minute, then ask again.</p>${act("Try again", "ask")}`);
+    case "form": case "wrong": case "sending": case "unsent":
+      return part("We asked the writer", `<p>Want to know when ${waiting.length === 1 ? "it opens" : "they open"}?</p>${mailForm(view)}${choices(act("No, thanks", "nomail", "small"), act("Privacy", "privacy", "small line"))}`);
+    case "privacy": return part("Your email", `<p>The writer never sees it. We delete it after one email, or after ${DAYS} days if the notes stay closed. Our mail service keeps a delivery record for 30 days.</p>${choices(act("Back", "form", "small"))}`);
+    case "nomail": return part("We asked the writer", "<p>Come back any time to look.</p>");
+    case "deleted": return part("Your email is deleted", "<p>Come back any time to look.</p>");
+  }
+  const lost = view.lost ? `<p>${count(view.lost, "note")} you asked for ${view.lost === 1 ? "is" : "are"} gone.</p>` : "";
+  if (left.length) {
+    const some = left.length < cards.length;
+    const what = Object.keys(view.mine).length ? (left.length === 1 ? "the new one" : `the ${left.length} new ones`) : some ? `the other ${left.length === 1 ? "one" : left.length}` : left.length === 1 ? "it" : `all ${left.length}`;
+    return `<div class="foot bare">${lost}${act(`Ask to see ${what}`, "ask")}</div>`;
+  }
+  const forget = act("Delete my email", "unmail", "small line");
+  const failed = view.kept && !view.reading ? `<p class="bad">${view.kept}</p>` : "";
+  // They saw the notes open before the email went out.
+  if (!waiting.length) return lost || view.mail ? `<div class="foot">${lost}${view.mail ? forget + failed : ""}</div>` : "";
+  if (view.step === "mailed" || view.mail) {
+    const news = `<button type="button" class="news" role="checkbox" aria-checked="${view.news}" data-do="news"><i>${TICK}</i>Keep my email for Intuo news</button>`;
+    return part("We’ll email you", `<p>${view.news ? "One more step for the news: confirm it in your inbox." : `Once, when ${waiting.length === 1 ? "the note opens" : "the notes open"}. Then we delete your email.`}</p>${news}${choices(forget)}${failed}`);
+  }
+  const day = waiting.map(({ id }) => view.mine[id]!).sort().at(-1)!;
+  if (Date.now() - Date.parse(day) > DAYS * 86_400_000) return `<div class="foot">${lost}<p>${waiting.length === cards.length ? "The notes" : `The other ${waiting.length === 1 ? "one" : waiting.length}`} stayed closed.</p></div>`;
+  const opened = cards.some((card) => isOpen(card) && view.mine[card.id]);
+  const form = view.mail === false ? mailForm(view) : "";
+  return opened ? part(`${waiting.length === 1 ? "One is" : `${waiting.length} are`} still closed`, lost + form) : part(`You asked on ${said(day)}`, `<p>Not open yet.</p>${lost}${form}`);
 }
 
-function reading(cards: Card[], view: View, address: (name: string) => string): string {
-  const open = cards.filter(isOpen);
-  const at = open.findIndex(({ id }) => id === view.reading);
-  const card = open[at];
-  if (!card) return "";
-  const turn = (by: number, name: string, icon: string) => `<button class="round" data-do="read" data-card="${open[at + by]?.id ?? ""}" aria-label="${name}"${open[at + by] ? "" : " disabled"}>${icon}</button>`;
-  return `<div class="over" data-do="shut"><section class="read" role="dialog" aria-label="${esc(nameOf(card))}" tabindex="-1"><header>${turn(-1, "Card before", BACK)}<span>${at + 1} of ${open.length}</span>${turn(1, "Next card", FORWARD)}<button class="round" data-do="shut" aria-label="Back to the article">${CLOSE}</button></header><h2>${esc(nameOf(card))}</h2><p class="soft">${card.title ? said(card.date) : ""}</p>${body(card.body ?? [], address)}${keepButton(card, view)}</section></div>`;
+/** The cards in the order of the article. For a reader those come first that just changed, then what can be read. */
+function sorted({ blocks, cards }: Article, view: View, writer?: Writer): Card[] {
+  const order = new Map([...new Set(blocks.flatMap((one) => ("cards" in one && one.cards) || []))].map((id, at) => [id, at]));
+  const rank = (card: Card) => (writer ? (isOpen(card) ? 0 : -(writer.asked[card.id] ?? 0)) : view.fresh.has(card.id) && isOpen(card) ? 0 : view.shut.has(card.id) ? 1 : isOpen(card) ? 2 : view.mine[card.id] ? 4 : 3);
+  return [...cards].sort((a, b) => rank(a) - rank(b) || (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity));
+}
+
+function pane(cards: Card[], view: View, writer?: Writer): string {
+  const shown = view.all || writer || cards.length <= FEW ? cards : cards.slice(0, SHOWN);
+  const closed = cards.filter((card) => !isOpen(card));
+  const news = !writer && closed.some(({ id }) => view.mine[id]) && closed.some(({ id }) => !view.mine[id]);
+  const more = cards.length - shown.length;
+  return `<aside aria-label="Notes behind this article" tabindex="-1"><header><b>${count(cards.length, "note")}</b>${writer ? "" : `<button type="button" class="round" data-do="away" aria-label="Close the notes">${CLOSE}</button>`}</header>${shown.map((card) => face(card, view, writer, news && !isOpen(card))).join("")}${more ? act(`${more} more`, "all", "more") : ""}${writer ? "" : foot(cards, view)}</aside>`;
+}
+
+const back = (words: string, what: string) => `<button type="button" class="back" data-do="${what}">${BACK}<span>${esc(words)}</span></button>`;
+
+function reading(card: Card, view: View, title: string, address: (name: string) => string): string {
+  return `<article class="note">${back(title, "shut")}<h1>${esc(nameOf(card))}</h1>${(card.body ?? []).map((one) => block(one, address)).join("")}<p class="end">${view.kept ? `<span role="status">${esc(view.kept)}</span>` : act("Keep this note", "keep", "small line")}</p></article>`;
+}
+
+function keeping({ keeping, kept }: View): string {
+  const get = (look: string) => `<a class="${look}" href="${HOME}" target="_blank" rel="noopener">Get Intuo for Mac</a>`;
+  const ways = { mac: get("b main") + act("Save as Markdown", "save", "small"), other: act("Save as Markdown", "save") + get("small"), phone: act("Send it to myself", "send") + act("Copy the words", "copy", "small") }[keeping || "other"];
+  return `<article class="keeping">${back("The note", "unkeep")}<div><h1>Keep it in Intuo</h1><p>A notes app. Your notes stay on your Mac.</p>${ways}<p role="status">${esc(kept)}</p></div></article>`;
 }
 
 function report({ report }: View): string {
   if (report === "sent") return '<p class="done">✓ Thank you. We will look at it.</p>';
-  if (!report) return '<button class="small" data-do="report">Report this page</button>';
+  if (report === "") return "";
   return `<section class="k"><h3>What is wrong?</h3>${report === "failed" ? '<p class="bad">That didn’t go through. Try again.</p>' : ""}<button class="b" data-do="reported" data-kind="private">It shows private information</button><button class="b" data-do="reported" data-kind="other">It is something else</button></section>`;
 }
 
@@ -179,20 +217,13 @@ export function cardPage(title: string, blocks: Block[], address: (name: string)
 /** The whole page of a note. With `writer` it is the preview in the app. */
 export function readerPage(article: Article, view: View, writer?: Writer): string {
   const address = writer?.pictureOf ?? ((name: string) => `${view.pictures}${name}.jpg`);
-  const there = new Map(article.cards.map((card) => [card.id, card]));
-  const ids = new Set(there.keys());
-  const at = view.chosen;
-  const chosen = at === null ? undefined : article.blocks[at];
-  const cards = [...new Set((chosen && "cards" in chosen && chosen.cards) || [])].flatMap((id) => there.get(id) ?? []);
-  // What can be read comes first.
-  if (!writer) cards.sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)));
-  const many = !writer && cards.length > FEW;
-  const panel = !cards.length
-    ? '<p class="soft">Click a paragraph to see the notes behind it.</p>'
-    : many ? list(cards, view) : `<h2>Behind this paragraph</h2>${cards.map((card) => face(card, view, address, writer)).join("")}`;
-  const close = cards.length && !writer ? `<button class="round away" data-do="away" aria-label="Close">${CLOSE}</button>` : "";
-  const has = article.blocks.some((one) => "cards" in one && one.cards?.some((id) => ids.has(id)));
-  return `<div class="page${has ? " behind" : ""}"><article>${writer ? `<p class="by">${LOGO}Written from notes in Intuo</p>` : `<p><a class="by" href="${HOME}">${LOGO}Written from notes in Intuo</a></p>`}<h1>${esc(article.title)}</h1>${article.blocks.map((one, at) => block(one, at, view, ids, address, writer && "cards" in one ? one.cards?.filter((id) => writer.asked[id] && there.get(id)?.body === null).length : 0)).join("")}${writer ? "" : `<footer><a href="${HOME}">What is Intuo?</a>${report(view)}</footer>`}</article>${has ? `<aside class="${cards.length ? "full" : ""}" aria-live="polite">${close}${panel}</aside>` : ""}${view.reading ? reading(cards, view, address) : ""}</div>`;
+  const cards = sorted(article, view, writer);
+  const card = cards.find(({ id }) => id === view.reading);
+  const many = cards.filter((card) => view.fresh.has(card.id) && isOpen(card)).length;
+  const way = cards.length ? `<p><button type="button" class="from" data-do="open" aria-expanded="${view.open}">${NOTES}${many ? `${count(many, "note")} just opened` : `Written from ${count(cards.length, "note")}`}${FORWARD}</button></p>` : "";
+  const end = `<footer><a class="made" href="${HOME}">${LOGO}intuo</a>${writer ? "" : `<span>${view.report ? "" : act("Report", "report", "small line")}<a href="${HOME}">Get the app</a></span>${report(view)}`}</footer>`;
+  const main = card && view.keeping ? keeping(view) : card ? reading(card, view, article.title, address) : `<article><h1>${esc(article.title)}</h1>${way}${article.blocks.map((one) => block(one, address)).join("")}${view.long ? way : ""}${end}</article>`;
+  return `<div class="page${view.open && cards.length ? " behind" : ""}${card ? " reads" : ""}">${main}${view.open && cards.length ? pane(cards, view, writer) : ""}</div>`;
 }
 
 /** A card as the lines of a note. `picture` says what to write for one. */
