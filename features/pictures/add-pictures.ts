@@ -1,7 +1,7 @@
 import { EditorView } from "@codemirror/view";
 import { engine } from "../engine-link/link.ts";
 import { el } from "../look/dom.ts";
-import { notice } from "../notice/notice.ts";
+import { failed, notice } from "../notice/notice.ts";
 import { notePath } from "./picture.ts";
 
 const LARGEST = 20 * 1024 * 1024;
@@ -36,7 +36,7 @@ async function add(view: EditorView, files: File[], words: string): Promise<void
       await engine("addPicture", { path, data: await base64(file) });
       view.dispatch(view.state.replaceSelection(`![${words}](${link})`), { userEvent: "input", scrollIntoView: true });
     } catch (error) {
-      notice(`The picture was not added: ${error instanceof Error ? error.message : error}`);
+      failed("The picture was not added", error);
     }
   }
 }

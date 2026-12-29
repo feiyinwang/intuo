@@ -9,7 +9,7 @@ export function el<Tag extends keyof HTMLElementTagNameMap>(tag: Tag, props: Pro
   return element;
 }
 
-const ICONS = {
+export const ICONS = {
   back: "M10 3 5 8l5 5",
   forward: "m6 3 5 5-5 5",
   close: "m4 4 8 8m0-8-8 8",
@@ -45,9 +45,25 @@ export function withTip<T extends HTMLElement>(part: T, words: string, keys = ""
   return part;
 }
 
+/** `middle` stands on a card or a panel, `large` in the writing box. `roomy` is large on a phone. */
+type IconSize = "small" | "middle" | "large" | "roomy";
+
 /** A button that shows only an icon, and says its name to everyone else. */
-export function iconButton(name: Icon, label: string, onclick: (event: MouseEvent) => void, keys?: string): HTMLButtonElement {
-  return withTip(el("button", { class: "icon-button", ariaLabel: label, onclick }, icon(name)), label, keys);
+export function iconButton(name: Icon, label: string, onclick: (event: MouseEvent) => void, { keys, size = "small", main = false }: { keys?: string | undefined; size?: IconSize; main?: boolean } = {}): HTMLButtonElement {
+  return withTip(el("button", { class: `icon-button size-${size}${main ? " main" : ""}`, ariaLabel: label, onclick }, icon(name)), label, keys);
+}
+
+type WordLook = {
+  /** One in a view is `main`. `plain` is only words, for the way back. */
+  look?: "main" | "quiet" | "plain";
+  /** Inside a notice, a card or a slot. */
+  small?: boolean;
+  icon?: Icon;
+};
+
+/** A button with words. */
+export function wordButton(words: string, onclick: (event: MouseEvent) => void, { look = "quiet", small = false, icon: sign }: WordLook = {}): HTMLButtonElement {
+  return el("button", { class: `button ${look}${small ? " small" : ""}`, onclick }, ...(sign ? [icon(sign)] : []), words);
 }
 
 /** Dragging this moves the window. */

@@ -27,7 +27,7 @@ export function commandCalled(name: string): Command {
 /** An icon that runs a command, and reminds of its shortcut. */
 export function commandButton(icon: Icon, label: string, name: string): HTMLButtonElement {
   const { run, keys } = commandCalled(name);
-  return iconButton(icon, label, run, keys?.[0]);
+  return iconButton(icon, label, run, { keys: keys?.[0] });
 }
 
 export function shownKeys(keys: string): string {

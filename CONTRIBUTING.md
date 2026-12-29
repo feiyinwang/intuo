@@ -3,7 +3,8 @@
 1. `npm install && npm run setup` once. The second command turns on the check before each commit.
 2. Find the feature in [MAP.md](MAP.md). One feature, one folder.
 3. Change it, and test what a person would see.
-4. `npm run check` runs what your change touches. `npm run check:all` runs everything.
+4. `npm run storybook` shows every component by itself. A new one gets a `.stories.ts` file beside its code.
+5. `npm run check` runs what your change touches. `npm run check:all` runs everything.
 
 Rules the check enforces:
 
@@ -11,6 +12,7 @@ Rules the check enforces:
 - The core never imports a plugin.
 - The core stays under the size in `tools/limits.json`, and typing, opening and search stay under the times there. A limit is never raised to pass.
 - The engine compiles for iOS and Android.
+- The look follows [DESIGN.md](DESIGN.md) and `tools/components.ts`.
 - No secrets.
 
 How we decide what good code is: [AGENTS.md](AGENTS.md).

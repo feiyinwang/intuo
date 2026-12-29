@@ -17,7 +17,7 @@ export const openPaper = ViewPlugin.fromClass(
 
     constructor(view: EditorView) {
       this.view = view;
-      this.tools = el("div", { class: "open-tools" }, iconButton("share", "Share card", () => this.open && share(view, this.open.from)), iconButton("remove", "Delete card", () => this.open && deleteCard(view, this.open.from)), iconButton("close", "Close", () => closeCard(view), "Escape"));
+      this.tools = el("div", { class: "open-tools" }, iconButton("share", "Share card", () => this.open && share(view, this.open.from), { size: "middle" }), iconButton("remove", "Delete card", () => this.open && deleteCard(view, this.open.from), { size: "middle" }), iconButton("close", "Close", () => closeCard(view), { keys: "Escape", size: "middle" }));
       if (this.open) queueMicrotask(() => this.lay());
     }
 
@@ -75,7 +75,7 @@ export const openPaper = ViewPlugin.fromClass(
       if (top) this.view.dispatch({ effects: EditorView.scrollIntoView(Math.min(top.at, this.view.state.doc.length), { y: "start", yMargin: top.below }) });
       else this.view.scrollDOM.scrollTop = 0;
       const card = place && cardShown(this.view, from)?.getBoundingClientRect();
-      if (card) leave(el("div", { class: "card-front leaving" }), place, card);
+      if (card) leave(el("div", { class: "card-front card-frame leaving" }), place, card);
     }
 
     private fill(whole: boolean): void {

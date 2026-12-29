@@ -20,7 +20,7 @@ export function sidebar(): Sidebar {
         "header",
         { class: "sidebar-head" },
         commandButton("search", "Search", "Search notes"),
-        iconButton("today", "Today", (event) => void showToday(event.metaKey), commandCalled("Open today").keys![0]),
+        iconButton("today", "Today", (event) => void showToday(event.metaKey), { keys: commandCalled("Open today").keys![0] }),
       ),
     ),
     lists,

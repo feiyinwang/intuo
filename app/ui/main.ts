@@ -112,7 +112,7 @@ panesElement().addEventListener("click", (event) => event.target instanceof Elem
 
 // A card or an empty spot has no undo of its own, so there the keys mean the note.
 addEventListener("keydown", (event) => {
-  if (event.defaultPrevented || !(event.metaKey || event.ctrlKey) || event.altKey || event.code !== "KeyZ" || document.activeElement?.matches("input, textarea, .cm-content")) return;
+  if (event.defaultPrevented || !(event.metaKey || event.ctrlKey) || event.altKey || event.code !== "KeyZ" || document.activeElement?.matches("input, textarea, [contenteditable]")) return;
   event.preventDefault();
   onPage(({ view }) => (event.shiftKey ? redo : undo)(view))();
 });

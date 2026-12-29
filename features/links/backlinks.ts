@@ -1,7 +1,7 @@
 import { StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, WidgetType } from "@codemirror/view";
 import { engine, type Mention, onChangedOutside } from "../engine-link/link.ts";
-import { el, withTip } from "../look/dom.ts";
+import { el, withTip, wordButton } from "../look/dom.ts";
 import { popup } from "../look/popup.ts";
 import { titleOf } from "../page/title.ts";
 import { show } from "../panes/panes.ts";
@@ -67,7 +67,7 @@ function showMentions(view: EditorView, button: HTMLElement, mentions: Mention[]
         el("span", { class: "mention-title" }, titleOf(mention.path)),
         el("span", {}, plainWords(mention.line)),
       ),
-      ...(end || view.hasFocus ? [el("button", { class: "mention-insert", onmousedown: (event) => event.preventDefault(), onclick: () => insert(mention) }, "Insert")] : []),
+      ...(end || view.hasFocus ? [Object.assign(wordButton("Insert", () => insert(mention), { small: true }), { onmousedown: (event: MouseEvent) => event.preventDefault() })] : []),
     ),
   );
   const { left } = view.contentDOM.getBoundingClientRect();
@@ -89,8 +89,9 @@ export function backlinks(path: string) {
         const shown = [...byLine].map(([line, some]) => Decoration.widget({ widget: new Count(some), side: 1 }).range(doc.line(line).to));
         view.dispatch({ effects: setNumbers.of(Decoration.set(shown, true)) });
         const title = view.scrollDOM.querySelector(".page-title");
-        title?.querySelector(".link-count")?.remove();
-        if (mentions.length) title?.append(countButton(view, mentions));
+        title?.parentElement!.querySelector(".link-count")?.remove();
+        // Beside the title and not in it, so that the title is only the name.
+        if (mentions.length) title?.after(countButton(view, mentions));
       };
       const stop = onChangedOutside(() => void load());
       setTimeout(load);

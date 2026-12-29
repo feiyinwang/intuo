@@ -1,6 +1,6 @@
 import { commandButton } from "../commands/commands.ts";
-import { el, type Icon, icon, windowHandle, withTip } from "../look/dom.ts";
-import { notice } from "../notice/notice.ts";
+import { el, type Icon, windowHandle, withTip, wordButton } from "../look/dom.ts";
+import { failed } from "../notice/notice.ts";
 import { openPage, type Page } from "../page/page.ts";
 import { titleOf } from "../page/title.ts";
 
@@ -112,7 +112,7 @@ class Pane {
   /** False when something newer was asked for meanwhile. */
   private async show({ path, top }: Place): Promise<boolean> {
     const ask = ++this.asked;
-    const page = await openPage(path).catch((error) => notice(`“${titleOf(path)}” can't be opened: ${error instanceof Error ? error.message : error}`));
+    const page = await openPage(path).catch((error) => failed(`“${titleOf(path)}” can’t be opened`, error));
     if (!page) return false;
     if (ask !== this.asked || !panes.includes(this)) {
       page.close();
@@ -139,7 +139,7 @@ class Pane {
 
 /** The button beside a title that goes to another way to look at the note, or back. */
 export function faceButton(name: Icon, words: string, onclick: () => void, keys = ""): HTMLButtonElement {
-  return withTip(el("button", { class: "face-button", onclick }, icon(name), words), "", keys);
+  return withTip(wordButton(words, onclick, { icon: name }), "", keys);
 }
 
 export function panesElement(): HTMLElement {

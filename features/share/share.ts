@@ -1,5 +1,6 @@
 import { copyCard, type Online, openOutside, savePictures, showSaved } from "../engine-link/link.ts";
-import { el, iconButton, icon } from "../look/dom.ts";
+import { openDialog } from "../look/dialog.ts";
+import { el, iconButton, icon, wordButton } from "../look/dom.ts";
 import { clearNotice, notice } from "../notice/notice.ts";
 import { settings } from "../settings/settings.ts";
 import { plainWords } from "../write/plain-words.ts";
@@ -19,21 +20,13 @@ type Choice = { label: string; on: boolean; off?: boolean; looks?: HTMLElement; 
 /** Shows what others will get to see, and copies it. */
 export async function shareCard(path: string, lines: string[], first: number, last: number): Promise<void> {
   clearNotice();
-  const dialog = el("dialog", { class: "share", ariaLabel: "Share card" }, el("div", { class: "share-wait", role: "status" }, "Getting the pictures…"), closeButton());
-  dialog.onclick = (event) => event.target === dialog && dialog.close();
-  dialog.onclose = () => dialog.remove();
-  document.body.append(dialog);
-  dialog.showModal();
+  const wait = el("div", { class: "share-wait", role: "status" }, "Getting the pictures…");
+  const dialog = openDialog("Share card", "share", wait);
 
   const [measure, story] = await Promise.all([ruler(), storyOf(path, lines, first, last)]);
   const addresses = [...new Set(story.parts.flatMap((part) => (part.kind === "picture" ? [part.address] : [])))];
   const pictures = new Map(await Promise.all(addresses.map(async (address) => [address, await load(address)] as const)));
-  if (dialog.open) new Sharing(dialog, story, pictures, measure, (line) => plainWords(lines[line]!) || "Picture");
-}
-
-function closeButton(): HTMLButtonElement {
-  const button = iconButton("close", "Close", () => button.closest("dialog")!.close());
-  return button;
+  if (dialog.open) wait.replaceWith(...new Sharing(dialog, story, pictures, measure, (line) => plainWords(lines[line]!) || "Picture").parts);
 }
 
 class Sharing {
@@ -45,6 +38,7 @@ class Sharing {
   private readonly wishes: Wishes = { fill: false, from: FROM_TOP, together: true, lines: null };
   private readonly view = el("div", { class: "share-view" });
   private readonly side = el("div", { class: "share-side" });
+  readonly parts = [this.view, this.side];
   private readonly status = el("p", { class: "share-status", role: "status" });
   private readonly tooLong: boolean;
   private readonly several: boolean;
@@ -62,7 +56,6 @@ class Sharing {
     this.several = this.layout.sheets.length > 1;
     if (this.tooLong) this.wishes.lines = this.firstLines();
     this.view.onpointerdown = (event) => this.move(event);
-    dialog.replaceChildren(this.view, this.side, closeButton());
     this.show();
   }
 
@@ -109,7 +102,7 @@ class Sharing {
     Object.assign(canvas, { role: "img", ariaLabel: sheets.length > 1 ? `Picture ${this.at + 1} of ${sheets.length}` : "The picture to share" });
     canvas.classList.toggle("movable", this.wishes.fill && this.layout.canFill);
     const turn = (by: number) => ((this.at += by), this.showSheet());
-    const [back, forward] = [iconButton("back", "Picture before", () => turn(-1)), iconButton("forward", "Next picture", () => turn(1))];
+    const [back, forward] = [iconButton("back", "Picture before", () => turn(-1), { size: "middle" }), iconButton("forward", "Next picture", () => turn(1), { size: "middle" })];
     back.disabled = this.at === 0;
     forward.disabled = this.at === sheets.length - 1;
     this.view.replaceChildren(canvas, ...(sheets.length > 1 ? [el("div", { class: "share-pages" }, back, `${this.at + 1} of ${sheets.length}`, forward)] : []));
@@ -154,12 +147,11 @@ class Sharing {
     }
 
     // the clipboard holds one picture, so several are saved
-    const main = count > 1 ? button(`Save ${count} pictures`, () => this.save()) : button("Copy", () => this.copy());
-    main.classList.add("share-main");
-    const link = button("Copy a link instead", () => this.link());
+    const main = count > 1 ? button(`Save ${count} pictures`, () => this.save(), "main") : button("Copy", () => this.copy(), "main");
+    const link = button("Copy a link instead", () => this.link(), "plain");
     main.disabled = link.disabled = nothing;
-    const about = el("p", { class: "share-about" }, link, "It puts this card online. ");
-    if (settings().online.length) about.append(button("See what is online", async () => this.showOnline()));
+    const about = el("div", { class: "share-about" }, link, el("p", {}, "It puts this card online."));
+    if (settings().online.length) about.append(button("See what is online", async () => this.showOnline(), "plain"));
     parts.push(el("div", { class: "share-go" }, this.status, main, about));
     return parts;
   }
@@ -168,10 +160,10 @@ class Sharing {
   private showOnline(): void {
     const rows = settings().online.map((one) => {
       const name = one.title || "Picture";
-      const remove = iconButton("remove", `Take “${name}” offline`, () => void this.takeAway(one, remove));
+      const remove = iconButton("remove", `Take “${name}” offline`, () => void this.takeAway(one, remove), { size: "middle" });
       return el("div", { class: "share-online" }, el("button", { onclick: () => void openOutside(one.address) }, name), remove);
     });
-    const back = button("Back", async () => this.show());
+    const back = button("Back", async () => this.show(), "quiet");
     this.side.replaceChildren(el("h2", {}, "Online now"), el("p", {}, rows.length ? "Whoever has the link can see these cards." : "No card is online."), el("div", { class: "share-lines" }, ...rows), el("div", { class: "share-go" }, this.status, back));
     back.focus();
   }
@@ -266,11 +258,11 @@ class Sharing {
   }
 }
 
-function button(name: string, run: () => Promise<void>): HTMLButtonElement {
-  const one = el("button", { onclick: () => {
+function button(name: string, run: () => Promise<void>, look: "main" | "quiet" | "plain"): HTMLButtonElement {
+  const one = wordButton(name, () => {
     one.disabled = true;
     void run().finally(() => (one.disabled = false));
-  } }, name);
+  }, { look });
   one.dataset.name = name;
   return one;
 }

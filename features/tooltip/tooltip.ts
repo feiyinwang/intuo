@@ -42,7 +42,10 @@ function show(part: HTMLElement): void {
   const { tip, keys } = part.dataset;
   if (!part.isConnected) return;
   shown = el("div", { class: performance.now() - hidden < STILL_READING ? "tip next" : "tip", role: "tooltip" }, ...(tip ? [tip] : []), ...(keys ? [el("kbd", {}, shownKeys(keys))] : []));
+  // Above everything, also above an open dialog.
+  shown.popover = "manual";
   document.body.append(shown);
+  shown.showPopover();
   const [at, { offsetWidth: width, offsetHeight: height }] = [part.getBoundingClientRect(), shown];
   const above = at.top - GAP - height;
   const left = at.left + (at.width - width) / 2;

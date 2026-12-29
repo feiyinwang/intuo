@@ -43,7 +43,8 @@ async function file(app: App, wanted: string | RegExp, path = "a.md"): Promise<v
   else assert.match(now(), wanted);
 }
 
-const fan = (app: App) => app.page.locator(".fan-button.fan-combine");
+const held = (app: App, name: string) => app.page.locator(".idea.core .idea-title", { hasText: name });
+const fan = (app: App) => app.page.locator(".fan-button.choose-combine");
 /** Holds one card over another until the two buttons come. */
 async function hold(app: App, one: string, other: string): Promise<void> {
   const [from, to] = [await placeOf(loose(app, one)), await placeOf(loose(app, other))];
@@ -73,6 +74,25 @@ test("pick a card, then another: the two buttons put it inside or combine them",
   assert.equal(await loose(app, "Time").locator(".idea-tag").innerText(), "Linked to Grind");
   await app.page.getByRole("button", { name: "Undo" }).click();
   await file(app, COFFEE);
+});
+
+test("a new card is the one that is held, and Undo lets go of it", async (t) => {
+  const app = await open(t, { [TODAY]: COFFEE }, `/?note=${encodeURIComponent(TODAY)}`);
+  await loose(app, "Grind").click();
+  await meet(app, "Time");
+  await button(app, "Combine").click();
+  await app.page.keyboard.type("Fine is slow");
+  await app.page.keyboard.press("Enter");
+  await held(app, "Fine is slow").waitFor();
+  assert.deepEqual(await names(app), ["Heat"], "the two it was made from are behind it");
+  await loose(app, "Heat").dragTo(app.page.locator(".map-slot"));
+  assert.deepEqual(await app.page.locator(".meet-title").allInnerTexts(), ["Heat", "Fine is slow"]);
+  await app.page.keyboard.press("Escape");
+  await app.page.getByRole("button", { name: "Undo" }).click();
+  await file(app, COFFEE, TODAY);
+  await loose(app, "Grind").waitFor();
+  assert.deepEqual(await names(app), ["Grind", "Time", "Heat"]);
+  assert.equal(await app.page.locator(".notice").count(), 0, "nobody is told that it was deleted");
 });
 
 test("dragging does the same: a rest opens the buttons, a quick drop goes inside, the slot combines", async (t) => {
@@ -295,7 +315,7 @@ test("a file that isn't plain text can be looked at, not changed", async (t) => 
   await loose(app, "b").click();
   assert.equal(await app.page.locator(".map-slot").innerText(), "This note can only be read");
   await app.page.locator(".map-queue .idea").first().click();
-  assert.equal(await app.page.locator(".map-choice").count(), 0);
+  assert.equal(await app.page.locator(".map .choice-button").count(), 0);
 });
 
 test("a picture is shown, and a card that is a link opens its page", async (t) => {
@@ -315,9 +335,10 @@ test("the map stays with a note that gets another name", async (t) => {
   await app.page.keyboard.press("ControlOrMeta+p");
   await app.page.keyboard.type("Rename this");
   await app.page.keyboard.press("Enter");
-  await app.page.getByPlaceholder("New name").fill("Coffee");
-  await app.page.getByText("Rename to “Coffee”").click();
-  await app.page.locator(".face-button", { hasText: "Back to Coffee" }).waitFor();
+  await app.page.locator(".map .title-hint").waitFor();
+  await app.page.keyboard.type("Coffee");
+  await app.page.keyboard.press("Enter");
+  await app.page.locator(":is(.page-head, .map-head) .button", { hasText: "Back to Coffee" }).waitFor();
 });
 
 test("everything fits a phone, and two taps let cards meet", async (t) => {
@@ -371,7 +392,7 @@ test("two cards of different pages are combined on today's page", async (t) => {
   await app.page.keyboard.type("Both need time");
   await app.page.keyboard.press("Enter");
   await file(app, /^- Bread \^(\w{6})\n\t- slow night\n- Walks \^walk\n.*\n- Both need time\n\t- From \[\[a#\^\w{6}\|Time\]\] and \[\[#\^\1\|Bread\]\]\n$/, TODAY);
-  await loose(app, "Both need time").waitFor();
+  await held(app, "Both need time").waitFor();
   await app.page.getByRole("button", { name: "Undo" }).click();
   await file(app, DAY, TODAY);
   await file(app, COFFEE);
@@ -433,7 +454,7 @@ test("a page's map has the cards of others that link to it, and those that only 
   });
   t.after(() => app.close());
   await app.start("/?note=Coffee.md");
-  await app.page.locator(".face-button").click();
+  await app.page.locator(":is(.page-head, .map-head) .button").click();
   await app.page.locator(".map-apart").waitFor();
   assert.deepEqual(await names(app), ["Grind", "Time", "Bitter", "Slow heat, as in Coffee"]);
   assert.equal(await app.page.locator(".map-apart").innerText(), "From other pages");
@@ -456,7 +477,7 @@ test("a page's map has the cards of others that link to it, and those that only 
   await button(app, "Combine").click();
   await app.page.keyboard.type("Fast is sour");
   await app.page.keyboard.press("Enter");
-  await loose(app, "Fast is sour").waitFor();
+  await held(app, "Fast is sour").waitFor();
 });
 
 test("a second click on a card or a dot goes into it", async (t) => {
@@ -491,7 +512,7 @@ test("a click shows one card, and the next click another, while the map stays", 
   await loose(app, "a").click();
   await loose(app, "f").click();
   assert.deepEqual([await core(), await names(app)], [["f"], ["a"]]);
-  assert.equal(await app.page.locator(".map-choice").count(), 0);
+  assert.equal(await app.page.locator(".map .choice-button").count(), 0);
   await dot(app, "f");
   assert.deepEqual(await core(), ["f"], "a click on the shown one changes nothing");
   const ground = () => app.page.locator(".map-ground").getAttribute("d");

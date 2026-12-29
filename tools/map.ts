@@ -59,13 +59,15 @@ export function buildMap(): { features: Feature[]; problems: string[] } {
     const feature = features.get(folder)!;
     const text = read(path);
     const isTest = /\.test\.ts$/.test(path);
+    // A story shows a part and is not in the app.
+    if (/\.stories\.ts$/.test(path)) continue;
     if (isTest || text.includes("#[cfg(test)]\nmod tests")) feature.tests.push(path);
     if (isTest) continue;
     feature.lines += text.split("#[cfg(test)]\nmod tests")[0]!.split("\n").filter((line) => line.trim()).length;
     for (const target of imports(path, text)) {
       const used = ownerOf(target);
       if (!used || used === folder) continue;
-      if (used.startsWith("plugins/") && !folder.startsWith("plugins/") && folder !== "app") problems.push(`${path} uses the plugin ${used}`);
+      if (used.startsWith("plugins/") && !folder.startsWith("plugins/") && !["app", "tools"].includes(folder)) problems.push(`${path} uses the plugin ${used}`);
       feature.uses.push(used);
     }
   }

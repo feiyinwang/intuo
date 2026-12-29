@@ -1,5 +1,5 @@
-import { type Choice, CHOICES, choiceSign, Rest } from "../../features/cards/fan.ts";
-import { el, iconButton } from "../../features/look/dom.ts";
+import { type Choice, choiceButton, Rest } from "../../features/cards/fan.ts";
+import { el, iconButton, wordButton } from "../../features/look/dom.ts";
 import { appear, arrive, calm, comeFrom } from "../../features/look/motion.ts";
 import type { Face } from "./tree.ts";
 
@@ -119,7 +119,7 @@ export class Board {
     this.fill();
     this.queue.scrollTop = top;
     requestAnimationFrame(() => this.grow());
-    if (scene.second) this.slot.querySelector<HTMLElement>(".fan-combine")!.focus({ preventScroll: true });
+    if (scene.second) this.slot.querySelector<HTMLElement>(".choose-combine")!.focus({ preventScroll: true });
 
     if (focused && !this.dom.contains(document.activeElement)) this.cards.get(Number(focused))?.focus({ preventScroll: true });
     if (!places.size) return;
@@ -184,11 +184,11 @@ export class Board {
       ? [...(inside ? [el("button", { class: "idea-step", onclick: () => on.enter(id) }, `${inside} inside ›`)] : []), ...(face.page ? [el("button", { class: "idea-step", onclick: () => on.openPage(face.page) }, "Open its page ›")] : [])]
       : [];
     const tag = !core && idea.tag ? [el("div", { class: "idea-tag" }, idea.tag)] : [];
-    const front = el("div", { class: "idea-front" }, ...picture, ...(title.textContent ? [title] : []), ...words, ...(steps.length ? [el("div", { class: "idea-steps" }, ...steps)] : []), ...tag);
+    const front = el("div", { class: "idea-front card-frame" }, ...picture, ...(title.textContent ? [title] : []), ...words, ...(steps.length ? [el("div", { class: "idea-steps" }, ...steps)] : []), ...tag);
     const card = el("div", { class: how === "card" ? "idea" : `idea ${how}`, role: core ? "group" : "button", tabIndex: core ? -1 : 0, ariaLabel: face.title || "Picture" }, ...(inside ? [el("span", { class: "idea-sheet" })] : []), front);
     card.dataset.idea = `${id}`;
     if (id === this.scene!.second?.id) card.classList.add("near");
-    if (core && this.scene!.canClose) card.append(iconButton("close", "Put it back", on.close));
+    if (core && this.scene!.canClose) card.append(iconButton("close", "Put it back", on.close, { size: "roomy" }));
     if (!core) {
       card.onclick = () => on.pick(id);
       card.onkeydown = (event) => {
@@ -208,7 +208,7 @@ export class Board {
   private showSlot({ slot, held, second }: Scene): void {
     if (held && second) {
       this.slot.dataset.is = "choose";
-      const choose = (how: Choice) => el("button", { class: `map-choice fan-${how}`, onclick: () => this.on.join(second.id, held.id, how) }, choiceSign(how), CHOICES[how]);
+      const choose = (how: Choice) => choiceButton(how, () => this.on.join(second.id, held.id, how));
       return this.slot.replaceChildren(el("b", {}, second.name), el("div", { class: "map-choices" }, choose("into"), choose("combine")));
     }
     if (!slot || this.slot.dataset.is === slot) return;
@@ -228,7 +228,7 @@ export class Board {
         event.preventDefault();
         add();
       } });
-      this.slot.replaceChildren(field, el("button", { class: "map-pill", onclick: add }, "Add"));
+      this.slot.replaceChildren(field, wordButton("Add", add, { small: true }));
     }
     if (focused) this.slot.querySelector<HTMLElement>(".map-choose")?.focus({ preventScroll: true });
   }
@@ -236,7 +236,7 @@ export class Board {
   private showParagraphs({ paragraphs }: Scene): void {
     this.paragraphs.hidden = !paragraphs;
     this.paragraphs.replaceChildren(...(paragraphs?.text ?? []).map((text) => el("p", {}, text)));
-    if (paragraphs?.change) this.paragraphs.append(el("div", { class: "map-split" }, el("button", { class: "map-pill main", onclick: this.on.split }, "Make each paragraph a card"), "Your words stay the same."));
+    if (paragraphs?.change) this.paragraphs.append(el("div", { class: "map-split" }, wordButton("Make each paragraph a card", this.on.split, { look: "main" }), "Your words stay the same."));
   }
 
   /** Follows the pointer with a card until it is let go. */

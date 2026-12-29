@@ -1,4 +1,4 @@
-import { el } from "../look/dom.ts";
+import { el, wordButton } from "../look/dom.ts";
 import { addressOf, picturesIn } from "../pictures/picture.ts";
 import { titleAndRest } from "../write/title-and-rest.ts";
 
@@ -15,13 +15,13 @@ function lying(path: string, text: string): HTMLElement {
   const picture = text.split("\n").flatMap(picturesIn)[0];
   const image = picture && el("img", { src: addressOf(path, picture.source), alt: "" });
   if (image) image.onerror = () => image.remove();
-  return el("div", { class: "meet-card" }, ...(image ? [image] : []), el("div", { class: "meet-title" }, title), ...rest.slice(0, LINES).map((words) => el("p", {}, words.slice(0, 200))));
+  return el("div", { class: "meet-card card-frame still" }, ...(image ? [image] : []), el("div", { class: "meet-title" }, title), ...rest.slice(0, LINES).map((words) => el("p", {}, words.slice(0, 200))));
 }
 
 /** The two cards, and below them the one question with one field and one button. */
 export function question({ cards, words, linked }: Asked, on: On): Question {
   const lie = cards.map(({ path, text }) => lying(path, text));
-  const done = el("button", { class: "meet-done", onclick: () => on.end(field.value.trim()) });
+  const done = wordButton("", () => on.end(field.value.trim()), { look: "main" });
   const fit = () => {
     done.textContent = field.value.trim() || linked ? "Make a card" : "Just link them";
     done.disabled = linked && !field.value.trim();
@@ -34,7 +34,7 @@ export function question({ cards, words, linked }: Asked, on: On): Question {
     { class: "meet-ask", role: "dialog", ariaLabel: ASK },
     el("h2", {}, ASK),
     field,
-    el("div", { class: "meet-row" }, el("button", { class: "meet-back", onclick: on.back }, "Put them back"), done),
+    el("div", { class: "meet-row" }, wordButton("Put them back", on.back, { look: "plain" }), done),
   );
   const dom = el("div", { class: "meet" }, el("div", { class: "meet-cards" }, ...lie), ask);
   dom.onkeydown = (event) => {

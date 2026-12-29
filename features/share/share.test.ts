@@ -33,7 +33,7 @@ test("a card is copied as a picture with its words, can be saved too, and the no
   const app = await share(t, text);
   await button(app, "Copy").click();
   await app.page.getByText("Copied. Paste it anywhere.").waitFor();
-  assert.equal(await app.page.locator(".share").count(), 0);
+  await app.page.locator(".share").waitFor({ state: "detached" });
   const copied = await app.page.evaluate(async () => {
     const [item] = await navigator.clipboard.read();
     const { width, height } = await createImageBitmap(await item!.getType("image/png"));

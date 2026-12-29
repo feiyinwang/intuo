@@ -32,9 +32,9 @@ function cardButtons(view: EditorView, title: string, from: () => number, add: (
   return el(
     "div",
     { class: "card-tools" },
-    iconButton("remove", "Delete card", (event) => (event.stopPropagation(), deleteCard(view, from()))),
-    iconButton("share", "Share card", (event) => (event.stopPropagation(), share(view, from()))),
-    iconButton("add", `Add to ${title}`, (event) => (event.stopPropagation(), add(view, from()))),
+    iconButton("remove", "Delete card", (event) => (event.stopPropagation(), deleteCard(view, from())), { size: "middle", main: true }),
+    iconButton("share", "Share card", (event) => (event.stopPropagation(), share(view, from())), { size: "middle", main: true }),
+    iconButton("add", `Add to ${title}`, (event) => (event.stopPropagation(), add(view, from())), { size: "middle", main: true }),
   );
 }
 
@@ -102,7 +102,7 @@ export class CardRow extends WidgetType {
       ...sheets(lines.length, behind.length),
       el(
         "div",
-        { class: "card-front" },
+        { class: "card-front card-frame" },
         ...(image ? [image] : behind.length ? [picturesBehind(path, behind)] : []),
         el("div", { class: "card-title" }, title),
         ...(rest.length ? [el("div", { class: "card-preview" }, ...rest.slice(0, PREVIEW_LINES).map((words) => el("p", {}, words.slice(0, PREVIEW_LETTERS))))] : []),

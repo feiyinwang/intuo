@@ -12,7 +12,7 @@ import { engine } from "../../features/engine-link/link.ts";
 import { pathOf } from "../../features/links/follow.ts";
 import { moveAcross } from "../../features/links/move-across.ts";
 import { el } from "../../features/look/dom.ts";
-import { notice } from "../../features/notice/notice.ts";
+import { failed, notice } from "../../features/notice/notice.ts";
 import type { Page } from "../../features/page/page.ts";
 import { titleOf } from "../../features/page/title.ts";
 import { faceButton, type OpenFace, show } from "../../features/panes/panes.ts";
@@ -137,7 +137,8 @@ class MapView {
     },
     say: (words) => this.page.view.state.facet(cardEvents).forEach(({ say }) => say(words)),
     closed: () => this.dom.focus({ preventScroll: true }),
-    made: (note) => void note.settled().then(() => this.bring()),
+    made: (note) => void this.holdNew(note),
+    undone: () => this.refresh(true),
   });
 
   constructor(page: Page) {
@@ -390,6 +391,18 @@ class MapView {
     else this.go(tree.dot(id).parent, id, null, FIRST);
   }
 
+  /** A card that was just made, the last of its note, is held next. One of another page first has to come on the map. */
+  private async holdNew(note: OpenNote): Promise<void> {
+    const { clicked } = this;
+    this.query = "";
+    if (note !== this.sources[0]!.note) await note.settled();
+    else this.refresh(true);
+    await this.bring();
+    const page = this.idAt({ note, line: -1 });
+    const made = page === null ? undefined : this.tree.dot(page).kids.at(-1);
+    if (made !== undefined && this.clicked === clicked && (page === NOTE || this.outside.includes(made))) this.go(NOTE, made, null, FIRST);
+  }
+
   /** Puts the cards of another level on the table, and a held one can meet them. The top one is a single dot, and a click on it goes up. */
   private lay(plate: number): void {
     const { root, held } = this.place;
@@ -532,7 +545,7 @@ class MapView {
     try {
       this.finish(told, await moveAcross({ ...one, card: card(one) }, { ...other, card: card(other) }));
     } catch (error) {
-      notice(`Not moved: ${error instanceof Error ? error.message : error}`);
+      failed("Not moved", error);
     }
   }
 

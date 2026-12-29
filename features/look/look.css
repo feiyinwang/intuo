@@ -11,37 +11,10 @@
   font-display: swap;
 }
 
-
 :root {
   color-scheme: light dark;
   --text-font: "Inter", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
   --title-font: "Bodoni Moda", "Songti SC", "Noto Serif CJK SC", serif;
-  --paper: light-dark(#ffffff, #161513);
-  --frame: light-dark(#f2f1f0, #0f0e0d);
-  --hover: light-dark(#e4e3e0, #2a2927);
-  --sheet: light-dark(#ffffff, #292725);
-  --line-strong: light-dark(#c9c7c2, #4a4844);
-  --card: light-dark(#f7f6f4, #21201f);
-  --ink: light-dark(#0f0e0d, #fafaf9);
-  --ink-soft: light-dark(#706d66, #8f8b85);
-  --line: light-dark(#e4e2de, #34332f);
-  --leaf: light-dark(#f7f6f4, #211f1d);
-  --edge: light-dark(rgb(40 34 26 / 0.09), rgb(255 245 235 / 0.09));
-  --shade: light-dark(rgb(40 34 26 / 0.24), rgb(0 0 0 / 0.5));
-  --deep-shade: light-dark(rgb(40 34 26 / 0.4), rgb(0 0 0 / 0.5));
-  --float: 0 18px 40px -12px light-dark(rgb(40 34 26 / 0.24), rgb(0 0 0 / 0.7)), 0 2px 6px -2px light-dark(rgb(40 34 26 / 0.08), rgb(0 0 0 / 0.4));
-  --veil: light-dark(rgb(255 255 255 / 0.84), rgb(22 21 19 / 0.84));
-  --page-edge: light-dark(#e0dfdd, #272622);
-  --rim: light-dark(#cccac6, #33312c);
-  --count: light-dark(#33312c, #cccac6);
-  --focus: #3786c3;
-  --strong: light-dark(#0f0e0d, #fafaf9);
-  --on-strong: light-dark(#fafaf9, #0f0e0d);
-  --quiet: light-dark(#706d66, #8f8b85);
-  --soft-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --press: transform 160ms var(--out);
-  --out: cubic-bezier(0.23, 1, 0.32, 1);
-  --selection: light-dark(#dcd9d2, #45433d);
 }
 
 * { box-sizing: border-box; }
@@ -54,13 +27,46 @@ button, .pressable { transition: var(--press); }
 @media (prefers-reduced-motion: no-preference) { :is(button, .pressable):active:not(:disabled, :has(button:active)) { transform: scale(0.97); } }
 :focus-visible { outline: 2px solid var(--ink-soft); outline-offset: 1px; }
 .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.icon-button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--ink-soft); flex: none; }
+.icon-button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--corner-part); color: var(--ink-soft); flex: none; }
+.icon-button:is(.size-middle, .size-large) { width: 32px; height: 32px; border-radius: 50%; }
+.icon-button.size-large { width: 44px; height: 44px; color: var(--ink); & .icon { width: 20px; height: 20px; } }
+@media (max-width: 700px) { .icon-button.size-roomy { width: 44px; height: 44px; } }
 .icon-button:hover { background: var(--hover); color: var(--ink); }
 .icon-button:disabled { opacity: 0.35; background: none; }
+.icon-button.main { border-radius: 50%; background: var(--strong); color: var(--on-strong); }
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; min-height: var(--button); padding: 0 16px; border-radius: var(--corner-full);
+  font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0; text-indent: 0; white-space: nowrap;
+  &:disabled { opacity: 0.35; }
+  &.small { min-height: 32px; padding: 0 12px; }
+  &.main { background: var(--strong); color: var(--on-strong); }
+  &.quiet { background: color-mix(in srgb, var(--ink) 9%, transparent); &:hover { background: color-mix(in srgb, var(--ink) 15%, transparent); } }
+  &.plain { color: var(--ink-soft); font-weight: 500; &:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); } }
+}
+/* Off, on whatever it stands. */
+:is(.button, .icon-button).main:disabled { opacity: 1; background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink-soft); }
+@media (pointer: coarse) { .button { min-height: 44px; } }
+
+/* A card, wherever it is shown. One that lies still has no shadow. */
+.card-frame { border-radius: var(--corner-card); background: var(--sheet); box-shadow: var(--rest); &.still { background: var(--card); box-shadow: none; } }
+:is(.aimed, .drop-into, .near) > .card-frame { box-shadow: var(--target); }
 
 .popup {
   position: fixed; inset: auto; margin: 0; z-index: 30; max-width: min(420px, calc(100vw - 16px)); max-height: 50vh; overflow: auto; padding: 6px;
-  background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 28px #0002;
+  background: var(--paper); color: var(--ink); border: 0; border-radius: var(--corner-panel); box-shadow: var(--raised);
 }
 
+.dialog {
+  width: min(520px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 32px); margin: auto; padding: 20px 24px 24px; border: 0; border-radius: var(--corner-sheet);
+  background: var(--sheet); color: var(--ink); box-shadow: var(--raised); animation: grow 200ms var(--soft-out);
+  &:focus { outline: none; }
+  &::backdrop { background: var(--veil); }
+  & > .icon-button { position: absolute; inset: 18px 18px auto auto; }
+  & h2 { margin: 0; padding-inline-end: 40px; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; }
+  & p { margin: 8px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .dialog { animation: none; } }
+
+@keyframes grow { from { opacity: 0; transform: translateY(-5px) scale(0.96); } }
 @keyframes appear { from { opacity: 0; } }

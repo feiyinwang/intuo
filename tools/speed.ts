@@ -83,7 +83,7 @@ for (const [note, lines] of [["Usual.md", 60], ["Long.md", 9277], ["Wide.md", 74
   const [opens, holds, finds, enters] = await page.evaluate(async ([note, runs]) => {
     const { show } = (window as unknown as { intuo: { show(path: string): Promise<void> } }).intuo;
     await show(note);
-    const turn = document.querySelector<HTMLButtonElement>(".pane.active .face-button")!;
+    const turn = document.querySelector<HTMLButtonElement>(".pane.active .page-head .button")!;
     const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
     const opens: number[] = [];
     const holds: number[] = [];

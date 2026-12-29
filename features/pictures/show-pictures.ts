@@ -32,7 +32,7 @@ class Shown extends WidgetType {
     image.onerror = () => image.replaceWith(el("span", { class: "no-picture" }, `Picture not found: ${this.source}`));
     image.onclick = () => showLarge(image.src, this.source);
     const holder = el("span", { class: "picture-holder" }, image);
-    if (this.showing === "as a thing") holder.append(iconButton("close", "Delete picture", () => remove(view, view.posAtDOM(holder))));
+    if (this.showing === "as a thing") holder.append(iconButton("close", "Delete picture", () => remove(view, view.posAtDOM(holder)), { main: true }));
     return holder;
   }
   override ignoreEvent(event: Event): boolean {

@@ -6,7 +6,7 @@ import { cardEvents } from "../cards/card-actions.ts";
 import { cards } from "../cards/cards.ts";
 import { engine } from "../engine-link/link.ts";
 import { el } from "../look/dom.ts";
-import { notice } from "../notice/notice.ts";
+import { failed, notice } from "../notice/notice.ts";
 import { openNote } from "../saving/open-note.ts";
 import { editor } from "../write/editor.ts";
 import { titleOf } from "./title.ts";
@@ -23,7 +23,7 @@ export function extendPages(more: (path: string) => Extension): void {
 
 export async function openPage(path: string): Promise<Page> {
   const [note, draft] = await Promise.all([openNote(path), engine("draft", { path })]);
-  note.onTrouble = (error) => notice(`Not saved yet: ${error instanceof Error ? error.message : error}. Your words are kept, and I'll try again.`);
+  note.onTrouble = (error) => failed("Not saved yet", error, "Your words are kept, and Intuo tries again.");
   const dom = el("article", { class: "page" });
   const events = cardEvents.of({
     aimed: (write) => box.aim(write),

@@ -1,5 +1,5 @@
 import { openOutside, update, versionNews } from "../engine-link/link.ts";
-import { el, iconButton } from "../look/dom.ts";
+import { el, iconButton, wordButton } from "../look/dom.ts";
 
 const OFTEN = 20 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
@@ -31,11 +31,11 @@ function offer(version: string, changes: string[], keep: () => Promise<unknown>)
       await keep();
       await update();
     } catch {
-      const download = el("button", { class: "update-go", onclick: () => (close(), openOutside("https://github.com/feiyinwang/intuo/releases/latest")) }, "Download");
+      const download = wordButton("Download", () => (close(), openOutside("https://github.com/feiyinwang/intuo/releases/latest")), { look: "main" });
       card("", "The update didn’t work", el("p", {}, "Nothing changed. You can download it instead."), el("div", { class: "update-row" }, download));
     }
   };
-  const row = el("div", { class: "update-row" }, el("button", { class: "update-go", onclick: get }, "Update"), el("button", { class: "update-later", onclick: close }, "Later"));
+  const row = el("div", { class: "update-row" }, wordButton("Update", get, { look: "main" }), wordButton("Later", close, { look: "plain" }));
   card("", `Intuo ${version} is ready`, el("ul", {}, ...changes.map((change) => el("li", {}, change))), row);
 }
 

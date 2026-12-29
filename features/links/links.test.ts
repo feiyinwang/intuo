@@ -97,7 +97,7 @@ test("a number shows who mentions the paragraph, and Insert links back", async (
   assert.match(await mention.innerText(), /Shop\s+The harbour bike shop is open/);
   await mention.getByRole("button", { name: "Insert" }).click();
   await saved(app, "Ideas/Trip.md", NOTES["Ideas/Trip.md"].replace("harbour.", "harbour. [[Shop]]"));
-  await app.page.locator(".page-title .link-count").click();
+  await app.page.locator(".page-head .link-count").click();
   await app.page.locator(".mention-words").click();
   await title(app, "Shop");
 });
