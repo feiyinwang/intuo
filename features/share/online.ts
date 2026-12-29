@@ -14,7 +14,7 @@ export async function linkTo({ title, words, pictures }: Card): Promise<Online> 
   const mark = markOf(JSON.stringify(card));
   let one = settings().online.find((one) => one.mark === mark);
   if (!one) {
-    const key = [...crypto.getRandomValues(new Uint8Array(32))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    const key = newKey();
     one = { address: await engine("putOnline", { card: { ...card, key } }), key, title: card.title, mark };
     changeSettings({ online: [one, ...settings().online] });
   }
@@ -36,7 +36,7 @@ export async function toJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
   throw new Error("the picture is too large");
 }
 
-async function base64(blob: Blob): Promise<string> {
+export async function base64(blob: Blob): Promise<string> {
   const reader = new FileReader();
   await new Promise((resolve, reject) => {
     reader.onload = resolve;
@@ -46,8 +46,11 @@ async function base64(blob: Blob): Promise<string> {
   return (reader.result as string).split(",")[1]!;
 }
 
+/** Who has it can change what it was made for. */
+export const newKey = () => [...crypto.getRandomValues(new Uint8Array(32))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+
 /** Tells one card from another: two numbers of 32 bits, mixed from every sign. */
-function markOf(text: string): string {
+export function markOf(text: string): string {
   let [a, b] = [0xdeadbeef, 0x41c6ce57];
   for (let at = 0; at < text.length; at++) {
     const sign = text.charCodeAt(at);

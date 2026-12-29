@@ -7,7 +7,7 @@ export type Change = { from: number; to: number; insert: string };
 export type Typed = { changes: Change[]; length: number };
 export type Saved = { changes: Change[]; gone: boolean };
 export type Hit = { path: string; line: string; number: number };
-export type Settings = { dailyFolder: string; pinned: string[]; open: string[]; sidebar: boolean; calendar: boolean; online: Online[] };
+export type Settings = { dailyFolder: string; pinned: string[]; open: string[]; sidebar: boolean; calendar: boolean; online: Online[]; askedOn: string; askedFor: string[] };
 /** A card with a link. `key` takes it away again, and the same card has the same `mark`. */
 export type Online = { address: string; key: string; title: string; mark: string };
 
@@ -36,6 +36,10 @@ type Calls = {
   webPage: [{ address: string }, WebPage | null];
   putOnline: [{ card: { key: string; title: string; words: string; pictures: string[] } }, string];
   takeOffline: [{ address: string; key: string }, null];
+  askSite: [{ method: "PUT" | "POST" | "DELETE"; place: string; body: object }, unknown];
+  shared: [Record<never, never>, unknown[]];
+  keepShared: [{ id: string; shared: object }, null];
+  forgetShared: [{ id: string }, null];
   settings: [Record<never, never>, Settings];
   changeSettings: [{ settings: Settings }, null];
 };
@@ -152,6 +156,13 @@ export function onChangedOutside(tell: (paths: string[]) => void): () => void {
   const hear = (event: Event) => tell((event as CustomEvent<string[]>).detail);
   addEventListener("changed-outside", hear);
   return () => removeEventListener("changed-outside", hear);
+}
+
+/** Someone clicked on a shared page to keep a card. Tells its address, also when that is what started the app. */
+export function onKeep(tell: (address: string) => void): void {
+  if (!onMac) return void addEventListener("keep", (event) => tell((event as CustomEvent<string>).detail));
+  const ask = async () => (await invoke<string[]>("wanted")).forEach(tell);
+  void listen("keep", ask).then(ask);
 }
 
 /** Someone picked a command in the menu of the computer. */

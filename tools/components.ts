@@ -78,6 +78,7 @@ export const OTHER_BUTTONS: Record<string, { count: number; what: string }> = {
   "features/link-chips/link-chips.ts": { count: 2, what: "a chip, a link with its picture" },
   "features/links/backlinks.ts": { count: 2, what: "a number, a sentence that links here" },
   "features/share/share.ts": { count: 3, what: "lines to tick, choices, a card that is online" },
+  "features/share-note/share-note.ts": { count: 2, what: "what readers see of all cards, or of one" },
   "features/sidebar/sidebar.ts": { count: 1, what: "a row" },
   "plugins/map/board.ts": { count: 4, what: "steps into a card, the empty place" },
   "plugins/map/invite.ts": { count: 1, what: "a sentence of another note" },

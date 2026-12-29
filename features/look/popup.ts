@@ -8,7 +8,8 @@ export function popup(place: DOMRect, content: Node[], look: string, closes: "au
   const dom = el("div", { class: `popup ${look}` }, ...content);
   dom.popover = closes;
   dom.addEventListener("toggle", (event) => (event as ToggleEvent).newState === "closed" && dom.remove());
-  document.body.append(dom);
+  // Beside an open window everything is out of reach.
+  ([...document.querySelectorAll("dialog:modal")].at(-1) ?? document.body).append(dom);
   dom.showPopover();
   putBeside(dom, place);
   return dom;

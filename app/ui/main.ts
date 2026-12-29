@@ -3,18 +3,22 @@ import { leaveCard, toggleAlone, toggleText } from "../../features/cards/card-ac
 import { addCommands, commandButton, pickCommand, runCommand } from "../../features/commands/commands.ts";
 import { combineCards } from "../../features/combine/combine.ts";
 import { showToday } from "../../features/daily/daily.ts";
-import { chooseFolder, onChangedOutside, onFullScreen, onLeaving, onMenu } from "../../features/engine-link/link.ts";
+import { chooseFolder, onChangedOutside, onFullScreen, onKeep, onLeaving, onMenu } from "../../features/engine-link/link.ts";
 import { links } from "../../features/links/links.ts";
 import { find, findInNote } from "../../features/find/find.ts";
 import { el, icon } from "../../features/look/dom.ts";
 import { extendPages } from "../../features/page/page.ts";
-import { activePage, closePane, goBack, goForward, onPanes, panesElement, show } from "../../features/panes/panes.ts";
+import { activePage, addPaneTool, closePane, goBack, goForward, onPanes, panesElement, show } from "../../features/panes/panes.ts";
 import { openNotes } from "../../features/saving/open-note.ts";
 import { watchFolder } from "../../features/missing-folder/missing-folder.ts";
 import { newNote, searchNotes } from "../../features/search/search.ts";
 import { deleteNote, renameNote } from "../../features/moving/moving.ts";
 import { choosePictures } from "../../features/pictures/add-pictures.ts";
 import { pictures } from "../../features/pictures/pictures.ts";
+import { lookForChanges, noteTyped, shareButton, watchAsks } from "../../features/share-note/asked.ts";
+import { keepCard } from "../../features/share-note/keep-card.ts";
+import { notesOnline } from "../../features/share-note/notes-online.ts";
+import { shareNote } from "../../features/share-note/share-note.ts";
 import { changeSettings, loadSettings } from "../../features/settings/settings.ts";
 import { sidebar, togglePin } from "../../features/sidebar/sidebar.ts";
 import { showSoftwareMap } from "../../features/software-map/software-map.ts";
@@ -24,9 +28,11 @@ import { bullets, heading, mark, numbers, plain, quote, toDo, webLink } from "..
 import { addMap, mapInvite, mapLinks } from "../../plugins/map/plugin.ts";
 import { redo, undo } from "@codemirror/commands";
 import type { StateCommand } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 
-extendPages((path) => [links(path), pictures(path, "with its text"), find, combineCards(path), mapLinks(path), mapInvite(path)]);
+extendPages((path) => [links(path), pictures(path, "with its text"), find, combineCards(path), mapLinks(path), mapInvite(path), EditorView.updateListener.of(({ docChanged }) => void (docChanged && noteTyped(path)))]);
 addMap();
+addPaneTool(() => shareButton(() => activePage() && void shareNote(activePage()!.path)));
 const keepAll = async () => Promise.all((await openNotes()).map((note) => note.keepNow()));
 await watchFolder(keepAll, () => activePage()?.focus());
 const settings = await loadSettings();
@@ -71,6 +77,8 @@ addCommands(
   { name: "Undo in this note", run: onPage(({ view }) => undo(view)) },
   { name: "Redo in this note", run: onPage(({ view }) => redo(view)) },
   { name: "Find in this note", keys: ["Mod-f", "Mod-Alt-f"], run: onPage(({ view }) => findInNote(view)) },
+  { name: "Share this note", run: onPage((page) => void shareNote(page.path)) },
+  { name: "Notes that are online", run: () => void notesOnline() },
   { name: "Rename this note", run: renameNote },
   { name: "Delete this note", run: () => void deleteNote() },
   write("Bold", "Mod-b", mark("**")),
@@ -120,6 +128,7 @@ addEventListener("keydown", (event) => {
 onPanes((paths) => {
   changeSettings({ open: paths });
   refreshSides();
+  for (const path of paths) void lookForChanges(path).catch(() => {});
 });
 onChangedOutside(async (paths) => {
   for (const note of await openNotes()) if (paths.includes(note.path)) void note.refresh();
@@ -128,6 +137,8 @@ onChangedOutside(async (paths) => {
 onLeaving(keepAll);
 onMenu(runCommand);
 watchVersions(keepAll);
+onKeep((address) => void keepCard(address));
+watchAsks((path) => void shareNote(path));
 
 if (import.meta.env.MODE === "measure") Object.assign(window, { intuo: { show, active: () => activePage()?.view } });
 const asked = new URLSearchParams(location.search).getAll("note");

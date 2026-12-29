@@ -153,7 +153,7 @@ async function site(t: TestContext) {
     for await (const chunk of request) chunks.push(chunk);
     if (web.down) return void answer.writeHead(503).end();
     web.sent.push({ method: request.method!, url: request.url!, body: JSON.parse(`${Buffer.concat(chunks)}`) });
-    answer.end(JSON.stringify({ address: `https://intuo.site/c/card${web.sent.length}` }));
+    answer.end(JSON.stringify({ address: `https://read.intuo.site/c/card${web.sent.length}` }));
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   process.env.INTUO_SITE = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -166,7 +166,7 @@ test("a link puts only this card online, the same card once, and it can be taken
   const app = await share(t, "- Everyone has AI now\n\t- So having it can’t be the point.\n\t- ![[wide.svg]]\n\n- Something private\n");
   await button(app, "Copy a link instead").click();
   await app.page.getByText("Link copied. This card is online now.").waitFor();
-  assert.equal(await app.page.evaluate(() => navigator.clipboard.readText()), "https://intuo.site/c/card1");
+  assert.equal(await app.page.evaluate(() => navigator.clipboard.readText()), "https://read.intuo.site/c/card1");
   const { key, ...card } = web.sent[0]!.body;
   assert.match(key, /^[0-9a-f]{64}$/);
   assert.deepEqual({ ...card, pictures: card.pictures.length }, { title: "Everyone has AI now", words: "So having it can’t be the point.", pictures: 1 });

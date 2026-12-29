@@ -15,6 +15,9 @@ pub struct Settings {
     pub calendar: bool,
     /// Cards with a link, last shared first.
     pub online: Vec<Online>,
+    /// The last day that said which cards people asked for, and those cards.
+    pub asked_on: String,
+    pub asked_for: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

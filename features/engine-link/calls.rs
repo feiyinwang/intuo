@@ -3,11 +3,12 @@ use crate::files::{Folder, has_extension};
 use crate::mentions::{mentions, peek};
 use crate::moving;
 use crate::notes::{NOTE, Notes, plain};
-use crate::online::{Card, put_online, take_offline};
+use crate::online::{Card, ask_about_note, put_online, take_offline};
 use crate::pictures::{Pictures, add};
 use crate::saving::{Saving, Typed};
 use crate::search::{Hit, alike, by_name, search};
 use crate::settings::{FILE, Settings};
+use crate::shared;
 use crate::web_page::web_page;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -90,6 +91,21 @@ pub enum Call {
     TakeOffline {
         address: String,
         key: String,
+    },
+    /// Asks the site about a note that is shared.
+    AskSite {
+        method: String,
+        place: String,
+        body: Value,
+    },
+    /// The notes that are online, as the notes folder remembers them.
+    Shared,
+    KeepShared {
+        id: String,
+        shared: Value,
+    },
+    ForgetShared {
+        id: String,
     },
     Settings,
     ChangeSettings {
@@ -181,6 +197,10 @@ impl Engine {
             Call::WebPage { address } => json!(web_page(&address)?),
             Call::PutOnline { card } => json!(put_online(&card)?),
             Call::TakeOffline { address, key } => json!(take_offline(&address, &key)?),
+            Call::AskSite { method, place, body } => ask_about_note(&method, &place, &body)?,
+            Call::Shared => json!(shared::all(&self.folder)),
+            Call::KeepShared { id, shared } => json!(shared::keep(&self.folder, &id, &shared)?),
+            Call::ForgetShared { id } => json!(shared::forget(&self.folder, &id)?),
             Call::Settings => json!(self.settings()?),
             Call::ChangeSettings { settings } => {
                 json!(self.state.stash(FILE, &serde_json::to_vec_pretty(&settings)?)?)
@@ -202,6 +222,7 @@ impl Engine {
         }
         let changed = moving::write(&self.folder, relinked, from, &to);
         self.drafts.follow(from, &to)?;
+        shared::follow(&self.folder, from, &to)?;
         let files = changed.iter().map(String::as_str).chain([from, &to]).filter(|path| !path.starts_with('.'));
         self.changed(&files.map(|path| self.folder.root().join(path)).collect::<Vec<_>>());
         Ok(json!({ "path": to, "changed": changed }))

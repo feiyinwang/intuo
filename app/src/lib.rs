@@ -1,5 +1,7 @@
 //! The window around the engine. No rules about notes live here.
 
+#[cfg(target_os = "macos")]
+mod keeping;
 #[cfg(desktop)]
 mod leaving;
 #[cfg(desktop)]
@@ -39,12 +41,16 @@ pub fn run() {
     );
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_dialog::init());
+    #[cfg(target_os = "macos")]
+    let builder = builder.manage(keeping::Wanted::default());
     let builder = builder.invoke_handler(tauri::generate_handler![
         call,
         leave,
         open_outside,
         #[cfg(desktop)]
         notes_folder::choose_folder,
+        #[cfg(target_os = "macos")]
+        keeping::wanted,
         #[cfg(target_os = "macos")]
         update::version_news,
         #[cfg(target_os = "macos")]
@@ -64,6 +70,8 @@ pub fn run() {
     app.run(|_app, _event| {
         #[cfg(desktop)]
         leaving::on_event(_app, &_event);
+        #[cfg(target_os = "macos")]
+        keeping::on_event(_app, &_event);
     });
 }
 

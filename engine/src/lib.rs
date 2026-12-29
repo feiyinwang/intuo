@@ -25,6 +25,8 @@ pub mod saving;
 pub mod search;
 #[path = "../../features/settings/settings.rs"]
 pub mod settings;
+#[path = "../../features/share-note/shared.rs"]
+pub mod shared;
 #[path = "../../features/link-chips/web_page.rs"]
 pub mod web_page;
 

@@ -118,7 +118,7 @@ mod tests {
         assert!(has_picture());
         words().unwrap_err();
 
-        let address = "https://intuo.site/c/abc234";
+        let address = "https://read.intuo.site/c/abc234";
         copy_link(address.into()).unwrap();
         assert!(!has_picture());
         assert_eq!(words().unwrap().trim_end(), address);

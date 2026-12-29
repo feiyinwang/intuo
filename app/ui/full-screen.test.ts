@@ -10,6 +10,7 @@ function macWindow(): void {
   const answer = async (name: string, args: { call?: object; event?: string; handler?: (event: unknown) => void }) => {
     if (name === "call") return (await fetch("/call", { method: "POST", body: JSON.stringify(args.call) })).json();
     if (name === "plugin:window|is_fullscreen") return full;
+    if (name === "wanted") return [];
     if (name === "plugin:event|listen") heard.set(args.event!, [...(heard.get(args.event!) ?? []), args.handler!]);
     return null;
   };

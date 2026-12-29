@@ -75,6 +75,13 @@ impl Folder {
         found
     }
 
+    /// The names of the files right in a folder, also when it is hidden. None when it isn't there.
+    pub fn names(&self, folder: &str) -> Vec<String> {
+        let entries = self.full(folder).and_then(fs::read_dir).into_iter().flatten().flatten();
+        let files = entries.filter(|entry| entry.path().is_file());
+        files.filter_map(|entry| entry.file_name().into_string().ok()).collect()
+    }
+
     pub fn is_file(&self, path: &str) -> bool {
         self.full(path).is_ok_and(|full| full.is_file())
     }

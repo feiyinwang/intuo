@@ -14,6 +14,7 @@ const row = el("main", { class: "panes" });
 const panes: Pane[] = [];
 const listeners: Listener[] = [];
 const faces: Face[] = [];
+const tools: (() => HTMLElement)[] = [];
 let active: Pane | undefined;
 
 class Pane {
@@ -29,7 +30,7 @@ class Pane {
   readonly dom = el(
     "section",
     { class: "pane" },
-    windowHandle(el("header", { class: "pane-head" }, this.back, this.forward, this.title, commandButton("close", "Close pane", "Close pane"))),
+    windowHandle(el("header", { class: "pane-head" }, this.back, this.forward, this.title, ...tools.map((make) => make()), commandButton("close", "Close pane", "Close pane"))),
     this.body,
   );
 
@@ -132,6 +133,7 @@ class Pane {
 
   private update(): void {
     this.title.textContent = this.path ? titleOf(this.path) : "";
+    this.dom.dataset.path = this.path ?? "";
     this.back.disabled = !this.past.length;
     this.forward.disabled = !this.future.length;
   }
@@ -149,6 +151,11 @@ export function panesElement(): HTMLElement {
 /** To be called before the first pane is there. */
 export function addFace(face: Face): void {
   faces.push(face);
+}
+
+/** A button at the top right of every pane. To be called before the first pane is there. The pane says in `data-path` which note it shows. */
+export function addPaneTool(make: () => HTMLElement): void {
+  tools.push(make);
 }
 
 export function turnFace(face: Face): void {
