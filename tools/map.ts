@@ -59,6 +59,8 @@ export function buildMap(): { features: Feature[]; problems: string[] } {
     const feature = features.get(folder)!;
     const text = read(path);
     const isTest = /\.test\.ts$/.test(path);
+    // A story shows a part and is not in the app.
+    if (/\.stories\.ts$/.test(path)) continue;
     if (isTest || text.includes("#[cfg(test)]\nmod tests")) feature.tests.push(path);
     if (isTest) continue;
     feature.lines += text.split("#[cfg(test)]\nmod tests")[0]!.split("\n").filter((line) => line.trim()).length;

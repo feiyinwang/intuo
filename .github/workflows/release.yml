@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [.github/workflows/release.yml, package-lock.json, Cargo.lock, "app/**", "engine/**", "features/**", "plugins/**", "!**/*.test.ts"]
+    paths: [.github/workflows/release.yml, package-lock.json, Cargo.lock, "app/**", "engine/**", "features/**", "plugins/**", "!**/*.test.ts", "!**/*.stories.ts"]
 permissions:
   contents: write
 concurrency: release

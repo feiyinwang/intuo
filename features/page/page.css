@@ -3,9 +3,8 @@
 /* While a title is typed in, the line below it says what will happen. */
 h1[contenteditable="plaintext-only"] { outline: none; user-select: text; -webkit-user-select: text; caret-color: var(--ink); cursor: text; }
 h1::selection { background: var(--selection); }
-:has(> .title-hint) { position: relative; }
 .title-hint { position: absolute; top: calc(100% - 6px); margin: 0; font-size: 12px; line-height: 16px; color: var(--ink-soft); right: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.page-head { display: flex; align-items: flex-start; gap: 16px; width: 100%; max-width: 740px; margin: 0 auto; padding: 108px 40px 6px; }
+.page-head { position: relative; display: flex; align-items: flex-start; gap: 16px; width: 100%; max-width: 740px; margin: 0 auto; padding: 108px 40px 6px; }
 .page-title { margin: 0; font: 400 36px/45px var(--title-font); min-width: 0; overflow-wrap: anywhere; }
 .page-head .button { margin-top: 3px; }
 .page-remark { max-width: 740px; margin: 0 auto; padding: 0 40px; color: var(--ink-soft); }

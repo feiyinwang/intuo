@@ -1,5 +1,5 @@
 /** Answers like the engine does, from a few invented notes in memory. Nothing is written anywhere. */
-const WALKING = "Walking and thinking.md";
+export const WALKING = "Walking and thinking.md";
 const ATTENTION = "Attention is a budget.md";
 export const CARDS = "Every kind of card.md";
 export const WORDS = "Words in every size.md";
@@ -50,8 +50,8 @@ const notes: Record<string, string> = {
   "A quiet index of everything I still want to read about cities.md": "- Jane Jacobs",
 };
 const drafts: Record<string, string> = { [CARDS]: "A line that waits to be sent\n\tand one below it" };
-const day = `${new Date().toLocaleDateString("sv")}.md`;
-notes[day] = [
+export const TODAY = `${new Date().toLocaleDateString("sv")}.md`;
+notes[TODAY] = [
   "- Coffee with Mara about the garden book",
   "\t- She wants pictures on every page",
   "\t- Ask the printer about thicker paper",
@@ -63,7 +63,7 @@ notes[day] = [
 ].join("\n");
 
 /** What the page asks the engine to say next, to show a state that is rare in real life. */
-export const pretend: { settings: { dailyFolder: string; pinned: string[]; open: string[]; sidebar: boolean; calendar: boolean }; missingFolder: string | null; news: { version: string; changes: string[] } | null } = { settings: { dailyFolder: "", pinned: [ATTENTION], open: [WALKING], sidebar: true, calendar: true }, missingFolder: null, news: null };
+export const pretend: { settings: { dailyFolder: string; pinned: string[]; open: string[]; sidebar: boolean; calendar: boolean }; missingFolder: string | null; news: { version: string; changes: string[] } | null } = { settings: { dailyFolder: "", pinned: [ATTENTION], open: [WALKING], sidebar: false, calendar: false }, missingFolder: null, news: null };
 
 type Call = { call: string; path: string; query: string; names: string[]; link: string };
 const named = (name: string) => Object.keys(notes).find((path) => path === `${name}.md`) ?? null;

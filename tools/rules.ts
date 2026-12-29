@@ -30,7 +30,6 @@ export function broken(path: string, source: string, defined: Set<string>): Foun
     over(/look: "main"/g, MAINS[path] ?? 1, no(COMPONENTS.wordButton, 1));
     all(/\bwordButton\("([^"]*)"/g, { rule: `A label has at most ${LONGEST_LABEL} characters`, fix: "Say it shorter." }, ([, label]) => label!.length > LONGEST_LABEL);
     all(/\bnotice\([^\n]*\berror\b/g, no(COMPONENTS.notice));
-    all(/\bpick\(\{[^}]*?\bvalue:/g, no(COMPONENTS.searchList));
     return found;
   }
   if (path === THEME) return found;
@@ -47,7 +46,7 @@ export function broken(path: string, source: string, defined: Set<string>): Foun
 }
 
 export function ruleProblems(write = false): string[] {
-  const paths = repositoryFiles().filter((path) => /^(app\/ui|features|plugins)\/.*\.(ts|css)$/.test(path) && !path.endsWith(".test.ts") && !path.startsWith("app/dist/"));
+  const paths = repositoryFiles().filter((path) => /^(app\/ui|features|plugins)\/.*\.(ts|css)$/.test(path) && !/\.(test|stories)\.ts$/.test(path) && !path.startsWith("app/dist/"));
   const sources = new Map(paths.map((path) => [path, readFileSync(join(ROOT, path), "utf8")]));
   const defined = new Set([...sources.values()].flatMap((source) => [...source.matchAll(/(--[\w-]+)(?=:|", )/g)].map(([name]) => name)));
   const known = (existsSync(KNOWN) ? JSON.parse(readFileSync(KNOWN, "utf8")) : {}) as Record<string, number>;
@@ -60,6 +59,8 @@ export function ruleProblems(write = false): string[] {
       if (count[key] > (known[key] ?? 0)) problems.push(`${path}:${line} ${text}\n  ${rule}. ${fix}`);
     }
   }
+  const stories = repositoryFiles().filter((path) => path.endsWith(".stories.ts")).map((path) => readFileSync(join(ROOT, path), "utf8"));
+  for (const { name } of Object.values(COMPONENTS)) if (!stories.some((story) => story.includes(`title: "Components/${name}"`))) problems.push(`${name} has no story. Add one beside it with the title "Components/${name}".`);
   const left = Object.fromEntries(Object.entries(known).flatMap(([key, most]) => (count[key] ? [[key, Math.min(most, count[key])]] : [])));
   const shorter = JSON.stringify(left) !== JSON.stringify(known);
   if (shorter && write) writeFileSync(KNOWN, `${JSON.stringify(left, null, 2)}\n`);

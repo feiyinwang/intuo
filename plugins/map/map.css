@@ -10,7 +10,7 @@
 
 .map { position: relative; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 0.85fr) minmax(0, 1fr); padding: 0 24px 16px; column-gap: 24px; background: var(--paper); font-size: 14px; outline: none; }
 .map [hidden] { display: none !important; }
-.map-head { grid-area: 1 / 1; display: flex; align-items: center; gap: 16px; min-width: 0; }
+.map-head { position: relative; grid-area: 1 / 1; display: flex; align-items: center; gap: 16px; min-width: 0; }
 .map-name { margin: 0; font: 400 36px/1.25 var(--title-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .map-trail {
   grid-area: 2 / 1; display: flex; align-items: center; min-height: 32px; margin-left: -4px; color: var(--ink-soft); white-space: nowrap; overflow: hidden;

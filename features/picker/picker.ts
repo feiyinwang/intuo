@@ -4,18 +4,16 @@ export type Choice = { title: string; detail?: string; keys?: string; pick: (bes
 
 type Options = {
   placeholder: string;
-  /** What is typed already. */
-  value?: string;
   /** Called on every key. A slow answer to old text is thrown away. */
   find: (query: string) => Choice[] | Promise<Choice[]>;
 };
 
 let close: (() => void) | undefined;
 
-export function pick({ placeholder, value = "", find }: Options): void {
+export function pick({ placeholder, find }: Options): void {
   close?.();
   const before = document.activeElement as HTMLElement | null;
-  const input = el("input", { class: "picker-input", placeholder, value, ariaLabel: placeholder, spellcheck: false, autocomplete: "off" });
+  const input = el("input", { class: "picker-input", placeholder, ariaLabel: placeholder, spellcheck: false, autocomplete: "off" });
   const list = el("div", { class: "picker-list", role: "listbox" });
   const box = el("div", { class: "picker", role: "dialog", ariaModal: "true", ariaLabel: placeholder }, input, list);
   const shade = el("div", { class: "picker-shade" }, box);
@@ -73,6 +71,5 @@ export function pick({ placeholder, value = "", find }: Options): void {
   close = leave;
   document.body.append(shade);
   input.focus();
-  input.select();
   void show();
 }

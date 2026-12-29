@@ -122,8 +122,7 @@
    "features/page"
   ],
   "usedBy": [
-   "app",
-   "tools"
+   "app"
   ],
   "tests": []
  },
@@ -189,8 +188,7 @@
   ],
   "usedBy": [
    "app",
-   "plugins/map",
-   "tools"
+   "plugins/map"
   ],
   "tests": [
    "features/combine/combine.test.ts",
@@ -214,8 +212,7 @@
    "features/panes",
    "features/sidebar",
    "features/tooltip",
-   "plugins/map",
-   "tools"
+   "plugins/map"
   ],
   "tests": []
  },
@@ -561,8 +558,7 @@
    "features/panes",
    "features/search",
    "features/sidebar",
-   "plugins/map",
-   "tools"
+   "plugins/map"
   ],
   "tests": []
  },
@@ -696,8 +692,7 @@
    "features/engine-link",
    "features/links",
    "features/moving",
-   "plugins/map",
-   "tools"
+   "plugins/map"
   ],
   "tests": [
    "features/search/search.rs"
@@ -742,8 +737,7 @@
   ],
   "usedBy": [
    "app",
-   "features/cards",
-   "tools"
+   "features/cards"
   ],
   "tests": [
    "features/share/share.test.ts"
@@ -767,8 +761,7 @@
    "features/settings"
   ],
   "usedBy": [
-   "app",
-   "tools"
+   "app"
   ],
   "tests": [
    "features/sidebar/sidebar.test.ts"
@@ -787,8 +780,7 @@
    "features/picker"
   ],
   "usedBy": [
-   "app",
-   "tools"
+   "app"
   ],
   "tests": []
  },
@@ -824,8 +816,7 @@
    "features/look"
   ],
   "usedBy": [
-   "app",
-   "tools"
+   "app"
   ],
   "tests": [
    "features/update/update.test.ts"
@@ -909,18 +900,9 @@
    "app",
    "engine",
    "features/box",
-   "features/calendar",
    "features/cards",
-   "features/combine",
-   "features/commands",
    "features/look",
    "features/notice",
-   "features/page",
-   "features/search",
-   "features/share",
-   "features/sidebar",
-   "features/software-map",
-   "features/update",
    "plugins/map"
   ],
   "usedBy": [],

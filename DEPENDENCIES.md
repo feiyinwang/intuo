@@ -17,4 +17,4 @@ Each one is here for a reason. Remove it when the reason is gone.
 | serde, serde_json | MIT or Apache-2.0 | Messages between interface and engine |
 | Inter, Bodoni Moda | OFL-1.1 | The fonts for text and titles |
 
-Only for building and checking: Vite, TypeScript, Playwright.
+Only for building and checking: Vite, TypeScript, Playwright, Storybook (shows every component by itself).
