@@ -1,4 +1,4 @@
-import { copyPicture, type Online, openOutside, savePictures, showSaved } from "../engine-link/link.ts";
+import { copyCard, type Online, openOutside, savePictures, showSaved } from "../engine-link/link.ts";
 import { el, iconButton, icon } from "../look/dom.ts";
 import { clearNotice, notice } from "../notice/notice.ts";
 import { settings } from "../settings/settings.ts";
@@ -16,7 +16,7 @@ const LONGEST_NAME = 60;
 
 type Choice = { label: string; on: boolean; off?: boolean; looks?: HTMLElement; pick: () => void };
 
-/** Shows what others will get to see, and copies or saves it. */
+/** Shows what others will get to see, and copies it. */
 export async function shareCard(path: string, lines: string[], first: number, last: number): Promise<void> {
   clearNotice();
   const dialog = el("dialog", { class: "share", ariaLabel: "Share card" }, el("div", { class: "share-wait", role: "status" }, "Getting the pictures…"), closeButton());
@@ -153,14 +153,14 @@ class Sharing {
       if (wishes.lines) parts.push(this.ticks(wishes.lines));
     }
 
-    const all = button(count > 1 ? `Save ${count} pictures` : "Save picture", () => this.save());
-    const one = button(count > 1 ? "Copy this one" : "Copy picture", () => this.copy());
-    const link = button("Copy link", () => this.link());
-    link.classList.add("share-main");
-    link.disabled = one.disabled = all.disabled = nothing;
-    const online = el("p", { class: "share-about" }, "A link puts this card online, and only this card. ");
-    if (settings().online.length) online.append(button("See what is online", async () => this.showOnline()));
-    parts.push(el("div", { class: "share-go" }, this.status, online, link, ...(count > 1 ? [all, one] : [one, all])));
+    // the clipboard holds one picture, so several are saved
+    const main = count > 1 ? button(`Save ${count} pictures`, () => this.save()) : button("Copy", () => this.copy());
+    main.classList.add("share-main");
+    const link = button("Copy a link instead", () => this.link());
+    main.disabled = link.disabled = nothing;
+    const about = el("p", { class: "share-about" }, link, "It puts this card online. ");
+    if (settings().online.length) about.append(button("See what is online", async () => this.showOnline()));
+    parts.push(el("div", { class: "share-go" }, this.status, main, about));
     return parts;
   }
 
@@ -225,15 +225,20 @@ class Sharing {
     for (const end of ["pointerup", "pointercancel"]) addEventListener(end, () => stop.abort(), { signal: stop.signal });
   }
 
+  /** What the card says below its title, or only the ticked lines. */
+  private words(): string {
+    const { lines } = this.wishes;
+    return this.story.parts.flatMap((part) => (part.kind === "words" && (!lines || lines.has(part.line)) ? [part.text] : [])).join("\n");
+  }
+
   private link(): Promise<void> {
-    const { story, wishes } = this;
-    const said = story.parts.flatMap((part) => (part.kind === "words" && (!wishes.lines || wishes.lines.has(part.line)) ? [part.text] : []));
-    const card = async () => linkTo({ title: story.title, words: said.join("\n"), pictures: await Promise.all(this.layout.sheets.map((_, at) => toJpeg(this.canvas(at)))) });
+    const card = async () => linkTo({ title: this.story.title, words: this.words(), pictures: await Promise.all(this.layout.sheets.map((_, at) => toJpeg(this.canvas(at)))) });
     return this.finish("copied", card, (one) => notice("Link copied. This card is online now.", { name: "Open", run: () => void openOutside(one.address) }));
   }
 
   private copy(): Promise<void> {
-    return this.finish("copied", () => copyPicture(toPng(this.canvas(this.at))), () => notice("Picture copied. Paste it anywhere."));
+    const said = [this.story.title, this.words()].filter(Boolean).join("\n");
+    return this.finish("copied", () => copyCard(toPng(this.canvas(this.at)), said), () => notice("Copied. Paste it anywhere.", { name: "Save it too", run: () => void this.save() }));
   }
 
   private save(): Promise<void> {
@@ -247,14 +252,16 @@ class Sharing {
     return this.finish("saved", async () => savePictures(name, await pngs()), (path) => notice(length > 1 ? `Saved ${length} pictures in Downloads` : "Saved in Downloads", path === null ? undefined : { name: "Show", run: () => void showSaved(path) }));
   }
 
-  /** Closes once it is done. When it fails, the window stays and says so. */
+  /** Closes once it is done. When it fails, the window stays and says so, or a notice does when it is closed already. */
   private async finish<Answer>(what: string, run: () => Promise<Answer>, tell: (answer: Answer) => void): Promise<void> {
     try {
       const answer = await run();
       this.dialog.close();
       tell(answer);
     } catch {
-      this.status.textContent = `It was not ${what}. Please try again.`;
+      const failed = `It was not ${what}. Please try again.`;
+      if (this.dialog.open) this.status.textContent = failed;
+      else notice(failed);
     }
   }
 }

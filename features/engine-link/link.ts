@@ -106,10 +106,12 @@ export async function update(): Promise<void> {
 /** On a Mac the system's own tools copy and save. Elsewhere the browser does. */
 const onMac = isTauri() && /Mac/.test(navigator.platform);
 
-/** Puts a picture where Paste finds it. */
-export async function copyPicture(png: Promise<Blob>): Promise<void> {
-  if (onMac) await invoke("copy_picture", await (await png).arrayBuffer());
-  else await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+/** Puts a card where Paste finds it: its picture, and its words for a place that takes only words. */
+export async function copyCard(png: Promise<Blob>, words: string): Promise<void> {
+  const said = new Blob([words], { type: "text/plain" });
+  // the size of the words tells where the picture begins
+  if (onMac) await invoke("copy_card", await new Blob([said, await png]).arrayBuffer(), { headers: { words: `${said.size}` } });
+  else await navigator.clipboard.write([new ClipboardItem({ "image/png": png, ...(words && { "text/plain": said }) })]);
 }
 
 /** Puts the address of a card where Paste finds it. */

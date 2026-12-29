@@ -52,7 +52,7 @@ pub fn run() {
         #[cfg(target_os = "macos")]
         sharing::copy_link,
         #[cfg(target_os = "macos")]
-        sharing::copy_picture,
+        sharing::copy_card,
         #[cfg(target_os = "macos")]
         sharing::save_picture,
         #[cfg(target_os = "macos")]

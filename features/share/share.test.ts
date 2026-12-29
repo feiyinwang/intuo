@@ -28,18 +28,22 @@ const color = (app: App, x: number, y: number) => app.page.locator(".share canva
 const RED = "255,0,0";
 const BLUE = "0,0,255";
 
-test("a card is copied as a picture, and the note stays as it was", async (t) => {
+test("a card is copied as a picture with its words, can be saved too, and the note stays as it was", async (t) => {
   const text = "- Everyone has AI now\n\t- So having it can’t be the point.\n";
   const app = await share(t, text);
-  await button(app, "Copy picture").click();
-  await app.page.getByText("Picture copied. Paste it anywhere.").waitFor();
+  await button(app, "Copy").click();
+  await app.page.getByText("Copied. Paste it anywhere.").waitFor();
   assert.equal(await app.page.locator(".share").count(), 0);
-  const size = await app.page.evaluate(async () => {
+  const copied = await app.page.evaluate(async () => {
     const [item] = await navigator.clipboard.read();
     const { width, height } = await createImageBitmap(await item!.getType("image/png"));
-    return [width, height];
+    return [width, height, await navigator.clipboard.readText()];
   });
-  assert.deepEqual(size, [1080, 1080]);
+  assert.deepEqual(copied, [1080, 1080, "Everyone has AI now\nSo having it can’t be the point."]);
+  const saved = app.page.waitForEvent("download");
+  await app.page.getByRole("button", { name: "Save it too" }).click();
+  assert.equal((await saved).suggestedFilename(), "Everyone has AI now.png");
+  await app.page.getByText("Saved in Downloads").waitFor();
   assert.equal(app.read("Ideas.md"), text);
 });
 
@@ -64,7 +68,7 @@ test("a long card becomes several pictures, or only the ticked lines", async (t)
   const saved: string[] = [];
   app.page.on("download", (one) => saved.push(one.suggestedFilename()));
   await choice(app, "Only a part").click();
-  await button(app, "Copy picture").waitFor();
+  await button(app, "Copy").waitFor();
   const lines = app.page.getByRole("checkbox");
   assert.equal(await lines.count(), 14);
   await lines.last().click();
@@ -83,7 +87,7 @@ test("a card that is far too long asks what to share", async (t) => {
   const app = await share(t, `- All of it\n${LONG.repeat(12)}`);
   await app.page.getByText("This card is too long to share whole. Tick what you want to show.").waitFor();
   assert.equal(await choice(app, "The whole card").isDisabled(), true);
-  await button(app, "Copy picture").waitFor();
+  await button(app, "Copy").waitFor();
 });
 
 test("a long screenshot goes on over the next picture, and its title comes first", async (t) => {
@@ -102,12 +106,12 @@ test("a lost picture is left out and said, and alone there is nothing to share",
   await app.cards.nth(1).hover();
   await app.cards.nth(1).getByRole("button", { name: "Share card" }).click();
   await app.page.getByText("There is nothing to share.", { exact: false }).waitFor();
-  assert.equal(await button(app, "Copy picture").isDisabled(), true);
+  assert.equal(await button(app, "Copy").isDisabled(), true);
 });
 
 test("two pictures share a card, or get one each", async (t) => {
   const app = await share(t, "- Two\n\t- ![[wide.svg]]\n\t- ![[upright.svg]]\n");
-  await button(app, "Copy picture").waitFor();
+  await button(app, "Copy").waitFor();
   await choice(app, "One by one").click();
   await button(app, "Save 2 pictures").waitFor();
 });
@@ -128,8 +132,8 @@ test("everything can be reached on a small screen", async (t) => {
   await choice(app, "Only a part").click();
   const box = await app.page.locator(".share").evaluate((one) => [one.scrollWidth, one.clientWidth]);
   assert.equal(box[0], box[1], "nothing sticks out");
-  await button(app, "Copy picture").click();
-  await app.page.getByText("Picture copied. Paste it anywhere.").waitFor();
+  await button(app, "Copy").click();
+  await app.page.getByText("Copied. Paste it anywhere.").waitFor();
 });
 
 test("words break where people would break them", () => {
@@ -160,7 +164,7 @@ async function site(t: TestContext) {
 test("a link puts only this card online, the same card once, and it can be taken away", async (t) => {
   const web = await site(t);
   const app = await share(t, "- Everyone has AI now\n\t- So having it can’t be the point.\n\t- ![[wide.svg]]\n\n- Something private\n");
-  await button(app, "Copy link").click();
+  await button(app, "Copy a link instead").click();
   await app.page.getByText("Link copied. This card is online now.").waitFor();
   assert.equal(await app.page.evaluate(() => navigator.clipboard.readText()), "https://intuo.site/c/card1");
   const { key, ...card } = web.sent[0]!.body;
@@ -174,7 +178,7 @@ test("a link puts only this card online, the same card once, and it can be taken
     await app.page.locator(".share-go").waitFor();
   };
   await open();
-  await button(app, "Copy link").click();
+  await button(app, "Copy a link instead").click();
   await app.page.locator(".share").waitFor({ state: "detached" });
   assert.equal(web.sent.length, 1, "it was online already");
 
@@ -196,10 +200,10 @@ test("a link has the ticked lines only, and without a connection the window says
   await choice(app, "Only a part").click();
   await app.page.getByRole("checkbox").first().click();
   web.down = true;
-  await button(app, "Copy link").click();
+  await button(app, "Copy a link instead").click();
   await app.page.getByText("It was not copied.", { exact: false }).waitFor();
   web.down = false;
-  await button(app, "Copy link").click();
+  await button(app, "Copy a link instead").click();
   await app.page.getByText("Link copied.", { exact: false }).waitFor();
   const { words } = web.sent[0]!.body;
   assert.ok(!words.includes("Line 1 says") && words.startsWith("Line 2 says") && !words.includes("Line 14"), words);
