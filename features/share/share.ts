@@ -74,6 +74,7 @@ class Sharing {
     this.layout = this.layOut();
     this.tooLong = this.layout.sheets.length > MOST_SHEETS;
     this.several = this.layout.sheets.length > 1;
+    dialog.classList.add("as-link");
     this.view.onpointerdown = (event) => this.move(event);
     this.show();
   }
@@ -125,12 +126,13 @@ class Sharing {
     const inside = el("div");
     inside.attachShadow({ mode: "open" }).append(el("style", {}, readerLook), page);
     const host = el("div", { class: "share-page", role: "region", ariaLabel: "What people see", tabIndex: 0 }, inside);
-    this.view.replaceChildren(host);
+    this.view.replaceChildren(el("p", { class: "note-label" }, "What people see"), host);
     host.scrollTop = before;
   }
 
   private turn(asPictures: boolean): void {
     this.asPictures = asPictures;
+    this.dialog.classList.toggle("as-link", !asPictures);
     this.at = 0;
     if (asPictures) this.forLink = this.wishes.lines;
     this.wishes.lines = asPictures ? this.forLink ?? (this.tooLong ? this.firstLines() : null) : this.forLink;

@@ -84,8 +84,8 @@
 /* A single card on a page of its own. */
 .reader .alone {
   min-height: 100%; display: grid; align-content: center; justify-items: center; gap: 24px; padding: 40px 20px 28px; background: var(--table);
-  & > main { width: min(620px, 100%); padding: 14px 14px 24px; border-radius: var(--corner-sheet); background: var(--sheet); box-shadow: 0 0 0 1px var(--edge), 0 24px 48px -24px var(--shade); overflow-wrap: anywhere; & > :not(.body:first-child) { margin-inline: 22px; } }
-  & h1 { margin-block: 22px 10px; font-size: 30px; line-height: 1.2; font-weight: 650; letter-spacing: -0.025em; text-wrap: balance; }
+  & > main { --beside: clamp(12px, 7cqw, 64px); width: min(780px, 100%); padding: 14px 14px 36px; border-radius: var(--corner-sheet); background: var(--sheet); box-shadow: 0 0 0 1px var(--edge), 0 24px 48px -24px var(--shade); overflow-wrap: anywhere; & > :not(.body:first-child) { margin-inline: var(--beside); } }
+  & h1 { margin-block: 32px 14px; font-size: clamp(26px, 5cqw, 38px); line-height: 1.2; font-weight: 650; letter-spacing: -0.025em; text-wrap: balance; }
   & .body { & .p { font-size: 18px; line-height: 1.6; padding-block: 5px; } & figure { margin-block: 12px; } }
   & .body:first-child figure { margin: 0 0 8px; & img { width: 100%; } }
   & .made { display: inline-flex; align-items: center; gap: 8px; margin-top: 28px; font-size: 18px; font-weight: 650; letter-spacing: -0.02em; text-decoration: none; & svg { width: 22px; height: 22px; fill: currentColor; stroke: none; } }
@@ -105,7 +105,7 @@
   .reader aside { position: absolute; inset: auto 0 0; z-index: 1; max-height: 64%; padding: 20px 16px max(24px, env(safe-area-inset-bottom)); border: 0; border-radius: var(--corner-sheet) var(--corner-sheet) 0 0; box-shadow: var(--raised); &:not(.full) { display: none; } & .foot { margin-inline: -16px; padding-inline: 16px; } }
   .reader > .page.behind .over { inset: 0; padding: 12px; }
   .reader .read { padding-inline: 22px; }
-  .reader .alone { padding: 14px 12px 24px; & > main { padding: 10px 10px 20px; & > :not(.body:first-child) { margin-inline: 12px; } } & h1 { font-size: 26px; } & .body .p { font-size: 17px; } }
+  .reader .alone { padding: 14px 12px 24px; & > main { padding: 10px 10px 20px; } & h1 { margin-block: 20px 8px; } & .body .p { font-size: 17px; } }
 }
 @media (prefers-reduced-motion: no-preference) {
   .reader .fresh .k { animation: reader-in 320ms var(--soft-out) backwards; }
