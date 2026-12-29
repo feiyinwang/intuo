@@ -4,7 +4,8 @@
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 6px; align-items: end;
   background: var(--sheet); border-radius: 28px; box-shadow: var(--raised);
   & .cm-editor { grid-area: 2 / 2; height: auto; margin-block: 8px; }
-  & .cm-scroller { max-height: 40vh; }
+  /* Safari keeps room for a bar at the bottom after it is gone. */
+  & .cm-scroller { max-height: 40vh; overflow-x: hidden; }
   & .cm-content { max-width: none; padding: 0; min-height: 0; }
   & .cm-line { padding-block: 0; }
   & .marker { width: var(--step); }
