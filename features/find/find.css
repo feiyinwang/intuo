@@ -2,8 +2,8 @@
 .cm-editor .cm-panels-top { border-bottom: 1px solid var(--line); }
 .cm-editor .cm-search {
   max-width: 720px; margin: 0 auto; padding: 8px 40px 10px 24px; font: 500 14px/1.4 var(--text-font);
-  & .cm-textfield { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; margin: 2px; }
-  & .cm-button { font: inherit; background: none; border: 0; border-radius: 8px; padding: 5px 8px; color: var(--ink-soft); }
+  & .cm-textfield { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: var(--corner-part); padding: 5px 10px; margin: 2px; }
+  & .cm-button { font: inherit; background: none; border: 0; border-radius: var(--corner-part); padding: 5px 8px; color: var(--ink-soft); }
   & .cm-button:hover { background: var(--hover); color: var(--ink); }
   & label { font-size: 13px; color: var(--ink-soft); }
   & [name="close"] { font-size: 20px; color: var(--ink-soft); inset: 10px 14px auto auto; }

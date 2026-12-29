@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { mapProblems, repositoryFiles } from "./map.ts";
+import { themeProblems } from "./theme.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const all = process.argv.includes("--all");
@@ -80,6 +81,7 @@ const page = touches(/\.(ts|js|css|html)$|package(-lock)?\.json$/);
 
 step("words and secrets", true, wordsAndSecrets);
 step("software map and size", true, mapAndSize);
+step("styles as in DESIGN.md", true, () => themeProblems(false));
 step("types", page, () => command("npx", "tsc"));
 step("Rust format", rust, () => command("cargo", "fmt", "--check"));
 step("Rust hints", rust, () => command("cargo", "clippy", "-q", "-p", "intuo-engine", "--all-targets", "--", "-D", "warnings"));

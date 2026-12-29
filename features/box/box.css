@@ -2,7 +2,7 @@
 .box {
   position: absolute; z-index: 3; inset: auto 0 24px; width: calc(100% - 40px); max-width: 700px; margin-inline: auto; padding: 6px;
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 6px; align-items: end;
-  background: var(--sheet); border-radius: 28px; box-shadow: 0 0 0 1px var(--edge), var(--float);
+  background: var(--sheet); border-radius: 28px; box-shadow: var(--raised);
   & .cm-editor { grid-area: 2 / 2; height: auto; margin-block: 8px; }
   & .cm-scroller { max-height: 40vh; }
   & .cm-content { max-width: none; padding: 0; min-height: 0; }
@@ -10,7 +10,7 @@
   & .cm-placeholder { color: var(--ink-soft); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & > .icon-button { grid-row: 2; width: 44px; height: 44px; border-radius: 50%; color: var(--ink); & .icon { width: 20px; height: 20px; } }
   & > .send { background: var(--strong); color: var(--on-strong); transition: background 160ms, color 160ms, var(--press); }
-  & > .send:disabled { opacity: 1; background: var(--hover); color: var(--quiet); }
+  & > .send:disabled { opacity: 1; background: var(--hover); color: var(--ink-soft); }
 }
 .page:has(.box)::after { content: ""; position: absolute; z-index: 2; inset: auto 0 0; height: 52px; background: linear-gradient(#0000, var(--paper) 70%); pointer-events: none; }
 .box-target { grid-area: 1 / 2; margin-top: 6px; display: flex; align-items: center; gap: 4px; width: fit-content; max-width: 100%; height: 24px; line-height: 21px; color: var(--ink-soft); }

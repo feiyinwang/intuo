@@ -1,5 +1,5 @@
 .picture-holder { display: inline-block; max-width: 100%; vertical-align: top; text-indent: 0; }
-.picture { display: block; max-width: 100%; height: auto; max-height: 70vh; width: auto; object-fit: contain; border-radius: 10px; margin: 6px 0; cursor: zoom-in; }
+.picture { display: block; max-width: 100%; height: auto; max-height: 70vh; width: auto; object-fit: contain; border-radius: var(--corner-panel); margin: 6px 0; cursor: zoom-in; }
 .box .picture { max-height: 120px; }
 .box .picture-holder { position: relative; vertical-align: bottom; }
 .picture-holder .icon-button { position: absolute; inset: 12px 6px auto auto; width: 24px; height: 24px; border-radius: 50%; background: #000a; color: #fff; letter-spacing: 0; }
@@ -12,7 +12,7 @@
 .large-picture img { display: block; max-width: 96vw; max-height: 96vh; }
 .large-picture::backdrop { background: #000c; }
 /* 8 px of paper around it, so its corners follow the card's. */
-.card-picture { flex: none; width: calc(100% + 24px); height: 120px; object-fit: cover; margin: -8px -12px 12px; border-radius: 10px; }
+.card-picture { flex: none; width: calc(100% + 24px); height: 120px; object-fit: cover; margin: -8px -12px 12px; border-radius: var(--corner-part); }
 .pictures-behind { display: flex; gap: 2px; overflow: hidden; & img { flex: 1; min-width: 0; height: 100%; object-fit: cover; } &:empty { display: none; } }
 /* No whole line fits under the picture. */
 .card-picture:not(:empty) ~ .card-preview, img.card-picture ~ .card-preview { display: none; }
