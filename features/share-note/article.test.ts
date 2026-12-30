@@ -22,6 +22,7 @@ tags: secret
       { kind: "item", depth: 1, sign: "", runs: [["In 4 of 6 interviews"]], cards: ["Interviews#^priya"] },
       { kind: "text", runs: [["Send the pages the day before"]], cards: ["2026-10-19#^read"] },
     ],
+    more: [],
   });
 });
 
@@ -41,7 +42,14 @@ test("a single first heading is the title, and headings, code, tables, quotes an
       { kind: "item", depth: 0, sign: "☑", runs: [["Done"]] },
       { kind: "picture", picture: "talk.jpg" },
     ],
+    more: [],
   });
+});
+
+test("a card whose words are in another one is not read twice, and what it came from isn't lost", () => {
+  const { blocks, more } = draftOf("x", lines("- Tea ^tea\n\t- Hot [[Trip#^far|↗]]\n- Dough\n\t- Tea\n\t- Hot [[#^tea|↗]]"));
+  assert.deepEqual(blocks.flatMap((one) => ("runs" in one ? [[one.runs[0]![0], "cards" in one ? one.cards : undefined]] : [])), [["Dough", undefined], ["Tea", undefined], ["Hot", ["#^tea"]]]);
+  assert.deepEqual(more, ["Trip#^far"]);
 });
 
 test("comments never go online, whether in a line or over several", () => {

@@ -224,6 +224,22 @@ test("a link has the ticked lines only, and without a connection the window says
   assert.ok(said[0]!.startsWith("Line 2 says") && !said.some((line) => line!.startsWith("Line 14 ")), said.join("\n"));
 });
 
+test("the cards that a card was made from are beside it, and none says more than what is shared", async (t) => {
+  const web = await site(t);
+  const app = await shareLink(t, `- Dough\n${LONG}\t- Tea\n\t- hot and strong [[#^teatea|↗]]\n\t- Coal [[#^coalco|↗]]\n- Tea ^teatea\n\t- hot and strong\n- Coal ^coalco\n\t- said by Tom\n`);
+  const beside = app.page.locator(".share-page aside");
+  await beside.getByText("Coal").waitFor();
+  assert.equal(await beside.getByText("hot and strong").count(), 1);
+  assert.equal(await app.page.locator(".share-page").getByText("said by Tom").count(), 0);
+  await choice(app, "Only a part").click();
+  await app.page.locator(".share").getByRole("checkbox", { name: "hot and strong" }).click();
+  await app.page.locator(".share").getByRole("checkbox", { name: "Coal" }).click();
+  await button(app, "Copy link").click();
+  await app.page.getByText("Link copied. This card is online now.").waitFor();
+  const sent = web.sent.at(-1)!.body.blocks as { runs?: string[][]; small?: number }[];
+  assert.deepEqual(sent.map(({ runs, small }) => [runs!.map(([text]) => text).join(""), small] as const).filter(([text]) => !text.startsWith("Line")), [["hot and strong", undefined], ["Coal", undefined], ["Tea", 0], ["Coal", 1]]);
+});
+
 test("a link is the first choice, and shows a card of any length in one piece", async (t) => {
   const web = await site(t);
   const app = await shareLink(t, `- All of it\n\t- ![[wide.svg]]\n${LONG.repeat(12)}`);

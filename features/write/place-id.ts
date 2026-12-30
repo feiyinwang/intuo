@@ -1,5 +1,6 @@
 import { Annotation, EditorSelection, EditorState, type Line, type StateCommand } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import { findPart } from "../links/find-part.ts";
 import { itemTitle, listLine } from "./list-line.ts";
 import { rawBlockAt } from "./raw-blocks.ts";
 
@@ -24,6 +25,13 @@ export function tailOf(line: string): { from: number } | null {
 export function sourcesOf(line: string): string[] {
   const marks = line.includes("|↗]]") ? SOURCE.exec(withoutName(line)) : null;
   return marks ? [...marks[0].matchAll(/\[\[([^\]|]+)\|/g)].map((one) => one[1]!) : [];
+}
+
+/** The line without the mark of one card that its words came from. */
+export function withoutSource(line: string, target: string): string {
+  const own = placeId(line);
+  const words = withoutName(line);
+  return sourcesOf(line).includes(target) ? words.replace(` ${sourceMark(target)}`, "").replace(sourceMark(target), "") + (own ? line.slice(own.from) : "") : line;
 }
 
 /** How far a line is set in only because it goes on with the item above it. 0 for any other line. */
@@ -140,7 +148,12 @@ export const cleanCopies = [
     copied = { with: text, without };
     return without;
   }),
-  EditorView.clipboardInputFilter.of((text) => (copied.without && text === copied.without ? copied.with : text)),
+  EditorView.clipboardInputFilter.of((text, state) => {
+    if (!copied.without || text !== copied.without) return text;
+    // In another note a mark that only says where on its own page the card is would lead nowhere.
+    const there = [...state.doc.iterLines(), ...copied.with.split("\n")];
+    return copied.with.split("\n").map((line) => sourcesOf(line).filter((one) => one.startsWith("#") && findPart(there, one.slice(1)) === null).reduce(withoutSource, line)).join("\n");
+  }),
 ];
 
 /** A pasted copy loses its name when the note has that name already. What is cut or moved keeps it. */

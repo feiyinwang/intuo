@@ -2,6 +2,7 @@ import { isolateHistory } from "@codemirror/commands";
 import { type ChangeSpec, Facet, Text } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { aimAt, cardAt, cardsField, closeCards, foldAfter, holderOfOpen, linesOf, looseCards, openCard, openInner, showAlone, showAsText } from "./folds.ts";
+import { quoteInto } from "../combine/quote.ts";
 import { headingLevel, readCards } from "./read-cards.ts";
 import { itemTitle } from "../write/list-line.ts";
 import { plainWords } from "../write/plain-words.ts";
@@ -179,9 +180,14 @@ export function dropCard(view: EditorView, from: number, target: number, drop: D
   const [card, onto] = [cardAt(view.state, from), cardAt(view.state, target)];
   if (!card || !onto || card.first === onto.first || !canMove(card, onto, drop)) return;
   const lines = linesOf(view.state.doc);
-  rewrite(view, moveCard(lines, card, onto, drop), null);
-  for (const { did } of tell(view)) did(drop === "into" ? putInside(lines[onto.first]!) : "Moved");
+  const quoted = drop === "into" ? quoteInto(lines, card, onto)?.[1] : null;
+  rewrite(view, quoted ?? moveCard(lines, card, onto, drop), null);
+  for (const { did } of tell(view)) did(quoted ? KEPT_BEHIND : drop === "into" ? putInside(lines[onto.first]!) : "Moved");
 }
+
+/** What the notice says when the words of a card went into another one on its page. */
+export const KEPT_BEHIND = "Added. The card is kept behind it.";
+export const keptIn = (place: string) => `Added. The card stays in ${place}.`;
 
 /** What the notice says when a card went into the one that starts with this line. */
 export function putInside(line: string): string {

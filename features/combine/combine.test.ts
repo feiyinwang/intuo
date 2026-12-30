@@ -17,7 +17,9 @@ async function open(t: TestContext, notes: Record<string, string>, path: string,
   return app;
 }
 const saved = async (app: App, path: string, text: RegExp | string) => {
-  const now = () => { try { return app.read(path); } catch { return ""; } };
+  const read = () => { try { return app.read(path); } catch { return ""; } };
+  // A name is made up each time.
+  const now = () => (typeof text === "string" && text.includes("^id") ? read().replace(/\^\w{6}\b/g, "^id") : read());
   const right = () => (typeof text === "string" ? now() === text : text.test(now()));
   for (let tries = 0; !right() && tries < 100; tries++) await app.page.waitForTimeout(20);
   if (typeof text === "string") assert.equal(now(), text);
@@ -46,11 +48,11 @@ test("a quick drop goes inside, and so does the first tab", async (t) => {
   const app = await open(t, { "a.md": DAY }, "a.md");
   await hold(app, "Tea", "Dough", false);
   await app.page.mouse.up();
-  await saved(app, "a.md", "- Dough\n\t- twenty minutes\n\t- Tea\n- Walks ^walk\n- Lamp\n");
-  assert.match(await app.page.locator(".notice").innerText(), /^Put inside Dough\s*Undo$/);
+  await saved(app, "a.md", "- Tea ^id\n- Dough\n\t- twenty minutes\n\t- Tea [[#^id|↗]]\n- Walks ^walk\n- Lamp\n");
+  assert.match(await app.page.locator(".notice").innerText(), /^Added\. The card is kept behind it\.\s*Undo$/);
   await hold(app, "Lamp", "Walks");
   await app.page.mouse.up();
-  await saved(app, "a.md", "- Dough\n\t- twenty minutes\n\t- Tea\n- Walks ^walk\n\t- Lamp\n");
+  await saved(app, "a.md", "- Tea ^id\n- Dough\n\t- twenty minutes\n\t- Tea [[#^id|↗]]\n- Walks ^walk\n  Lamp [[#^id|↗]]\n- Lamp ^id\n");
   assert.equal(await app.page.locator(".meet, .choice-tabs").count(), 0);
 });
 
@@ -208,7 +210,7 @@ test("an empty card only goes inside", async (t) => {
   await app.page.waitForTimeout(300);
   assert.equal(await app.page.locator(".choice-tabs").count(), 0);
   await app.page.mouse.up();
-  await saved(app, "a.md", "- \n\t- inside\n\t- Tea\n");
+  await saved(app, "a.md", "- Tea ^id\n- \n\t- inside\n\t- Tea [[#^id|↗]]\n");
 });
 
 test("nothing is written when today's page can only be read", async (t) => {
@@ -267,7 +269,7 @@ test("a small move to the side switches the tabs, and back, from anywhere", asyn
   const [tabs, below] = [(await app.page.locator(".choice-tabs").boundingBox())!, (await card(app, "Dough").locator(".card-title").boundingBox())!];
   assert.ok(tabs.y + tabs.height <= below.y, "the title below stays readable");
   await app.page.mouse.up();
-  await saved(app, "a.md", "- Dough\n\t- twenty minutes\n\t- Tea\n- Walks ^walk\n- Lamp\n");
+  await saved(app, "a.md", "- Tea ^id\n- Dough\n\t- twenty minutes\n\t- Tea [[#^id|↗]]\n- Walks ^walk\n- Lamp\n");
 });
 
 test("the tabs stay in the window, and close when the card moves on", async (t) => {

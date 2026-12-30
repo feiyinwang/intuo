@@ -36,7 +36,9 @@ async function meet(app: App, name: string | RegExp): Promise<void> {
 const button = (app: App, name: string) => app.page.locator(".map").getByRole("button", { name });
 const names = (app: App) => app.page.locator(":is(.map-queue, .map-shelf) .idea-title").allInnerTexts();
 async function file(app: App, wanted: string | RegExp, path = "a.md"): Promise<void> {
-  const now = () => { try { return app.read(path); } catch { return ""; } };
+  const read = () => { try { return app.read(path); } catch { return ""; } };
+  // A name is made up each time.
+  const now = () => (typeof wanted === "string" && wanted.includes("^id") ? read().replace(/\^\w{6}\b/g, "^id") : read());
   const right = () => (typeof wanted === "string" ? now() === wanted : wanted.test(now()));
   for (let tries = 0; !right() && tries < 150; tries++) await app.page.waitForTimeout(20);
   if (typeof wanted === "string") assert.equal(now(), wanted);
@@ -66,7 +68,7 @@ test("pick a card, then another: the two buttons put it inside or combine them",
   await loose(app, "Grind").click();
   await meet(app, "Time");
   await button(app, "Drop in").click();
-  await file(app, "Some words first.\n\n- Grind\n\t- fine\n\t- Time\n\t\t- 28 s\n- Heat\n");
+  await file(app, "Some words first.\n\n- Grind\n\t- fine\n\t- Time\n\t- 28 s [[#^id|↗]]\n- Time ^id\n\t- 28 s\n- Heat\n");
   assert.equal(await app.page.locator(".idea.core .idea-title").innerText(), "Grind");
   await app.page.getByRole("button", { name: "Undo" }).click();
   await file(app, COFFEE);
@@ -114,7 +116,7 @@ test("dragging does the same: a rest opens the tabs, a quick drop goes inside, t
   await app.page.keyboard.press("Escape");
   await button(app, "Put it back").click();
   await loose(app, "Heat").dragTo(loose(app, "Grind"));
-  await file(app, "Some words first.\n\n- Grind\n\t- fine\n\t- Heat\n- Time\n\t- 28 s\n");
+  await file(app, "Some words first.\n\n- Grind\n\t- fine\n\t- Heat [[#^id|↗]]\n- Time\n\t- 28 s\n- Heat ^id\n");
 });
 
 test("linked cards that arrive while a card is held wait until it is let go", async (t) => {
@@ -211,7 +213,7 @@ test("a click on a plate brings its cards, and a held one can meet them", async 
   assert.deepEqual(await names(app), ["c"]);
   await meet(app, "c");
   await button(app, "Drop in").click();
-  await file(app, "- a\n\t- b\n\t- e\n- f\n\t- g\n\t\t- c\n");
+  await file(app, "- a\n\t- b\n\t\t- c ^id\n\t- e\n- f\n\t- g\n\t  c [[#^id|↗]]\n");
   await app.page.getByRole("button", { name: "Undo" }).click();
   await file(app, "- a\n\t- b\n\t\t- c\n\t- e\n- f\n\t- g\n");
   await app.page.keyboard.press("Escape");
@@ -221,7 +223,7 @@ test("a click on a plate brings its cards, and a held one can meet them", async 
   await loose(app, "g").click();
   await meet(app, "b");
   await button(app, "Drop in").click();
-  await file(app, "- a\n\t- e\n- f\n\t- g\n\t\t- b\n\t\t\t- c\n");
+  await file(app, "- a\n\t- b ^id\n\t\t- c\n\t- e\n- f\n\t- g\n\t  b\n\t  c [[#^id|↗]]\n");
   await app.page.locator("div.map-plates").focus();
   await app.page.keyboard.press("PageUp");
   assert.equal(await app.page.locator(".idea.core .idea-title").innerText(), "g");
@@ -543,10 +545,9 @@ test("a held card has the page's own cards first, and piles of other notes that 
   assert.equal(await app.page.locator(".map-shelf", { hasText: "My aunt" }).count(), 0, "what is in it already isn't offered again");
 });
 
-test("a card dragged onto the level above comes out of the one it is in", async (t) => {
-  const app = await open(t, { "a.md": "- Anna\n\t- waits\n\t- swims\n\t\t- badly\n- Leo\n" });
-  await plate(app, 2);
-  const from = await placeOf(loose(app, "swims"));
+/** Drags a card of the second level onto the one above. */
+async function raise(app: App, name: string): Promise<void> {
+  const from = await placeOf(loose(app, name));
   const level = await app.page.evaluate(() => {
     const box = document.querySelector(".map-plates")!.getBoundingClientRect();
     const corner = document.querySelector(".map-ground")!.getAttribute("d")!.split("Z")[1]!.match(/^M([\d.]+) ([\d.]+)/)!;
@@ -556,7 +557,24 @@ test("a card dragged onto the level above comes out of the one it is in", async 
   await app.page.mouse.down();
   await app.page.mouse.move(...level, { steps: 8 });
   await app.page.mouse.up();
+}
+
+test("a card dragged onto the level above comes out of the one it is in", async (t) => {
+  const app = await open(t, { "a.md": "- Anna\n\t- waits\n\t- swims\n\t\t- badly\n- Leo\n" });
+  await plate(app, 2);
+  await raise(app, "swims");
   await file(app, "- Anna\n\t- waits\n- swims\n\t- badly\n- Leo\n");
   await app.page.getByRole("button", { name: "Undo" }).click();
   await file(app, "- Anna\n\t- waits\n\t- swims\n\t\t- badly\n- Leo\n");
+});
+
+test("a card whose words went into another lies behind it here too, and the level above lets go of it", async (t) => {
+  const note = "- Grind\n\t- fine\n\t- Warm it [[#^heatid|↗]]\n- Time\n- Heat ^heatid\n";
+  const app = await open(t, { "a.md": note });
+  assert.deepEqual(await names(app), ["Grind", "Time"]);
+  await plate(app, 2);
+  await raise(app, "Heat");
+  await file(app, note.replace(" [[#^heatid|↗]]", ""));
+  await app.page.getByRole("button", { name: "Undo" }).click();
+  await file(app, note);
 });

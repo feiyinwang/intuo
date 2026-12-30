@@ -38,3 +38,14 @@ export const ASingleCard: StoryObj = { render: () => {
   root.innerHTML = cardPage("Decisions happen before the meeting", ARTICLE.blocks.map((one) => ({ ...one, cards: [] })), (name) => name);
   return el("div", {}, el("style", {}, readerLook), root);
 } };
+export const ACardWithASmallOne: StoryObj = { render: () => {
+  const root = el("div", { class: "reader" });
+  root.innerHTML = cardPage("Why people leave their tools", [
+    { kind: "text", runs: [["They forget where their notes are."]] },
+    { kind: "text", runs: [["Marta keeps three apps open"]], small: 1 },
+    { kind: "item", depth: 1, sign: "", runs: [["Calendar, notes and mail."]], small: 1 },
+    { kind: "item", depth: 2, sign: "", runs: [["She copies between them."]], small: 1 },
+    { kind: "text", runs: [["They stop trusting search."]] },
+  ], (name) => name);
+  return el("div", {}, el("style", {}, readerLook), root);
+} };

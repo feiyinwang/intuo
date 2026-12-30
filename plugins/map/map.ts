@@ -1,16 +1,17 @@
 import type { ChangeSet, Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { addToCard, addToNote } from "../../features/box/compose.ts";
-import { cardEvents, putInside } from "../../features/cards/card-actions.ts";
+import { cardEvents, keptIn, KEPT_BEHIND, putInside } from "../../features/cards/card-actions.ts";
 import type { Choice } from "../../features/cards/choice-tabs.ts";
 import { gap, moveCard } from "../../features/cards/move-cards.ts";
-import { type Card, headingLevel } from "../../features/cards/read-cards.ts";
+import { type Card, headingLevel, lastOwnLine, readCards } from "../../features/cards/read-cards.ts";
 import { type Back, undoing, writeSteps } from "../../features/cards/steps.ts";
 import { Combine, type Spot } from "../../features/combine/combine.ts";
 import { periodPath } from "../../features/daily/daily.ts";
 import { engine } from "../../features/engine-link/link.ts";
 import { pathOf } from "../../features/links/follow.ts";
 import { linkInto } from "../../features/combine/live.ts";
+import { quoteInto } from "../../features/combine/quote.ts";
 import { el } from "../../features/look/dom.ts";
 import { failed, notice } from "../../features/notice/notice.ts";
 import type { Page } from "../../features/page/page.ts";
@@ -19,6 +20,9 @@ import { faceButton, type OpenFace, show } from "../../features/panes/panes.ts";
 import { addressOf } from "../../features/pictures/picture.ts";
 import { type OpenNote, openNote } from "../../features/saving/open-note.ts";
 import { linkLine } from "../../features/write/link-line.ts";
+import { sourcesOf, withoutSource } from "../../features/write/place-id.ts";
+import { plainWords } from "../../features/write/plain-words.ts";
+import { findPart } from "../../features/links/find-part.ts";
 import { Board, type Idea } from "./board.ts";
 import { cardsFromParagraphs, lineAfter } from "./edits.ts";
 import { layout } from "./layout.ts";
@@ -602,6 +606,17 @@ class MapView {
     const [card, holder] = [this.cardOf(id), this.cardOf(up)];
     const source = this.sources[0]!;
     const lines = source.text.toJSON();
+    if (card.first > holder.last || card.last < holder.first) {
+      // It only lies behind that one, so it is let go of and stands in its own place again.
+      const named = (target: string) => {
+        const at = target.startsWith("#") ? findPart(lines, target.slice(1)) : null;
+        return at !== null && at >= card.first && at <= lastOwnLine(lines, card);
+      };
+      const free = lines.map((line, at) => (at < holder.first || at > holder.last ? line : sourcesOf(line).filter(named).reduce(withoutSource, line)));
+      if (free.every((line, at) => line === lines[at])) return this.draw();
+      this.go(this.place.root, null, null, this.raisedTo!);
+      return this.finish(`Moved out of ${this.nameOf(up, 30)}`, [this.change(source, free)]);
+    }
     const indent = (line: string) => /^\s*/.exec(line)![0];
     const [from, to] = [indent(lines[card.first]!), indent(lines[holder.first]!)];
     const words = lines.slice(card.first, card.last + 1).map((line) => to + line.slice(from.length));
@@ -618,13 +633,23 @@ class MapView {
     const [from, onto] = [card(one)(), card(other)()];
     if (!from || !onto) return;
     const lines = one.note.text.toJSON();
-    const told = putInside(other.note.text.line(onto.first + 1).text);
     if (one.note === other.note) {
+      const change = this.sources.find(({ note }) => note === one.note)!;
+      const top = readCards(lines).map(({ first, last }) => [first, last] as const);
+      const [holds, held] = [onto, from].map(({ first }) => top.find(([start, end]) => start <= first && first <= end));
+      // Inside one card its lines only change places. Between two the words go over, and the card stays.
+      const quoted = holds && held === holds ? null : quoteInto(lines, from, onto);
+      if (quoted) {
+        // The two have met, though the card is still there.
+        this.place.second = null;
+        return this.finish(held?.[0] === from.first ? KEPT_BEHIND : keptIn(plainWords(lines[held ? held[0] : from.first]!).slice(0, 30)), [this.change(change, ...quoted)]);
+      }
+      const told = putInside(lines[onto.first]!);
       const { first, until } = gap(lines, from);
-      return this.finish(told, [this.change(this.sources.find(({ note }) => note === one.note)!, lines.toSpliced(first, until - first), moveCard(lines, from, onto, "into"))]);
+      return this.finish(told, [this.change(change, lines.toSpliced(first, until - first), moveCard(lines, from, onto, "into"))]);
     }
     try {
-      this.finish(told, (await linkInto({ ...one, card: card(one) }, { ...other, card: card(other) })).backs);
+      this.finish(keptIn(titleOf(one.note.path)), (await linkInto({ ...one, card: card(one) }, { ...other, card: card(other) })).backs);
     } catch (error) {
       failed("Not moved", error);
     }

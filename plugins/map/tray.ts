@@ -1,7 +1,7 @@
 import { undo } from "@codemirror/commands";
 import { Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { cardEvents, putInside } from "../../features/cards/card-actions.ts";
+import { cardEvents, keptIn } from "../../features/cards/card-actions.ts";
 import { type Choice, Rest } from "../../features/cards/choice-tabs.ts";
 import { cardsField, openCard } from "../../features/cards/folds.ts";
 import { type Card, headingLevel, readCards } from "../../features/cards/read-cards.ts";
@@ -9,7 +9,8 @@ import { undoing } from "../../features/cards/steps.ts";
 import { Combine, type Spot } from "../../features/combine/combine.ts";
 import { engine } from "../../features/engine-link/link.ts";
 import { findPart } from "../../features/links/find-part.ts";
-import { linkInto, running } from "../../features/combine/live.ts";
+import { linkInto } from "../../features/combine/live.ts";
+import { running } from "../../features/combine/quote.ts";
 import { placeId, sourcesOf, withoutId } from "../../features/write/place-id.ts";
 import { el, wordButton } from "../../features/look/dom.ts";
 import { appear } from "../../features/look/motion.ts";
@@ -81,7 +82,7 @@ export async function pilesFor(lines: string[], line: number, path: string): Pro
   // What was dropped in already isn't offered again.
   const shown = readCards(lines).find((one) => one.first === line);
   const { first, last } = shown ? { first: shown.first + 1, last: shown.last + 1 } : tree.dot(id);
-  const taken = tree.lines.slice(first, last + 1).flatMap(sourcesOf);
+  const taken = tree.lines.slice(first, last + 1).flatMap(sourcesOf).filter((one) => !one.startsWith("#"));
   const inside = new Set(await Promise.all(taken.map(async (one) => {
     const [name = "", ...part] = one.split("#");
     const [where] = await engine("find", { names: [name] });
@@ -364,7 +365,7 @@ export class Tray {
   private async dropIn(one: Spot, other: Spot, key: number | null): Promise<void> {
     this.busy = true;
     try {
-      const told = `Added to ${putInside(other.note.text.lineAt(other.from).text).slice("Put inside ".length)}`;
+      const told = keptIn(titleOf(one.note.path));
       const reopen = () => {
         const { open } = this.view.state.field(cardsField);
         // Not a step of its own: the keys take back the words, and the card stays open.

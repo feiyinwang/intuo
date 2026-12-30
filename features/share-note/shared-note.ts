@@ -49,8 +49,15 @@ const send = (method: "PUT" | "POST" | "DELETE", what: string, body: object) => 
 /** Reads a note with the cards behind it. Null when the note is gone. */
 export async function readNote(path: string): Promise<Reading | null> {
   if ((await engine("find", { names: [path] }))[0] !== path) return null;
-  const { title, blocks } = draftOf(titleOf(path), (await openNote(path)).text.toJSON());
-  const targets = [...new Set(blocks.flatMap((block) => ("cards" in block && block.cards) || []))];
+  const { title, blocks, more } = draftOf(titleOf(path), (await openNote(path)).text.toJSON());
+  const targets = [...new Set([...blocks.flatMap((block) => ("cards" in block && block.cards) || []), ...more])];
+  const { behind, places } = await cardsBehind(path, targets);
+  const placed = blocks.map((block) => ("cards" in block && block.cards ? { ...block, cards: [...new Set(block.cards.map((one) => places.get(one)!))] } : block));
+  return { title: title.slice(0, 300), blocks: addressed(placed, path), behind };
+}
+
+/** The cards that links in a note name, by their note and their name in there. `places` has that for each link. */
+export async function cardsBehind(path: string, targets: string[]): Promise<{ behind: Reading["behind"]; places: Map<string, string> }> {
   const split = targets.map((target) => [target.split("#")[0]!, target.slice(target.indexOf("#") + 1)] as const);
   const paths = await engine("find", { names: split.map(([name]) => name || path) });
   const behind: Reading["behind"] = new Map();
@@ -63,8 +70,7 @@ export async function readNote(path: string): Promise<Reading | null> {
     const day = note && dayOf(titleOf(note));
     behind.set(place, card && { ...card, title: card.title.slice(0, 300), body: addressed(card.body, note!), date: day ? dayName(day) : "" });
   }
-  const placed = blocks.map((block) => ("cards" in block && block.cards ? { ...block, cards: [...new Set(block.cards.map((one) => places.get(one)!))] } : block));
-  return { title: title.slice(0, 300), blocks: addressed(placed, path), behind };
+  return { behind, places };
 }
 
 /** Pictures by where the window gets them. */

@@ -2,10 +2,10 @@ import { copyCard, openOutside, savePictures, showSaved } from "../engine-link/l
 import { openDialog } from "../look/dialog.ts";
 import { el, iconButton, icon, wordButton } from "../look/dom.ts";
 import { clearNotice, notice } from "../notice/notice.ts";
-import { cardOf, shownLines } from "../share-note/article.ts";
+import { type Behind, cardOf, shownLines, targetsIn } from "../share-note/article.ts";
 import readerLook from "../share-note/reader-page.css?inline";
-import { type Block, cardPage } from "../share-note/reader-page.ts";
-import { addressed } from "../share-note/shared-note.ts";
+import { answerCard, type Block, cardPage, type Run } from "../share-note/reader-page.ts";
+import { addressed, cardsBehind } from "../share-note/shared-note.ts";
 import { plainWords } from "../write/plain-words.ts";
 import { draw, ruler, toPng } from "./draw.ts";
 import { layOut, type Layout, type Measure, MOST_SHEETS, WIDTH, type Wishes } from "./layout.ts";
@@ -30,16 +30,29 @@ export async function shareCard(path: string, lines: string[], first: number, la
   const addresses = [...new Set(story.parts.flatMap((part) => (part.kind === "picture" ? [part.address] : [])))];
   const pictures = new Map(await Promise.all(addresses.map(async (address) => [address, await load(address)] as const)));
   const shown = shownLines(lines);
+  const own = shown.slice(first, last + 1);
+  const { behind, places } = await cardsBehind(path, targetsIn(own));
   const read = (chosen: Set<number> | null) => {
     const { title, body } = cardOf(shown, first, last, chosen);
     const blocks = addressed(body, path);
     // A card made from others shows a picture of theirs when it has none.
     const lent = story.parts.find((part) => part.kind === "picture");
     const whole = lent && (!chosen || chosen.has(lent.line)) && !blocks.some(({ kind }) => kind === "picture") ? [{ kind: "picture" as const, picture: lent.address }, ...blocks] : blocks;
-    return { title, blocks: whole.filter((one) => one.kind !== "picture" || pictures.get(one.picture)) };
+    const shared = own.filter((_, at) => !chosen || chosen.has(first + at));
+    const from = targetsIn(shared);
+    const words = shared.map(plainWords).join("\n");
+    const seen = new Set(blocks.flatMap((one) => (one.kind === "picture" ? [one.picture] : [])));
+    const cards = [...new Set(from.map((target) => places.get(target)!))].flatMap((place, small) => {
+      const card = behind.get(place);
+      return card ? [{ kind: "text" as const, runs: [[card.title || "A picture"]] as Run[], small }, ...(isSaid(card, words, seen) ? card.body : []).map((one) => ({ ...one, small }))] : [];
+    });
+    return { title, blocks: [...whole.filter((one) => one.kind !== "picture" || pictures.get(one.picture)), ...cards] };
   };
   if (dialog.open) wait.replaceWith(...new Sharing(dialog, story, pictures, measure, (line) => plainWords(lines[line]!) || "Picture", read).parts);
 }
+
+/** Whether all of a card stands in the one that is shared. Of any other, readers only get the title, since the writer may have left something out on purpose. */
+const isSaid = ({ title, body }: Behind, words: string, pictures: Set<string>) => body.every((one) => one.kind !== "picture" || pictures.has(one.picture)) && [title, ...body.flatMap((one) => ("runs" in one ? [one.runs.map(([text]) => text).join("")] : one.kind === "code" ? one.text.split("\n") : []))].every((one) => words.includes(one.trim()));
 
 class Sharing {
   private readonly dialog: HTMLDialogElement;
@@ -119,8 +132,10 @@ class Sharing {
   /** What a click on the link shows. */
   private showPage(): void {
     const { title, blocks } = this.read(this.wishes.lines);
-    const page = el("div", { class: "reader", inert: true });
-    page.innerHTML = cardPage(title, blocks, (address) => address);
+    const page = el("div", { class: "reader" });
+    page.innerHTML = cardPage(title, blocks, (address) => address, true);
+    page.addEventListener("click", (event) => (event.target as Element).closest("a") && event.preventDefault());
+    answerCard(page);
     const before = this.view.querySelector(".share-page")?.scrollTop ?? 0;
     const inside = el("div");
     inside.attachShadow({ mode: "open" }).append(el("style", {}, readerLook), page);
@@ -221,8 +236,8 @@ class Sharing {
 
   /** Follows the pointer while a picture that fills the card is moved up or down. */
   private move(down: PointerEvent): void {
-    const canvas = this.view.querySelector("canvas")!;
-    if (!canvas.classList.contains("movable") || down.target !== canvas) return;
+    const canvas = this.view.querySelector("canvas");
+    if (!canvas?.classList.contains("movable") || down.target !== canvas) return;
     down.preventDefault();
     const began = this.wishes.from;
     const larger = WIDTH / canvas.clientWidth;

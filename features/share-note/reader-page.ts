@@ -6,14 +6,15 @@
 /** Words, how they look, and where they lead: b bold, i slanted, s struck, c code. */
 export type Run = [text: string, look?: string, href?: string];
 
-/** `picture` is the name of one that was sent along. `cards` are the ids of what is behind it. */
-export type Block =
+/** `picture` is the name of one that was sent along. `cards` are the ids of what is behind it. In a single card, blocks with the same `small` are one card behind it. */
+export type Block = { small?: number } & (
   | { kind: "heading"; level: number; runs: Run[] }
   | { kind: "text" | "quote"; runs: Run[]; cards?: string[] }
   | { kind: "item"; depth: number; sign: string; runs: Run[]; cards?: string[] }
   | { kind: "code"; text: string }
   | { kind: "picture"; picture: string }
-  | { kind: "line" };
+  | { kind: "line" }
+);
 
 /** A card behind a paragraph. Without `body` a reader only gets its title. `date` is the day of its note, as 2026-03-03. */
 export type Card = { id: string; title: string; date: string; size: string; whole: boolean; body: Block[] | null };
@@ -107,6 +108,15 @@ function block(one: Block, address: (name: string) => string): string {
 
 const body = (blocks: Block[], address: (name: string) => string) => `<div class="body">${blocks.map((one) => block(one, address)).join("")}</div>`;
 
+/** A card behind the card, with everything in it. Its lines stand as far left as they can. */
+function smallCard(blocks: Block[], address: (name: string) => string): string {
+  const [first, ...rest] = blocks;
+  const named = first && "runs" in first;
+  const least = Math.min(...rest.map((one) => (one.kind === "item" ? one.depth : Infinity)));
+  const lines = (named ? rest : blocks).map((one) => block(one.kind !== "item" ? one : one.depth > least || one.sign ? { ...one, depth: one.depth - least } : { kind: "text", runs: one.runs }, address));
+  return `<section class="k">${named ? `<h2>${first.kind === "item" && first.sign ? `${esc(first.sign)} ` : ""}${words(first.runs)}</h2>` : ""}${lines.join("")}</section>`;
+}
+
 const act = (name: string, what: string, look = "b main") => `<button type="button" class="${look}" data-do="${what}">${name}</button>`;
 
 /** The first words inside, or what is there when there are none. */
@@ -183,9 +193,11 @@ function pane(cards: Card[], view: View, writer?: Writer): string {
   const closed = cards.filter((card) => !isOpen(card));
   const news = !writer && closed.some(({ id }) => view.mine[id]) && closed.some(({ id }) => !view.mine[id]);
   const more = cards.length - shown.length;
-  return `<aside aria-label="Notes behind this article" tabindex="-1"><header><b>${count(cards.length, "note")}</b>${writer ? "" : `<button type="button" class="round" data-do="away" aria-label="Close the notes">${CLOSE}</button>`}</header>${shown.map((card) => face(card, view, writer, news && !isOpen(card))).join("")}${more ? act(`${more} more`, "all", "more") : ""}${writer ? "" : foot(cards, view)}</aside>`;
+  return `<aside aria-label="Notes behind this article" tabindex="-1">${notesHead(cards.length, !writer)}${shown.map((card) => face(card, view, writer, news && !isOpen(card))).join("")}${more ? act(`${more} more`, "all", "more") : ""}${writer ? "" : foot(cards, view)}</aside>`;
 }
 
+const notesHead = (many: number, closes = true) => `<header><b>${count(many, "note")}</b>${closes ? `<button type="button" class="round" data-do="away" aria-label="Close the notes">${CLOSE}</button>` : ""}</header>`;
+const wayTo = (notes: string, open: boolean, opened = 0) => `<p><button type="button" class="from" data-do="open" aria-expanded="${open}">${NOTES}${opened ? `${count(opened, "note")} just opened` : `Written from ${notes}`}${FORWARD}</button></p>`;
 const back = (words: string, what: string) => `<button type="button" class="back" data-do="${what}">${BACK}<span>${esc(words)}</span></button>`;
 
 function reading(card: Card, view: View, title: string, address: (name: string) => string): string {
@@ -206,12 +218,41 @@ function report({ report }: View): string {
 
 const HOME = "https://intuo.site";
 
-/** A single card as a page of its own, all of it in one piece. */
-export function cardPage(title: string, blocks: Block[], address: (name: string) => string): string {
+/** A single card as a page of its own, all of it in one piece. The cards that it was made from lie beside it, behind a button. */
+export function cardPage(title: string, all: Block[], address: (name: string) => string, open = false): string {
+  const blocks = all.filter(({ small }) => small === undefined);
+  const inside = [...new Set(all.flatMap(({ small }) => small ?? []))].map((one) => all.filter(({ small }) => small === one));
   // As on the card in the app, what it begins with stands above its title.
   const end = blocks.findIndex(({ kind }) => kind !== "picture");
   const top = blocks.slice(0, end < 0 ? blocks.length : end);
-  return `<div class="alone"><main>${top.length ? body(top, address) : ""}${title ? `<h1>${esc(title)}</h1>` : ""}${top.length < blocks.length ? body(blocks.slice(top.length), address) : ""}<a class="made" href="${HOME}">${LOGO}intuo</a></main><footer><a href="${HOME}">Made from notes in Intuo. Get the app</a></footer></div>`;
+  const card = `<div class="alone"><main>${top.length ? body(top, address) : ""}${title ? `<h1>${esc(title)}</h1>` : ""}${inside.length ? wayTo(count(inside.length, "note"), open) : ""}${top.length < blocks.length ? body(blocks.slice(top.length), address) : ""}<a class="made" href="${HOME}">${LOGO}intuo</a></main><footer><a href="${HOME}">Made from notes in Intuo. Get the app</a></footer></div>`;
+  return inside.length ? `<div class="page${open ? " behind" : ""}">${card}<aside${open ? "" : " hidden"} aria-label="Notes behind this card" tabindex="-1">${notesHead(inside.length)}${inside.map((one) => smallCard(one, address)).join("")}</aside></div>` : card;
+}
+
+/** Makes such a page answer: the button brings in the notes, and they go by their cross, Escape or a tap beside them. */
+export function answerCard(root: HTMLElement): void {
+  const [page, notes, way] = [".page", "aside", ".from"].map((one) => root.querySelector<HTMLElement>(one));
+  if (!page || !notes || !way) return;
+  const turn = (open: boolean) => {
+    notes.hidden = !open;
+    notes.classList.toggle("fresh", open);
+    page.classList.toggle("behind", open);
+    way.ariaExpanded = `${open}`;
+    (open ? notes : way).focus({ preventScroll: true });
+  };
+  root.addEventListener("click", ({ target }) => {
+    const one = target as Element;
+    if (one.closest("a")) return;
+    if (one.closest(".from")) turn(Boolean(notes.hidden));
+    else if (one.closest(".round") || (!notes.hidden && !one.closest("aside") && getComputedStyle(notes).position === "absolute")) turn(false);
+  });
+  const leave = (event: KeyboardEvent) => {
+    if (!root.isConnected) return root.ownerDocument.removeEventListener("keydown", leave);
+    if (event.key !== "Escape" || notes.hidden) return;
+    event.preventDefault();
+    turn(false);
+  };
+  root.ownerDocument.addEventListener("keydown", leave);
 }
 
 /** The whole page of a note. With `writer` it is the preview in the app. */
@@ -220,7 +261,7 @@ export function readerPage(article: Article, view: View, writer?: Writer): strin
   const cards = sorted(article, view, writer);
   const card = cards.find(({ id }) => id === view.reading);
   const many = cards.filter((card) => view.fresh.has(card.id) && isOpen(card)).length;
-  const way = cards.length ? `<p><button type="button" class="from" data-do="open" aria-expanded="${view.open}">${NOTES}${many ? `${count(many, "note")} just opened` : `Written from ${count(cards.length, "note")}`}${FORWARD}</button></p>` : "";
+  const way = cards.length ? wayTo(count(cards.length, "note"), view.open, many) : "";
   const end = `<footer><a class="made" href="${HOME}">${LOGO}intuo</a>${writer ? "" : `<span>${view.report ? "" : act("Report", "report", "small line")}<a href="${HOME}">Get the app</a></span>${report(view)}`}</footer>`;
   const main = card && view.keeping ? keeping(view) : card ? reading(card, view, article.title, address) : `<article><h1>${esc(article.title)}</h1>${way}${article.blocks.map((one) => block(one, address)).join("")}${view.long ? way : ""}${end}</article>`;
   return `<div class="page${view.open && cards.length ? " behind" : ""}${card ? " reads" : ""}">${main}${view.open && cards.length ? pane(cards, view, writer) : ""}</div>`;

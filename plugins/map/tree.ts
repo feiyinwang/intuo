@@ -6,7 +6,7 @@ import { noteName } from "../../features/search/note-name.ts";
 import { inline } from "../../features/write/inline.ts";
 import { itemTitle, listLine } from "../../features/write/list-line.ts";
 import { linkLine } from "../../features/write/link-line.ts";
-import { placeId } from "../../features/write/place-id.ts";
+import { placeId, sourcesOf } from "../../features/write/place-id.ts";
 import { plainWords } from "../../features/write/plain-words.ts";
 import { titleAndRest } from "../../features/write/title-and-rest.ts";
 
@@ -125,6 +125,18 @@ export class Tree {
       while (!onPage(holder)) holder = this.dot(holder).parent;
       return this.dot(holder).form !== "heading" && this.dot(holder).parent === this.dot(to).parent ? [[holder, to]] : [];
     });
+    for (let line = 0; line < this.lines.length; line++) {
+      const text = this.lines[line]!;
+      if (!text.includes("|↗]]")) continue;
+      for (const target of sourcesOf(text).filter((one) => one.startsWith("#"))) {
+        const from = this.lastUpTo(line);
+        const to = this.find(target, from);
+        if (to === null || !onPage(to)) continue;
+        let holder = from;
+        while (!onPage(holder)) holder = this.dot(holder).parent;
+        if (this.dot(holder).parent === this.dot(to).parent) pairs.push([holder, to]);
+      }
+    }
     const moved = tuck(pairs);
     for (const [held, holder] of moved) {
       const above = this.dot(this.dot(held).parent);
@@ -303,7 +315,8 @@ export class Tree {
   private marks(): Map<string, number> {
     if (!this.byMark) {
       this.byMark = new Map();
-      for (const [line, text] of this.lines.entries()) {
+      for (let line = 0; line < this.lines.length; line++) {
+      const text = this.lines[line]!;
         const id = placeId(text)?.id.toLowerCase();
         const key = id && `${this.pageOf(this.lastUpTo(line))} ${id}`;
         if (key && !this.byMark.has(key)) this.byMark.set(key, line);

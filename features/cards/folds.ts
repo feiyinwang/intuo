@@ -4,7 +4,7 @@ import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 import { listLine } from "../write/list-line.ts";
 import { CardRow, isSlip, type Shown } from "./card-view.ts";
 import { type Card, innerCards, readCards } from "./read-cards.ts";
-import { type Behind, sourcesIn, tuckedCards } from "./tucked.ts";
+import { type Behind, quotedIn, sourcesIn, tuckedCards } from "./tucked.ts";
 
 /** A folded stretch of the note, from the start of a line to the end of one. A tucked one lies behind the card that was made from it, and `behind` are those that a card was made from. */
 type Fold = { from: number; to: number; inner: boolean; tucked: boolean; behind: Behind[] };
@@ -111,7 +111,7 @@ function foldsOf(doc: Text, open: Span | null): Fold[] {
   const tucked = tuckedCards(lines, cards);
   return cards.flatMap((card): Fold[] => {
     const span = spanOf(doc, card);
-    const fold = (one: Card, inner: boolean): Fold => ({ ...spanOf(doc, one), inner, tucked: !inner && tucked.has(one.first), behind: one.form === "heading" ? [] : sourcesIn(lines, one.first, one.last) });
+    const fold = (one: Card, inner: boolean): Fold => ({ ...spanOf(doc, one), inner, tucked: !inner && tucked.has(one.first), behind: (one.form === "heading" ? quotedIn : sourcesIn)(lines, one.first, one.last) });
     if (span.from !== open?.from) return span.to > span.from ? [fold(card, false)] : [];
     return innerCards(lines, card).map((one) => fold(one, true));
   });

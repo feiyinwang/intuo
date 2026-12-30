@@ -138,6 +138,7 @@
   "where": "In a note, for its bullets, lists and headings",
   "limit": null,
   "uses": [
+   "features/combine",
    "features/engine-link",
    "features/links",
    "features/look",
@@ -192,11 +193,13 @@
   ],
   "usedBy": [
    "app",
+   "features/cards",
    "plugins/map"
   ],
   "tests": [
    "features/combine/combine.test.ts",
-   "features/combine/link-cards.test.ts"
+   "features/combine/link-cards.test.ts",
+   "features/combine/quote.test.ts"
   ]
  },
  {
@@ -392,6 +395,7 @@
    "features/moving",
    "features/notes",
    "features/share-note",
+   "features/write",
    "plugins/map"
   ],
   "tests": [
@@ -896,6 +900,7 @@
   "where": "The note itself",
   "limit": "8 ms",
   "uses": [
+   "features/links",
    "features/saving"
   ],
   "usedBy": [

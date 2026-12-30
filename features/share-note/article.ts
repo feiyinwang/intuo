@@ -1,4 +1,5 @@
-import { headingLevel } from "../cards/read-cards.ts";
+import { headingLevel, readCards } from "../cards/read-cards.ts";
+import { tuckedCards } from "../cards/tucked.ts";
 import { findPart } from "../links/find-part.ts";
 import { picturesIn } from "../pictures/picture.ts";
 import { inline, type Span } from "../write/inline.ts";
@@ -9,8 +10,8 @@ import { plainWords } from "../write/plain-words.ts";
 import { titleAndRest } from "../write/title-and-rest.ts";
 import type { Block, Run } from "./reader-page.ts";
 
-/** A note as an article. Its `cards` are still what the links to them say, and its pictures what the note calls them. */
-export type Draft = { title: string; blocks: Block[] };
+/** A note as an article. Its `cards` are still what the links to them say, and its pictures what the note calls them. `more` are cards that are named nowhere in it, because the one that says so lies behind it too. */
+export type Draft = { title: string; blocks: Block[]; more: string[] };
 
 /** What lies behind a link to a card. */
 export type Behind = { title: string; size: string; whole: boolean; body: Block[] };
@@ -192,13 +193,29 @@ export function blocksOf(lines: string[], base = 0): Block[] {
 
 /** A single heading of the highest level at the top is the title. Else the note's name is. */
 export function draftOf(name: string, lines: string[]): Draft {
-  const shown = shownLines(lines);
+  const { shown, more } = withoutTucked(shownLines(lines));
   const first = shown.findIndex((line) => line.trim());
   if (first >= 0 && headingLevel(shown[first]!) === 1 && plainWords(shown[first]!) && !shown.some((line, at) => at > first && headingLevel(line) === 1)) {
-    return { title: plainWords(shown[first]!), blocks: blocksOf(shown.toSpliced(first, 1, "")) };
+    return { title: plainWords(shown[first]!), blocks: blocksOf(shown.toSpliced(first, 1, "")), more };
   }
-  return { title: name, blocks: blocksOf(shown) };
+  return { title: name, blocks: blocksOf(shown), more };
 }
+
+/** What lies behind another card on the page lies behind the article too, so nothing is read twice. */
+function withoutTucked(lines: string[]): { shown: string[]; more: string[] } {
+  const cards = readCards(lines);
+  const tucked = tuckedCards(lines, cards);
+  const shown = [...lines];
+  const more: string[] = [];
+  for (const { first, last } of cards.filter((card) => tucked.has(card.first))) {
+    shown.fill("", first, last + 1);
+    more.push(...targetsIn(lines.slice(first, last + 1)));
+  }
+  return { shown, more };
+}
+
+/** The cards that these lines came from. */
+export const targetsIn = (lines: string[]) => [...new Set(blocksOf(lines).flatMap((block) => ("cards" in block && block.cards) || []))];
 
 /** The card that a part of a link names, or null when it is gone. */
 export function cardAt(whole: string[], part: string): Behind | null {
