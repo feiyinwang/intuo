@@ -1,0 +1,28 @@
+name: A copy to try
+on: { push: { branches: [claude/drop-in-quote-mac-test] } }
+permissions: { contents: read }
+jobs:
+  mac:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: npm ci && npm run build
+      - run: |
+          VERSION=$(jq -r .version app/tauri.conf.json | cut -d. -f1-2).$(git rev-list --count HEAD~1)
+          npx tauri build --config app/tauri.conf.json --config "{\"version\":\"$VERSION\"}" --target universal-apple-darwin --bundles app
+      - name: See that it starts
+        run: |
+          ditto -c -k --keepParent target/universal-apple-darwin/release/bundle/macos/Intuo.app Intuo-try.zip
+          ditto -x -k Intuo-try.zip /tmp
+          codesign --verify --deep --strict /tmp/Intuo.app
+          mkdir /tmp/notes
+          INTUO_NOTES=/tmp/notes INTUO_STATE=/tmp/state "$(find /tmp/Intuo.app/Contents/MacOS -type f)" & app=$!
+          sleep 10
+          kill -0 $app && kill $app
+      - uses: actions/upload-artifact@v4
+        with: { name: Intuo-to-try, path: Intuo-try.zip }
