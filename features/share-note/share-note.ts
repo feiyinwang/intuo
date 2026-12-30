@@ -125,7 +125,7 @@ class Window {
     parts.push(el("p", {}, !reading ? `“${titleOf(shared?.title ?? this.path)}” is not among your notes any more, but readers can still open it.`
       : this.live ? `Online since ${said(shared!.since)}${behind ? `, with ${count(behind, "card")} behind it` : ""}.`
       : behind ? `${behind === 1 ? "One of your cards is" : `${behind} of your cards are`} behind this note.`
-      : "Readers see only the article. Cards that you drop in or combine show here as what is behind it."));
+      : "Readers see only the article. Cards that you drop in from another note or combine show here as what is behind it."));
     parts.push(...this.heads().map((one) => head(one, this.busy)));
     if (behind) {
       const levels = LEVELS.map(([choice, name, words]) => el("button", { role: "radio", ariaChecked: `${this.level === choice}`, disabled: this.busy, onclick: () => void this.setLevel(choice) }, el("i", {}), el("span", {}, el("b", {}, name), el("small", {}, words))));

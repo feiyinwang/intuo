@@ -1,3 +1,4 @@
+import { innerCards, readCards } from "../cards/read-cards.ts";
 import { copyCard, openOutside, savePictures, showSaved } from "../engine-link/link.ts";
 import { openDialog } from "../look/dialog.ts";
 import { el, iconButton, icon, wordButton } from "../look/dom.ts";
@@ -30,8 +31,10 @@ export async function shareCard(path: string, lines: string[], first: number, la
   const addresses = [...new Set(story.parts.flatMap((part) => (part.kind === "picture" ? [part.address] : [])))];
   const pictures = new Map(await Promise.all(addresses.map(async (address) => [address, await load(address)] as const)));
   const shown = shownLines(lines);
+  // The same small cards as in the open card in the app.
+  const inner = innerCards(shown, readCards(shown).find((card) => card.first === first) ?? { first, last, form: "bullet", level: 0 });
   const read = (chosen: Set<number> | null) => {
-    const { title, body } = cardOf(shown, first, last, chosen);
+    const { title, body } = cardOf(shown, first, last, chosen, inner);
     const blocks = addressed(body, path);
     // A card made from others shows a picture of theirs when it has none.
     const lent = story.parts.find((part) => part.kind === "picture");

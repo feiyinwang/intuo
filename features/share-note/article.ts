@@ -1,4 +1,4 @@
-import { headingLevel } from "../cards/read-cards.ts";
+import { type Card, headingLevel } from "../cards/read-cards.ts";
 import { findPart } from "../links/find-part.ts";
 import { picturesIn } from "../pictures/picture.ts";
 import { inline, type Span } from "../write/inline.ts";
@@ -211,18 +211,28 @@ export function cardAt(whole: string[], part: string): Behind | null {
   return cardOf(lines, first, lastOf(lines, first));
 }
 
-/** What readers get of a card between two lines, or of those of its lines that were `chosen`. The lines are as `shownLines` leaves them. */
-export function cardOf(lines: string[], first: number, last: number, chosen: ReadonlySet<number> | null = null): Behind {
+/** What readers get of a card between two lines, or of those of its lines that were `chosen`. The cards in `inner` stay cards inside it. The lines are as `shownLines` leaves them. */
+export function cardOf(lines: string[], first: number, last: number, chosen: ReadonlySet<number> | null = null, inner: Card[] = []): Behind {
   const { title, rest } = titleAndRest(lines[first]!);
   const own = !chosen || chosen.has(first);
-  const inner = lines.slice(first + 1, last + 1).map((line, at) => (!chosen || chosen.has(first + 1 + at) || FENCE.test(line) ? line : ""));
-  const depths = inner.filter((line) => listLine(line)).map((line) => listLine(line)!.depth);
+  const under = lines.slice(first + 1, last + 1).map((line, at) => (!chosen || chosen.has(first + 1 + at) || FENCE.test(line) ? line : ""));
+  const depths = under.filter((line) => listLine(line)).map((line) => listLine(line)!.depth);
+  const parts: { from: number; to: number; small: boolean }[] = [];
+  let from = 0;
+  for (const card of inner) {
+    // Without its first line it has no name, so what is left of it are only lines.
+    if (card.first <= first || (chosen && !chosen.has(card.first))) continue;
+    const to = card.last - first;
+    parts.push({ from, to: card.first - first - 1, small: false }, { from: card.first - first - 1, to, small: true });
+    from = to;
+  }
+  parts.push({ from, to: under.length, small: false });
   const long = title.length > LONGEST_TITLE;
   const body: Block[] = [
     ...(long ? [{ kind: "text" as const, runs: [[title]] as Run[] }] : []),
     ...(own ? rest : []).map((words): Block => ({ kind: "text", runs: [[words]] })),
     ...(own ? picturesIn(lines[first]!) : []).map(({ source }): Block => ({ kind: "picture", picture: source })),
-    ...blocksOf(inner, Math.min(...depths, 99)).filter((one) => one.kind !== "code" || one.text.trim()),
+    ...parts.flatMap(({ from, to, small }) => blocksOf(under.slice(from, to), Math.min(...depths, 99)).map((one) => (small ? { ...one, small: from } : one))).filter((one) => one.kind !== "code" || one.text.trim()),
   ];
   for (const block of body) if ("cards" in block) delete block.cards;
   return { title: long ? `${cut(title)}…` : title, size: sizeOf(body), whole: !body.length, body };

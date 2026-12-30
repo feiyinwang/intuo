@@ -239,3 +239,10 @@ test("a link is the first choice, and shows a card of any length in one piece", 
   await app.page.getByText("Link copied. This card is online now.").waitFor();
   assert.equal(web.sent.at(-1)!.body.blocks.length, 1 + 14 * 12);
 });
+
+test("a card dropped into another one is a small card on the page that is shared", async (t) => {
+  const app = await shareLink(t, "- Big\n\t- one\n\t- Small\n\t\t- inside\n\t- Other\n\t\t- deep\n\t- two\n");
+  const page = app.page.locator(".share-page");
+  assert.deepEqual(await page.locator(".k h2").allInnerTexts(), ["Small", "Other"]);
+  assert.match(await page.locator("main").innerText(), /Big\s+one\s+Small\s+inside\s+Other\s+deep\s+two/);
+});

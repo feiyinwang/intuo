@@ -86,6 +86,7 @@
   & h1 { margin-block: 32px 14px; font-size: clamp(26px, 5cqw, 38px); line-height: 1.2; font-weight: 650; letter-spacing: -0.025em; text-wrap: balance; }
   & .body { & .p { font-size: 18px; line-height: 1.6; padding-block: 5px; } & figure { margin-block: 12px; } }
   & .body:first-child figure { margin: 0 0 8px; & img { width: 100%; } }
+  & .body .k { margin-block: 10px; padding: 14px 20px 16px; & h2 { margin: 0 0 4px; font-size: 20px; line-height: 1.35; font-weight: 600; letter-spacing: -0.01em; } & .p { font-size: 17px; padding-block: 3px; } }
   & .made { margin-top: 28px; }
   & footer { font-size: 14px; color: var(--ink-soft); }
 }

@@ -6,14 +6,15 @@
 /** Words, how they look, and where they lead: b bold, i slanted, s struck, c code. */
 export type Run = [text: string, look?: string, href?: string];
 
-/** `picture` is the name of one that was sent along. `cards` are the ids of what is behind it. */
-export type Block =
+/** `picture` is the name of one that was sent along. `cards` are the ids of what is behind it. Blocks after each other with the same `small` are one small card inside the card. */
+export type Block = { small?: number } & (
   | { kind: "heading"; level: number; runs: Run[] }
   | { kind: "text" | "quote"; runs: Run[]; cards?: string[] }
   | { kind: "item"; depth: number; sign: string; runs: Run[]; cards?: string[] }
   | { kind: "code"; text: string }
   | { kind: "picture"; picture: string }
-  | { kind: "line" };
+  | { kind: "line" }
+);
 
 /** A card behind a paragraph. Without `body` a reader only gets its title. `date` is the day of its note, as 2026-03-03. */
 export type Card = { id: string; title: string; date: string; size: string; whole: boolean; body: Block[] | null };
@@ -105,7 +106,30 @@ function block(one: Block, address: (name: string) => string): string {
   return `<div class="p ${look}" style="--depth:${depth}">${mark}<p>${words(one.runs)}</p></div>`;
 }
 
-const body = (blocks: Block[], address: (name: string) => string) => `<div class="body">${blocks.map((one) => block(one, address)).join("")}</div>`;
+function body(blocks: Block[], address: (name: string) => string): string {
+  let html = "";
+  for (let at = 0; at < blocks.length; at++) {
+    const { small } = blocks[at]!;
+    if (small === undefined) {
+      html += block(blocks[at]!, address);
+      continue;
+    }
+    const inside: Block[] = [];
+    while (blocks[at]?.small === small) inside.push(blocks[at++]!);
+    at--;
+    html += smallCard(inside, address);
+  }
+  return `<div class="body">${html}</div>`;
+}
+
+/** A card inside the card, with everything in it. Its lines stand as far left as they can. */
+function smallCard(blocks: Block[], address: (name: string) => string): string {
+  const [first, ...rest] = blocks;
+  const named = first && "runs" in first;
+  const least = Math.min(...rest.map((one) => (one.kind === "item" ? one.depth : Infinity)));
+  const lines = (named ? rest : blocks).map((one) => block(one.kind !== "item" ? one : one.depth > least || one.sign ? { ...one, depth: one.depth - least } : { kind: "text", runs: one.runs }, address));
+  return `<section class="k">${named ? `<h2>${first.kind === "item" && first.sign ? `${esc(first.sign)} ` : ""}${words(first.runs)}</h2>` : ""}${lines.join("")}</section>`;
+}
 
 const act = (name: string, what: string, look = "b main") => `<button type="button" class="${look}" data-do="${what}">${name}</button>`;
 
@@ -209,7 +233,7 @@ const HOME = "https://intuo.site";
 /** A single card as a page of its own, all of it in one piece. */
 export function cardPage(title: string, blocks: Block[], address: (name: string) => string): string {
   // As on the card in the app, what it begins with stands above its title.
-  const end = blocks.findIndex(({ kind }) => kind !== "picture");
+  const end = blocks.findIndex(({ kind, small }) => kind !== "picture" || small !== undefined);
   const top = blocks.slice(0, end < 0 ? blocks.length : end);
   return `<div class="alone"><main>${top.length ? body(top, address) : ""}${title ? `<h1>${esc(title)}</h1>` : ""}${top.length < blocks.length ? body(blocks.slice(top.length), address) : ""}<a class="made" href="${HOME}">${LOGO}intuo</a></main><footer><a href="${HOME}">Made from notes in Intuo. Get the app</a></footer></div>`;
 }

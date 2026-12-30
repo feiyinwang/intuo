@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blocksOf, cardAt, draftOf, runsOf } from "./article.ts";
+import { innerCards, readCards } from "../cards/read-cards.ts";
+import { blocksOf, cardAt, cardOf, draftOf, runsOf } from "./article.ts";
 
 const lines = (text: string) => text.split("\n");
 
@@ -76,4 +77,19 @@ test("a long paragraph does not give itself away as its own title", () => {
 
 test("a source on a wrapped line belongs to its paragraph", () => {
   assert.deepEqual(blocksOf(["- One", "  goes on [[A#^b|↗]]"]), [{ kind: "text", runs: [["One"], [" "], ["goes on"]], cards: ["A#^b"] }]);
+});
+
+test("a card that was put inside another one stays a card in what is shared", () => {
+  const small = (text: string, chosen: ReadonlySet<number> | null = null) => {
+    const note = lines(text);
+    const card = readCards(note).find(({ first }) => /Big/.test(note[first]!));
+    const { body } = cardOf(note, card!.first, card!.last, chosen, innerCards(note, card!));
+    return body.map((one) => [one.small !== undefined, "runs" in one ? one.runs.map(([words]) => words).join("") : one.kind]);
+  };
+  const bullets = "- Big\n\t- one\n\t- Small\n\t\t- inside\n\t\t- ![](a.png)\n\t- two";
+  assert.deepEqual(small(bullets), [[false, "one"], [true, "Small"], [true, "inside"], [true, "picture"], [false, "two"]]);
+  assert.deepEqual(small(bullets, new Set([0, 1, 3])), [[false, "one"], [false, "inside"]], "without its first line it has no name");
+  assert.deepEqual(small("- first\n\n## Big\n\nwords\n\n- Small\n\t- inside\n\n### Part\n\nmore"), [[false, "words"], [true, "Small"], [true, "inside"], [true, "Part"], [true, "more"]]);
+  assert.deepEqual(small("1. Big\n\t- own\n2. Small\n\t- inside\n3. last"), [[false, "own"], [true, "Small"], [true, "inside"], [false, "last"]]);
+  assert.deepEqual(small("- Big\n\t- A\n\t\t- a\n\t- B\n\t\t- b"), [[true, "A"], [true, "a"], [true, "B"], [true, "b"]]);
 });
