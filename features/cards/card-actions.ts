@@ -5,6 +5,7 @@ import { aimAt, cardAt, cardsField, closeCards, foldAfter, holderOfOpen, linesOf
 import { quoteInto } from "../combine/quote.ts";
 import { headingLevel, readCards } from "./read-cards.ts";
 import { itemTitle } from "../write/list-line.ts";
+import { tailOf } from "../write/place-id.ts";
 import { plainWords } from "../write/plain-words.ts";
 import { arrive, calm } from "../look/motion.ts";
 import { picturesIn } from "../pictures/picture.ts";
@@ -81,7 +82,10 @@ export function leaveCard(view: EditorView): boolean {
   if (!alone && gatherFirst(view, () => leaveCard(view))) return true;
   const holder = alone ? null : holderOfOpen(view.state);
   view.dispatch({ effects: alone ? showAlone(view.state, false) : holder === null ? closeCards(view.state) : openCard(view.state, holder) });
-  if (!alone) for (const { aimed } of tell(view)) aimed(holder !== null);
+  if (alone) return true;
+  for (const { aimed } of tell(view)) aimed(holder !== null);
+  // A cursor has no place among closed cards.
+  if (view.hasFocus && holder === null) queueMicrotask(() => cardShown(view, open.from)?.focus({ preventScroll: true }));
   return true;
 }
 
@@ -180,9 +184,20 @@ export function dropCard(view: EditorView, from: number, target: number, drop: D
   const [card, onto] = [cardAt(view.state, from), cardAt(view.state, target)];
   if (!card || !onto || card.first === onto.first || !canMove(card, onto, drop)) return;
   const lines = linesOf(view.state.doc);
-  const quoted = drop === "into" ? quoteInto(lines, card, onto)?.[1] : null;
-  rewrite(view, quoted ?? moveCard(lines, card, onto, drop), null);
+  const quoted = drop === "into" ? quoteInto(lines, card, onto) : null;
+  if (quoted) goOn(view, onto.first, quoted);
+  else rewrite(view, moveCard(lines, card, onto, drop), null);
   for (const { did } of tell(view)) did(quoted ? KEPT_BEHIND : drop === "into" ? putInside(lines[onto.first]!) : "Moved");
+}
+
+/** Opens the card that got new words, with the cursor behind them. They are its own now, to write on. */
+function goOn(view: EditorView, first: number, { quoted, at }: { quoted: string[]; at: number }): void {
+  const start = (line: number) => quoted.slice(0, line).reduce((sum, one) => sum + one.length + 1, 0);
+  rewrite(view, quoted, start(first));
+  const end = start(at) + (tailOf(quoted[at]!)?.from ?? quoted[at]!.length);
+  view.dispatch({ selection: { anchor: end }, effects: EditorView.scrollIntoView(end, { y: "nearest", yMargin: 64 }) });
+  for (const { aimed } of tell(view)) aimed(true);
+  view.focus();
 }
 
 /** What the notice says when the words of a card went into another one on its page. */

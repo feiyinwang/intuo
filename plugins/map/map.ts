@@ -642,7 +642,7 @@ class MapView {
       if (quoted) {
         // The two have met, though the card is still there.
         this.place.second = null;
-        return this.finish(held?.[0] === from.first ? KEPT_BEHIND : keptIn(plainWords(lines[held ? held[0] : from.first]!).slice(0, 30)), [this.change(change, ...quoted)]);
+        return this.finish(held?.[0] === from.first ? KEPT_BEHIND : keptIn(plainWords(lines[held ? held[0] : from.first]!).slice(0, 30)), [this.change(change, quoted.named, quoted.quoted)]);
       }
       const told = putInside(lines[onto.first]!);
       const { first, until } = gap(lines, from);

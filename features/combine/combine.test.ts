@@ -50,6 +50,10 @@ test("a quick drop goes inside, and so does the first tab", async (t) => {
   await app.page.mouse.up();
   await saved(app, "a.md", "- Tea ^id\n- Dough\n\t- twenty minutes\n\t- Tea [[#^id|↗]]\n- Walks ^walk\n- Lamp\n");
   assert.match(await app.page.locator(".notice").innerText(), /^Added\. The card is kept behind it\.\s*Undo$/);
+  await app.page.keyboard.press("Escape");
+  await app.page.locator(".open-paper").waitFor({ state: "detached" });
+  // The paper is still on its way down, over the cards.
+  await app.page.waitForTimeout(300);
   await hold(app, "Lamp", "Walks");
   await app.page.mouse.up();
   await saved(app, "a.md", "- Tea ^id\n- Dough\n\t- twenty minutes\n\t- Tea [[#^id|↗]]\n- Walks ^walk\n  Lamp [[#^id|↗]]\n- Lamp ^id\n");

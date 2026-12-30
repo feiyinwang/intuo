@@ -68,11 +68,12 @@ test("dragging to an edge moves a card, and to the middle joins it", async (t) =
   };
   await drag("Passport", "Buy a bike", 0.05);
   await saved(app, TRIP.replace("- Passport\n", "").replace("- Buy", "- Passport\n- Buy"));
+  assert.equal(await app.page.locator(".open-card").count(), 0, "a drag is not a click");
   await drag("Train", "Passport", 0.5);
   let id = "";
   for (let tries = 0; !id && tries < 100; tries++, await app.page.waitForTimeout(20)) id = /Train \^(\w{6})/.exec(app.read("a.md"))?.[1] ?? "";
   await saved(app, TRIP.replace("- Train\n- Passport\n", `- Train ^${id}\n`).replace("- Buy", `- Passport\n  Train [[#^${id}|↗]]\n- Buy`));
-  assert.equal(await app.page.locator(".open-card").count(), 0, "a drag is not a click");
+  assert.match(await app.page.locator(".open-card-first").innerText(), /Passport/, "the words are there to write on");
 });
 
 test("keys walk through the cards", async (t) => {

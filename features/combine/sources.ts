@@ -1,7 +1,7 @@
 import { type EditorState, type Extension, type Range, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { wordsOf } from "../cards/behind.ts";
-import { cardEvents, rewrite, showLine } from "../cards/card-actions.ts";
+import { cardEvents, closeCard, rewrite, showLine } from "../cards/card-actions.ts";
 import { cardsField, linesOf } from "../cards/folds.ts";
 import { type Behind, quotedIn, sourcesIn } from "../cards/tucked.ts";
 import { openLink } from "../links/follow.ts";
@@ -12,7 +12,10 @@ import { withoutSource as withoutMark } from "../write/place-id.ts";
 import { titleAndRest } from "../write/title-and-rest.ts";
 import { withoutSource } from "./link-cards.ts";
 
-/** The cards that the open one was made from, in the place of the line that names them. */
+/** The open card whose sources were asked for, in each editor. */
+const asked = new WeakMap<EditorView, string>();
+
+/** The cards that the open one was made from, in the place of the line that names them. Those that only gave their words wait behind a button, so that the text reads as one. */
 class Sources extends WidgetType {
   readonly behind: Behind[];
   private readonly key: string;
@@ -25,14 +28,43 @@ class Sources extends WidgetType {
     return other.key === this.key;
   }
   override get estimatedHeight(): number {
-    return 130;
+    return this.behind[0]!.quoted ? 44 : 130;
   }
   override ignoreEvent(): boolean {
     return true;
   }
   toDOM(view: EditorView): HTMLElement {
-    const dom = el("div", { class: "sources" });
-    dom.append(...this.behind.map((one, index) => this.card(view, dom, one, index)));
+    // The editor doesn't hear keys from in here.
+    const dom = el("div", { class: "sources", onkeydown: (event) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeCard(view);
+      view.focus();
+    } });
+    const cards = () => this.behind.map((one, index) => this.card(view, dom, one, index));
+    if (!this.behind[0]!.quoted) {
+      dom.append(...cards());
+      return dom;
+    }
+    const { open } = view.state.field(cardsField);
+    const own = open ? view.state.doc.lineAt(open.from).text : "";
+    const count = this.behind.length;
+    const button = wordButton(`Written from ${count === 1 ? "1 card" : `${count} cards`}`, () => {
+      if (asked.get(view) === own) asked.delete(view);
+      else asked.set(view, own);
+      show();
+      view.requestMeasure();
+    }, { look: "plain", small: true });
+    button.classList.add("sources-button");
+    const show = () => {
+      const shown = asked.get(view) === own;
+      button.ariaExpanded = `${shown}`;
+      while (button.nextSibling) button.nextSibling.remove();
+      if (shown) dom.append(...cards());
+    };
+    dom.append(button);
+    show();
     return dom;
   }
 

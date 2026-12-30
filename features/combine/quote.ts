@@ -74,10 +74,11 @@ export function addBehind(lines: string[], card: Card, words: Line[]): { lines: 
   return { lines: lines.toSpliced(card.last, 1, withoutName(lines[card.last]!), ...added.slice(0, -1), `${added.at(-1)!} ^${id}`), at: card.last + added.length };
 }
 
-/** The same on one page: the lines once the card has a name, and once its words are in the other one. The card stays there too, and lies behind the one that has its words now. Null when it has none. */
-export function quoteInto(lines: string[], card: Card, target: Card): [named: string[], quoted: string[]] | null {
+/** The same on one page: the lines once the card has a name, and once its words are in the other one, and the last line of those. The card stays there too, and lies behind the one that has its words now. Null when it has none. */
+export function quoteInto(lines: string[], card: Card, target: Card): { named: string[]; quoted: string[]; at: number } | null {
   const words = running(lines, card);
   if (!words.length) return null;
   const end = nameCard(lines, card);
-  return [end.lines, addBehind(end.lines, target, marked(words, sourceMark(`#${end.part}`))).lines];
+  const { lines: quoted, at } = addBehind(end.lines, target, marked(words, sourceMark(`#${end.part}`)));
+  return { named: end.lines, quoted, at };
 }
