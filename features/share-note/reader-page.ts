@@ -114,7 +114,20 @@ function smallCard(blocks: Block[], address: (name: string) => string): string {
   const named = first && "runs" in first;
   const least = Math.min(...rest.map((one) => (one.kind === "item" ? one.depth : Infinity)));
   const lines = (named ? rest : blocks).map((one) => block(one.kind !== "item" ? one : one.depth > least || one.sign ? { ...one, depth: one.depth - least } : { kind: "text", runs: one.runs }, address));
-  return `<section class="k">${named ? `<h2>${first.kind === "item" && first.sign ? `${esc(first.sign)} ` : ""}${words(first.runs)}</h2>` : ""}${lines.join("")}</section>`;
+  const all = `${named ? `<h2>${first.kind === "item" && first.sign ? `${esc(first.sign)} ` : ""}${words(first.runs)}</h2>` : ""}${lines.join("")}`;
+  return `<section class="k">${rowsOf(blocks) > ROWS ? `<div class="start">${all}</div><button type="button" class="more" data-do="whole" aria-expanded="false">Show all</button>` : all}</section>`;
+}
+
+/** A card behind the card shows about so many rows of text at first. A little more than that is shown whole. */
+const ROWS = 11;
+const LETTERS = 38;
+const PICTURE_ROWS = 8;
+/** Letters of these scripts are twice as wide. */
+const WIDE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu;
+
+function rowsOf(blocks: Block[]): number {
+  const rows = (text: string) => text.split("\n").reduce((sum, line) => sum + Math.max(1, Math.ceil((line.length + (line.match(WIDE)?.length ?? 0)) / LETTERS)), 0);
+  return blocks.reduce((sum, one) => sum + ("runs" in one ? rows(plain(one.runs)) : one.kind === "code" ? one.text.split("\n").length : one.kind === "picture" ? PICTURE_ROWS : 1), 0);
 }
 
 const act = (name: string, what: string, look = "b main") => `<button type="button" class="${look}" data-do="${what}">${name}</button>`;
@@ -229,7 +242,7 @@ export function cardPage(title: string, all: Block[], address: (name: string) =>
   return inside.length ? `<div class="page${open ? " behind" : ""}">${card}<aside${open ? "" : " hidden"} aria-label="Notes behind this card" tabindex="-1">${notesHead(inside.length)}${inside.map((one) => smallCard(one, address)).join("")}</aside></div>` : card;
 }
 
-/** Makes such a page answer: the button brings in the notes, and they go by their cross, Escape or a tap beside them. */
+/** Makes such a page answer: the button brings in the notes, and they go by their cross, Escape or a tap beside them. A long one opens up. */
 export function answerCard(root: HTMLElement): void {
   const [page, notes, way] = [".page", "aside", ".from"].map((one) => root.querySelector<HTMLElement>(one));
   if (!page || !notes || !way) return;
@@ -243,7 +256,15 @@ export function answerCard(root: HTMLElement): void {
   root.addEventListener("click", ({ target }) => {
     const one = target as Element;
     if (one.closest("a")) return;
-    if (one.closest(".from")) turn(Boolean(notes.hidden));
+    const more = one.closest<HTMLElement>("[data-do=whole]");
+    if (more) {
+      const card = more.closest<HTMLElement>(".k")!;
+      const whole = card.classList.toggle("whole");
+      more.ariaExpanded = `${whole}`;
+      more.textContent = whole ? "Show less" : "Show all";
+      // The end of a long card is far below its start.
+      if (!whole) card.scrollIntoView({ block: "nearest" });
+    } else if (one.closest(".from")) turn(Boolean(notes.hidden));
     else if (one.closest(".round") || (!notes.hidden && !one.closest("aside") && getComputedStyle(notes).position === "absolute")) turn(false);
   });
   const leave = (event: KeyboardEvent) => {

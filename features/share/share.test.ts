@@ -240,6 +240,18 @@ test("the cards that a card was made from are beside it, and none says more than
   assert.deepEqual(sent.map(({ runs, small }) => [runs!.map(([text]) => text).join(""), small] as const).filter(([text]) => !text.startsWith("Line")), [["hot and strong", undefined], ["Coal", undefined], ["Tea", 0], ["Coal", 1]]);
 });
 
+test("a long card beside it shows its start, and all of it when asked", async (t) => {
+  await site(t);
+  const app = await shareLink(t, `- Dough\n\t- Tea\n${LONG.trimEnd()} [[#^teatea|↗]]\n- Tea ^teatea\n${LONG}`);
+  const beside = app.page.locator(".share-page aside .k");
+  const tall = () => beside.evaluate((one: HTMLElement) => one.offsetHeight);
+  assert.ok((await tall()) < 300, `${await tall()}`);
+  await beside.getByRole("button", { name: "Show all" }).click();
+  assert.ok((await tall()) > 600, `${await tall()}`);
+  await beside.getByRole("button", { name: "Show less" }).click();
+  assert.ok((await tall()) < 300);
+});
+
 test("a link is the first choice, and shows a card of any length in one piece", async (t) => {
   const web = await site(t);
   const app = await shareLink(t, `- All of it\n\t- ![[wide.svg]]\n${LONG.repeat(12)}`);
