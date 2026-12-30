@@ -17,8 +17,8 @@ export type Kept = { id: string; place: string; title: string; choice: Choice; m
 /** A note that is online, or was about to be. It lies in the notes folder, so another computer can answer too. */
 export type Shared = { id: string; note: string; key: string; address: string; since: string; title: string; level: Choice; mark: string; cards: Kept[] };
 
-/** A note as it is now. `behind` has null for a card that is gone. */
-export type Reading = { title: string; blocks: Block[]; behind: Map<string, (Behind & { date: string }) | null> };
+/** A note as it is now. `behind` has null for a card that is gone. `own` when all of them lie in the note itself. */
+export type Reading = { title: string; blocks: Block[]; behind: Map<string, (Behind & { date: string }) | null>; own: boolean };
 
 const TOGETHER = 6;
 const MOST_PICTURES = 60;
@@ -49,22 +49,25 @@ const send = (method: "PUT" | "POST" | "DELETE", what: string, body: object) => 
 /** Reads a note with the cards behind it. Null when the note is gone. */
 export async function readNote(path: string): Promise<Reading | null> {
   if ((await engine("find", { names: [path] }))[0] !== path) return null;
-  const { title, blocks } = draftOf(titleOf(path), (await openNote(path)).text.toJSON());
-  const targets = [...new Set(blocks.flatMap((block) => ("cards" in block && block.cards) || []))];
+  const { title, blocks, inside } = draftOf(titleOf(path), (await openNote(path)).text.toJSON());
+  const targets = [...new Set([...blocks.flatMap((block) => ("cards" in block && block.cards) || []), ...inside.keys()])];
   const split = targets.map((target) => [target.split("#")[0]!, target.slice(target.indexOf("#") + 1)] as const);
   const paths = await engine("find", { names: split.map(([name]) => name || path) });
   const behind: Reading["behind"] = new Map();
   const places = new Map<string, string>();
   for (const [index, [name, part]] of split.entries()) {
     const note = name ? paths[index] : path;
-    const place = `${note ?? name}#${part}`;
+    const own = inside.get(targets[index]!);
+    let place = `${note ?? name}#${part}`;
+    // One without a name in the note goes by its title.
+    if (own && !part.startsWith("^")) for (let more = 1; more === 1 || behind.has(place); more++) place = `${path}#>${own.title}${more > 1 ? ` ${more}` : ""}`;
     places.set(targets[index]!, place);
-    const card = note ? cardAt((await openNote(note)).text.toJSON(), part) : null;
+    const card = own ?? (note ? cardAt((await openNote(note)).text.toJSON(), part) : null);
     const day = note && dayOf(titleOf(note));
     behind.set(place, card && { ...card, title: card.title.slice(0, 300), body: addressed(card.body, note!), date: day ? dayName(day) : "" });
   }
   const placed = blocks.map((block) => ("cards" in block && block.cards ? { ...block, cards: [...new Set(block.cards.map((one) => places.get(one)!))] } : block));
-  return { title: title.slice(0, 300), blocks: addressed(placed, path), behind };
+  return { title: title.slice(0, 300), blocks: addressed(placed, path), behind, own: inside.size > 0 && targets.every((one) => inside.has(one)) };
 }
 
 /** Pictures by where the window gets them. */
@@ -75,7 +78,7 @@ export function cardsOf(reading: Reading, shared: Shared | undefined, level: Cho
   const before = shared?.cards ?? [];
   const nameOf = (place: string) => place.slice(place.indexOf("#"));
   return [...reading.behind].flatMap(([place, card]): Kept[] => {
-    const same = before.find((one) => one.place === place) ?? before.find((one) => nameOf(one.place) === nameOf(place) && nameOf(place).startsWith("#^"));
+    const same = before.find((one) => one.place === place) ?? before.find((one) => nameOf(one.place) === nameOf(place) && /^#[\^>]/.test(nameOf(place)));
     if (same) return [{ ...same, place, title: card ? card.title : same.title }];
     return card ? [{ id: newId(), place, title: card.title, choice: level, mark: "" }] : [];
   });

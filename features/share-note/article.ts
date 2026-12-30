@@ -1,16 +1,16 @@
-import { type Card, headingLevel } from "../cards/read-cards.ts";
+import { type Card, headingLevel, innerCards, readCards } from "../cards/read-cards.ts";
 import { findPart } from "../links/find-part.ts";
 import { picturesIn } from "../pictures/picture.ts";
 import { inline, type Span } from "../write/inline.ts";
 import { linkLine } from "../write/link-line.ts";
 import { itemTitle, listLine } from "../write/list-line.ts";
-import { sourcesOf, withoutId } from "../write/place-id.ts";
+import { placeId, sourcesOf, withoutId } from "../write/place-id.ts";
 import { plainWords } from "../write/plain-words.ts";
 import { titleAndRest } from "../write/title-and-rest.ts";
 import type { Block, Run } from "./reader-page.ts";
 
-/** A note as an article. Its `cards` are still what the links to them say, and its pictures what the note calls them. */
-export type Draft = { title: string; blocks: Block[] };
+/** A note as an article. Its `cards` are still what the links to them say, and its pictures what the note calls them. `inside` are the cards that lie in its own ones, by what `cards` says for them. */
+export type Draft = { title: string; blocks: Block[]; inside: Map<string, Behind> };
 
 /** What lies behind a link to a card. */
 export type Behind = { title: string; size: string; whole: boolean; body: Block[] };
@@ -195,9 +195,33 @@ export function draftOf(name: string, lines: string[]): Draft {
   const shown = shownLines(lines);
   const first = shown.findIndex((line) => line.trim());
   if (first >= 0 && headingLevel(shown[first]!) === 1 && plainWords(shown[first]!) && !shown.some((line, at) => at > first && headingLevel(line) === 1)) {
-    return { title: plainWords(shown[first]!), blocks: blocksOf(shown.toSpliced(first, 1, "")) };
+    return { title: plainWords(shown[first]!), ...articleIn(shown, first) };
   }
-  return { title: name, blocks: blocksOf(shown) };
+  return { title: name, ...articleIn(shown) };
+}
+
+/** The small cards inside a card, as the open card in the app has them. Headings and numbers are the order of a text, so they stay in it. */
+export function smallCards(lines: string[], card: Card): Card[] {
+  if (card.form === "numbers") return [];
+  return innerCards(lines, card).flatMap((one) => (one.form === "heading" ? smallCards(lines, one) : one.form === "bullet" ? [one] : []));
+}
+
+/** The cards of a note's text. Its headings only divide it, so what is under them counts as its own. */
+const ownCards = (lines: string[], cards: Card[]): Card[] => cards.flatMap((one) => (one.form === "heading" ? ownCards(lines, innerCards(lines, one)) : [one]));
+
+/** Takes the small cards out of the text and puts them behind it, where a line now says so. */
+function articleIn(shown: string[], title = -1): Omit<Draft, "title"> {
+  const inside: Draft["inside"] = new Map();
+  const text = shown.map((line, at) => (at === title ? "" : line));
+  for (const { first, last } of ownCards(shown, readCards(shown)).flatMap((card) => smallCards(shown, card))) {
+    const id = placeId(shown[first]!)?.id;
+    const target = id ? `#^${id}` : `#>${inside.size}`;
+    const its = blocksOf(shown.slice(first, last + 1)).flatMap((one) => ("cards" in one && one.cards) || []);
+    inside.set(target, cardOf(shown, first, last));
+    text.fill("", first, last + 1);
+    text[first] = `${/^\s*/.exec(shown[first]!)![0]}- From ${[target, ...its].map((one) => `[[${one}]]`).join(" and ")}`;
+  }
+  return { blocks: blocksOf(text), inside };
 }
 
 /** The card that a part of a link names, or null when it is gone. */

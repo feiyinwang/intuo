@@ -240,9 +240,14 @@ test("a link is the first choice, and shows a card of any length in one piece", 
   assert.equal(web.sent.at(-1)!.body.blocks.length, 1 + 14 * 12);
 });
 
-test("a card dropped into another one is a small card on the page that is shared", async (t) => {
+test("the cards inside a shared card lie behind its button", async (t) => {
   const app = await shareLink(t, "- Big\n\t- one\n\t- Small\n\t\t- inside\n\t- Other\n\t\t- deep\n\t- two\n");
   const page = app.page.locator(".share-page");
-  assert.deepEqual(await page.locator(".k h2").allInnerTexts(), ["Small", "Other"]);
-  assert.match(await page.locator("main").innerText(), /Big\s+one\s+Small\s+inside\s+Other\s+deep\s+two/);
+  assert.match(await page.locator("main").innerText(), /Big\s+Written from 2 notes\s+one\s+two/);
+  assert.equal(await page.locator("aside").isVisible(), false);
+  await page.getByRole("button", { name: "Written from 2 notes" }).click();
+  assert.match(await page.locator("aside").innerText(), /2 notes\s+Small\s+inside\s+Other\s+deep/);
+  await app.page.keyboard.press("Escape");
+  assert.equal(await page.locator("aside").isVisible(), false);
+  assert.equal(await app.page.locator(".share").isVisible(), true, "Escape only puts the notes away");
 });

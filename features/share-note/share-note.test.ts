@@ -327,3 +327,17 @@ test("everything can be reached with the keyboard and on a small screen", async 
   await button(app, "Copy link").click();
   await says(app, "Link copied. This note is online now.");
 });
+
+test("a card dropped into another one lies behind the note, open, and keeps its place there", async (t) => {
+  const web = await site(t);
+  const app = await start(t, { "Early.md": "- Big\n\t- one\n\t- Small\n\t\t- inside\n\t- Small\n\t\t- again\n" });
+  await open(app);
+  assert.equal(await level(app, "Share everything").getAttribute("aria-checked"), "true");
+  assert.equal(await app.page.locator(".k").count(), 2);
+  await button(app, "Copy link").click();
+  await app.page.locator(".share-note").waitFor({ state: "detached" });
+  assert.deepEqual(web.page.blocks.map(({ runs }) => runs[0][0]), ["Big", "one"]);
+  assert.deepEqual([...web.page.cards.values()].map(({ title, body }) => [title, body[0].runs[0][0]]), [["Small", "inside"], ["Small", "again"]]);
+  await open(app);
+  assert.equal(await app.page.getByText("You changed this note since").count(), 0);
+});
