@@ -19,6 +19,7 @@ static TEMPORARY: AtomicU64 = AtomicU64::new(0);
 const TEMPORARY_PREFIX: &str = ".intuo-";
 const SETTLED: Duration = Duration::from_millis(40);
 const SETTLE_TRIES: usize = 10;
+const EMPTIED: Duration = Duration::from_secs(2);
 
 impl Folder {
     /// Makes the folder when it isn't there.
@@ -135,12 +136,17 @@ impl Folder {
 
     /// Like `read`, for a file another app just wrote: many empty a file
     /// first and fill it after, so this waits until the file rests.
+    /// An empty file gets longer: to save into it would cost one side its words.
     pub fn read_settled(&self, path: &str) -> io::Result<Option<Vec<u8>>> {
-        for _ in 0..SETTLE_TRIES {
-            let age = fs::metadata(self.full(path)?).and_then(|data| data.modified()).map(|time| time.elapsed());
-            if !matches!(age, Ok(Ok(age)) if age < SETTLED) {
+        let full = self.full(path)?;
+        let mut tries = 0;
+        while tries < SETTLE_TRIES {
+            let Ok(data) = fs::metadata(&full) else { break };
+            let rest = if data.len() == 0 { EMPTIED } else { SETTLED };
+            if !matches!(data.modified().map(|time| time.elapsed()), Ok(Ok(age)) if age < rest) {
                 break;
             }
+            tries += usize::from(data.len() > 0);
             std::thread::sleep(SETTLED);
         }
         self.read(path)
