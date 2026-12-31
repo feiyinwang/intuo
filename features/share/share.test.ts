@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test, type TestContext } from "node:test";
 import { type App, atRest, launch } from "../../tools/page.ts";
-import { type Style, wrap } from "./layout.ts";
+import { layOutWide, type Style, wrap } from "./layout.ts";
 
 const picture = (width: number, height: number, color: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height / 2}" fill="${color}"/><rect y="${height / 2}" width="${width}" height="${height / 2}" fill="blue"/></svg>`;
 const PICTURES = { "upright.svg": picture(600, 900, "red"), "wide.svg": picture(900, 500, "red"), "chat.svg": picture(400, 2400, "red") };
@@ -151,8 +151,20 @@ test("words break where people would break them", () => {
   assert.deepEqual(lines("abcdefghij", 4), ["abcd", "efgh", "ij"]);
 });
 
+test("on X nothing is said where X writes the title, however long the card is", () => {
+  const measure = (text: string, { size }: Style) => ([...text].length * size) / 2;
+  const wishes = { fill: false, from: 0, together: true, lines: null };
+  for (const title of ["Short", "A title that goes on ".repeat(20)]) {
+    const parts = Array.from({ length: 9 }, (_, line) => ({ kind: "words" as const, line, text: "More words ".repeat(9), depth: 0, heading: false }));
+    const { height, paper, things } = layOutWide({ title, parts, behind: 0 }, new Map(), wishes, measure);
+    const said = things.flatMap((thing) => (thing.kind === "words" ? [thing] : []));
+    assert.ok(said.every(({ y, style }) => paper.y + y + style.line <= height * 0.85), title);
+    assert.equal(said.at(-1)!.text.endsWith("…"), title !== "Short", "a title that is cut says so");
+  }
+});
+
 /** A small intuo.site of its own. It keeps what it was sent. */
-type Sent = { method: string; url: string; body: { key: string; title: string; blocks: { kind: string; picture?: string; runs?: string[][] }[]; cover: string; name?: string; data?: string } };
+type Sent = { method: string; url: string; body: { key: string; title: string; blocks: { kind: string; picture?: string; runs?: string[][] }[]; cover: string; wide: string; name?: string; data?: string } };
 async function site(t: TestContext) {
   const web = { sent: [] as Sent[], down: false };
   const server = createServer(async (request, answer) => {
@@ -180,6 +192,11 @@ test("a link puts only this card online, the same card once, and it can be taken
   assert.deepEqual([picture.url, picture.body.key], ["/n/pictures", key], "its picture came first");
   assert.deepEqual([card.title, card.blocks], ["Everyone has AI now", [{ kind: "text", runs: [["So having it can’t be the point."]] }, { kind: "picture", picture: picture.body.name }]]);
   assert.ok(card.cover.startsWith("/9j/"), "a JPEG for the chat");
+  const wide = await app.page.evaluate(async (jpeg) => {
+    const { width, height } = await createImageBitmap(await (await fetch(`data:image/jpeg;base64,${jpeg}`)).blob());
+    return [width, height];
+  }, card.wide);
+  assert.deepEqual(wide, [1080, 540], "X would cut any other shape");
 
   const open = async () => {
     await app.cards.first().hover();

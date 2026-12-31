@@ -4,8 +4,8 @@ import type { Block } from "../share-note/reader-page.ts";
 import { sendPictures } from "../share-note/shared-note.ts";
 import type { Picture } from "./pictures.ts";
 
-/** `cover` is the picture that a chat shows with the link. */
-export type Card = { title: string; blocks: Block[]; cover: Blob };
+/** `cover` is the picture that a chat shows with the link, and `wide` the one on X. */
+export type Card = { title: string; blocks: Block[]; cover: Blob; wide: Blob };
 
 /** What the site takes for one picture. A chat shows only a small preview for more. */
 const MOST_BYTES = 600_000;
@@ -14,8 +14,8 @@ const WIDEST = 1600;
 const TALLEST = 5000;
 
 /** Copies the link to a card, and first puts the card online unless this very card is there already. */
-export async function linkTo({ title, blocks, cover }: Card): Promise<Online> {
-  const card = { title: title.slice(0, MOST_TITLE), blocks, cover: await base64(cover) };
+export async function linkTo({ title, blocks, cover, wide }: Card): Promise<Online> {
+  const card = { title: title.slice(0, MOST_TITLE), blocks, cover: await base64(cover), wide: await base64(wide) };
   const mark = markOf(JSON.stringify(card));
   let one = settings().online.find((one) => one.mark === mark);
   if (!one) {

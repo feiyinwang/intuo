@@ -8,7 +8,7 @@ import { answerCard, type Block, cardPage, type Run } from "../share-note/reader
 import { addressed, cardsBehind } from "../share-note/shared-note.ts";
 import { plainWords } from "../write/plain-words.ts";
 import { draw, ruler, toPng } from "./draw.ts";
-import { layOut, type Layout, type Measure, MOST_SHEETS, WIDTH, type Wishes } from "./layout.ts";
+import { layOut, layOutWide, type Layout, type Measure, MOST_SHEETS, WIDTH, type Wishes } from "./layout.ts";
 import { linkTo, toJpeg } from "./online.ts";
 import { load, type Picture } from "./pictures.ts";
 import { type Story, storyOf } from "./story.ts";
@@ -257,7 +257,7 @@ class Sharing {
   }
 
   private link(): Promise<void> {
-    const card = async () => linkTo({ ...this.read(this.wishes.lines), cover: await toJpeg(this.canvas(0, true)) });
+    const card = async () => linkTo({ ...this.read(this.wishes.lines), cover: await toJpeg(this.canvas(0, true)), wide: await toJpeg(draw(layOutWide(this.story, this.pictures, this.wishes, this.measure), SITE)) });
     return this.finish("copied", card, (one) => notice("Link copied. This card is online now.", { name: "Open", run: () => void openOutside(one.address) }));
   }
 

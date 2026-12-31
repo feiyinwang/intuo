@@ -10,7 +10,7 @@ export type Placed =
   | { kind: "words"; x: number; y: number; text: string; style: Style }
   | { kind: "picture"; x: number; y: number; width: number; height: number; picture: Picture; cut: { x: number; y: number; width: number; height: number }; frame: { x: number; y: number; width: number; height: number } };
 
-export type Sheet = { height: number; paper: { x: number; y: number; width: number; height: number }; under: number; things: Placed[] };
+export type Sheet = { height: number; paper: { x: number; y: number; width: number; height: number }; /** Where on the paper the line with the logo is. */ foot: number; under: number; things: Placed[] };
 export type Layout = {
   sheets: Sheet[];
   /** Whether one upright picture could also fill the width. `spare` is how far it can then be moved, in pixels of the sheet. */
@@ -31,6 +31,7 @@ const EDGE = { x: 70, y: 64 };
 const MARGIN = 20;
 const INSET = 52;
 const FOOT = 112;
+const SIGN = 52;
 const PAPER = WIDTH - 2 * EDGE.x;
 const ROOM = PAPER - 2 * MARGIN;
 const BOTTOM = TALL - 2 * EDGE.y - FOOT;
@@ -42,6 +43,9 @@ const LARGEST = 2;
 /** From here a picture is a long screenshot, and goes on over several sheets at a width that can be read. */
 const LONG = 2.4;
 const LONG_WIDTH = 600;
+/** On the wide sheet: where the paper starts, and on it the first words and the last. Below them X writes. */
+const [WIDE_TOP, WIDE_START, WIDE_END] = [36, 112, 420];
+const WIDE_PICTURE = 400;
 const GRIDS = [0, 0, 560, 700, 820];
 const STEP = 44;
 
@@ -99,6 +103,53 @@ export function layOut(story: Story, pictures: Map<string, Picture | null>, wish
     else flow.pictures(block.pictures, BOTTOM - MARGIN);
   }
   return { sheets: flow.done(story.behind), canFill, spare, canPart };
+}
+
+/** One sheet twice as wide as high. X cuts any other shape to this and writes the title over the bottom, so nothing is said down there and the logo is on top. */
+export function layOutWide(story: Story, pictures: Map<string, Picture | null>, { from, lines }: Wishes, measure: Measure): Sheet {
+  const parts = story.parts.filter(({ line }) => !lines || lines.has(line));
+  const picture = parts.flatMap((part) => (part.kind === "picture" ? (pictures.get(part.address) ?? []) : []))[0];
+  const said = parts.filter((part) => part.kind === "words");
+  const paper = { x: EDGE.x, y: WIDE_TOP, width: PAPER, height: WIDTH / 2 };
+  const things: Placed[] = [];
+  const isAlone = !story.title && !said.length;
+  const beside = isAlone ? ROOM : WIDE_PICTURE;
+  if (picture) {
+    const frame = { x: PAPER - MARGIN - beside, y: WIDE_START, width: beside, height: paper.height - WIDE_START };
+    const scale = Math.min(LARGEST, frame.width / picture.width, frame.height / picture.height);
+    const isSmall = Math.max(frame.width / picture.width, frame.height / picture.height) > LARGEST;
+    things.push(isSmall ? whole(picture, frame, picture.width * scale, picture.height * scale) : covering(picture, frame, from));
+  }
+
+  const width = PAPER - 2 * INSET - (picture ? beside : 0);
+  let y = WIDE_START;
+  const write = (all: string[], style: Style, indent: number) => {
+    const room = Math.max(0, Math.floor((WIDE_END - y) / style.line));
+    const shown = all.slice(0, room);
+    if (shown.length && all.length > room) shown[room - 1] = shorten(shown[room - 1]!, width - indent, style, measure);
+    for (const text of shown) {
+      things.push({ kind: "words", x: INSET + indent, y, text, style });
+      y += style.line;
+    }
+    return all.length <= room;
+  };
+  if (story.title) {
+    const sizes = [ALONE, TITLE, HEADING].map((style) => ({ style, lines: wrap(story.title, width, style, measure) }));
+    const { style, lines } = sizes.find(({ style, lines }) => lines.length * style.line <= WIDE_END - y) ?? sizes.at(-1)!;
+    write(lines, style, 0);
+  }
+  for (const part of said) {
+    const { lines, style, indent, gap } = wordsBlock(part, measure, width);
+    if (things.some(({ kind }) => kind === "words")) y += gap;
+    if (!write(lines, style, indent)) break;
+  }
+  return { height: WIDTH / 2, paper, foot: SIGN, under: story.behind ? 2 : 0, things };
+}
+
+function shorten(text: string, width: number, style: Style, measure: Measure): string {
+  const all = [...signs.segment(text)].map(({ segment }) => segment);
+  while (all.length && measure(`${all.join("").trimEnd()}…`, style) > width) all.pop();
+  return `${all.join("").trimEnd()}…`;
 }
 
 /** Fills one sheet after the other. */
@@ -174,6 +225,7 @@ class Flow {
     return this.sheets.map((things, index) => ({
       height,
       paper: { x: EDGE.x, y: EDGE.y, width: PAPER, height: height - 2 * EDGE.y },
+      foot: height - 2 * EDGE.y - SIGN,
       under: behind ? 2 : index < this.sheets.length - 1 ? 1 : 0,
       things,
     }));
@@ -187,7 +239,7 @@ function alone(picture: Picture): Sheet {
   const paper = { width: Math.max(width, 480) + 2 * MARGIN, height: height + MARGIN + FOOT };
   const sheet = paper.height > SQUARE - 2 * EDGE.y ? TALL : SQUARE;
   const frame = { x: MARGIN, y: MARGIN, width: paper.width - 2 * MARGIN, height };
-  return { height: sheet, paper: { ...paper, x: (WIDTH - paper.width) / 2, y: (sheet - paper.height) / 2 }, under: 0, things: [whole(picture, frame, width, height)] };
+  return { height: sheet, paper: { ...paper, x: (WIDTH - paper.width) / 2, y: (sheet - paper.height) / 2 }, foot: paper.height - SIGN, under: 0, things: [whole(picture, frame, width, height)] };
 }
 
 const isLong = ({ width, height }: Picture) => height / width > LONG && width >= 200;
@@ -213,9 +265,9 @@ function grid(count: number, y: number): Box[] {
   return [at(0, 0, false), at(1, 0, false), at(0, 1, false), at(1, 1, false)];
 }
 
-function wordsBlock({ text, depth, heading }: Words, measure: Measure): Block {
+function wordsBlock({ text, depth, heading }: Words, measure: Measure, width = PAPER - 2 * INSET): Extract<Block, { kind: "words" }> {
   const [style, indent] = [heading ? HEADING : TEXT, Math.min(depth, 4) * STEP];
-  return { kind: "words", lines: wrap(text, PAPER - 2 * INSET - indent, style, measure), style, indent, gap: heading ? 34 : 24 };
+  return { kind: "words", lines: wrap(text, width - indent, style, measure), style, indent, gap: heading ? 34 : 24 };
 }
 
 const words = new Intl.Segmenter(undefined, { granularity: "word" });

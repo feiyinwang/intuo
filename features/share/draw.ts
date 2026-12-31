@@ -33,7 +33,7 @@ export async function ruler(): Promise<Measure> {
   };
 }
 
-export function draw({ height, paper, under, things }: Sheet, place: string): HTMLCanvasElement {
+export function draw({ height, paper, foot, under, things }: Sheet, place: string): HTMLCanvasElement {
   const canvas = newCanvas(height);
   const context = canvas.getContext("2d")!;
   context.fillStyle = GROUND;
@@ -69,22 +69,21 @@ export function draw({ height, paper, under, things }: Sheet, place: string): HT
     context.restore();
   }
 
-  const line = paper.height - 52;
   let x = 52;
   for (const [width, strength] of BARS) {
     context.globalAlpha = strength;
     context.fillStyle = INK;
     context.beginPath();
-    context.roundRect(x, line - 20, width, 40, 4);
+    context.roundRect(x, foot - 20, width, 40, 4);
     context.fill();
     x += width + 6;
   }
   context.globalAlpha = 1;
   write(context, NAME);
-  context.fillText("intuo notes", x + 6, line + 13);
+  context.fillText("intuo notes", x + 6, foot + 13);
   write(context, SMALL);
   context.textAlign = "right";
-  context.fillText(place, paper.width - 52, line + 11);
+  context.fillText(place, paper.width - 52, foot + 11);
   return canvas;
 }
 
