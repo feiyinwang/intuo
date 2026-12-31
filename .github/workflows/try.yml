@@ -1,0 +1,40 @@
+name: A copy to try
+on: { push: { branches: [claude/disk-window-mac-test] } }
+permissions: { contents: read }
+jobs:
+  mac:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci && npm run build
+      - run: npx tauri build --config app/tauri.conf.json --bundles dmg
+        env: { TAURI_BUNDLER_DMG_IGNORE_CI: "true" }
+      - name: What people see
+        run: |
+          mkdir /tmp/shots
+          shot() { sleep 5; screencapture -x "/tmp/shots/$1.png" || true; }
+          cp target/release/bundle/dmg/*.dmg /tmp/Intuo.dmg
+          xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" /tmp/Intuo.dmg
+          open /tmp/Intuo.dmg; shot 1-window
+          osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to true' || true
+          shot 2-window-dark
+          osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to false' || true
+          ls -la /Volumes/Intuo; tiffutil -info /Volumes/Intuo/.background/*
+          cp -R /Volumes/Intuo/Intuo.app /Applications/Intuo.app
+          xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" /Applications/Intuo.app
+          open /Applications/Intuo.app & shot 3-stopped
+          killall CoreServicesUIAgent || true
+          open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"; shot 4-settings
+          killall "System Settings" || true
+          echo '<script>location.href="x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"</script>' > /tmp/link.html
+          open -a Safari /tmp/link.html; sleep 5; shot 5-safari
+          killall Safari || true
+          open -a "Google Chrome" --args --no-first-run --no-default-browser-check /tmp/link.html; sleep 5; shot 6-chrome
+      - name: An older copy updates to this one
+        run: INTUO_IMAGE=/tmp/Intuo.dmg cargo test -p intuo-app -- --include-ignored the_app_of_an_image
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: /tmp/shots }
