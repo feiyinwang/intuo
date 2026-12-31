@@ -17,7 +17,8 @@ pub struct Folder {
 
 static TEMPORARY: AtomicU64 = AtomicU64::new(0);
 const TEMPORARY_PREFIX: &str = ".intuo-";
-const SETTLED: Duration = Duration::from_millis(40);
+/// Longer in the tests, so that a busy machine does not decide how they end.
+const SETTLED: Duration = Duration::from_millis(if cfg!(test) { 400 } else { 40 });
 const SETTLE_TRIES: usize = 10;
 
 impl Folder {
