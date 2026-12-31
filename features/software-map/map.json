@@ -208,7 +208,7 @@
   "name": "Commands",
   "zh": "命令",
   "does": "One list of everything the app can do, with its shortcuts.",
-  "where": "⌘P, or the Intuo menu",
+  "where": "⌘P, or the Intuo Notes menu",
   "limit": null,
   "uses": [
    "features/look",
@@ -449,7 +449,7 @@
   "folder": "features/missing-folder",
   "name": "Missing folder",
   "zh": "找不到文件夹",
-  "does": "Covers everything while the notes folder is away, says where Intuo looked, and goes by itself once the folder is back.",
+  "does": "Covers everything while the notes folder is away, says where Intuo Notes looked, and goes by itself once the folder is back.",
   "where": "Over the whole window",
   "limit": null,
   "uses": [
@@ -877,7 +877,7 @@
   "folder": "features/update",
   "name": "Updates",
   "zh": "更新提示",
-  "does": "Shows a card when a newer Intuo is out, with what changed, and puts it in place.",
+  "does": "Shows a card when a newer Intuo Notes is out, with what changed, and puts it in place.",
   "where": "A card at the right, on a Mac",
   "limit": null,
   "uses": [

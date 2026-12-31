@@ -184,7 +184,7 @@ function foot(cards: Card[], view: View): string {
   // They saw the notes open before the email went out.
   if (!waiting.length) return lost || view.mail ? `<div class="foot">${lost}${view.mail ? forget + failed : ""}</div>` : "";
   if (view.step === "mailed" || view.mail) {
-    const news = `<button type="button" class="news" role="checkbox" aria-checked="${view.news}" data-do="news"><i>${TICK}</i>Keep my email for Intuo news</button>`;
+    const news = `<button type="button" class="news" role="checkbox" aria-checked="${view.news}" data-do="news"><i>${TICK}</i>Keep my email for news about Intuo Notes</button>`;
     return part("We’ll email you", `<p>${view.news ? "One more step for the news: confirm it in your inbox." : `Once, when ${waiting.length === 1 ? "the note opens" : "the notes open"}. Then we delete your email.`}</p>${news}${choices(forget)}${failed}`);
   }
   const day = waiting.map(({ id }) => view.mine[id]!).sort().at(-1)!;
@@ -218,9 +218,9 @@ function reading(card: Card, view: View, title: string, address: (name: string) 
 }
 
 function keeping({ keeping, kept }: View): string {
-  const get = (look: string) => `<a class="${look}" href="${HOME}" target="_blank" rel="noopener">Get Intuo for Mac</a>`;
+  const get = (look: string) => `<a class="${look}" href="${HOME}" target="_blank" rel="noopener">Get Intuo Notes for Mac</a>`;
   const ways = { mac: get("b main") + act("Save as Markdown", "save", "small"), other: act("Save as Markdown", "save") + get("small"), phone: act("Send it to myself", "send") + act("Copy the words", "copy", "small") }[keeping || "other"];
-  return `<article class="keeping">${back("The note", "unkeep")}<div><h1>Keep it in Intuo</h1><p>A notes app. Your notes stay on your Mac.</p>${ways}<p role="status">${esc(kept)}</p></div></article>`;
+  return `<article class="keeping">${back("The note", "unkeep")}<div><h1>Keep it in Intuo Notes</h1><p>A notes app. Your notes stay on your Mac.</p>${ways}<p role="status">${esc(kept)}</p></div></article>`;
 }
 
 function report({ report }: View): string {
@@ -238,7 +238,7 @@ export function cardPage(title: string, all: Block[], address: (name: string) =>
   // As on the card in the app, what it begins with stands above its title.
   const end = blocks.findIndex(({ kind }) => kind !== "picture");
   const top = blocks.slice(0, end < 0 ? blocks.length : end);
-  const card = `<div class="alone"><main>${top.length ? body(top, address) : ""}${title ? `<h1>${esc(title)}</h1>` : ""}${inside.length ? wayTo(count(inside.length, "note"), open) : ""}${top.length < blocks.length ? body(blocks.slice(top.length), address) : ""}<a class="made" href="${HOME}">${LOGO}intuo</a></main><footer><a href="${HOME}">Made from notes in Intuo. Get the app</a></footer></div>`;
+  const card = `<div class="alone"><main>${top.length ? body(top, address) : ""}${title ? `<h1>${esc(title)}</h1>` : ""}${inside.length ? wayTo(count(inside.length, "note"), open) : ""}${top.length < blocks.length ? body(blocks.slice(top.length), address) : ""}<a class="made" href="${HOME}">${LOGO}intuo notes</a></main><footer><a href="${HOME}">Made from notes in Intuo Notes. Get the app</a></footer></div>`;
   return inside.length ? `<div class="page${open ? " behind" : ""}">${card}<aside${open ? "" : " hidden"} aria-label="Notes behind this card" tabindex="-1">${notesHead(inside.length)}${inside.map((one) => smallCard(one, address)).join("")}</aside></div>` : card;
 }
 
@@ -283,7 +283,7 @@ export function readerPage(article: Article, view: View, writer?: Writer): strin
   const card = cards.find(({ id }) => id === view.reading);
   const many = cards.filter((card) => view.fresh.has(card.id) && isOpen(card)).length;
   const way = cards.length ? wayTo(count(cards.length, "note"), view.open, many) : "";
-  const end = `<footer><a class="made" href="${HOME}">${LOGO}intuo</a>${writer ? "" : `<span>${view.report ? "" : act("Report", "report", "small line")}<a href="${HOME}">Get the app</a></span>${report(view)}`}</footer>`;
+  const end = `<footer><a class="made" href="${HOME}">${LOGO}intuo notes</a>${writer ? "" : `<span>${view.report ? "" : act("Report", "report", "small line")}<a href="${HOME}">Get the app</a></span>${report(view)}`}</footer>`;
   const main = card && view.keeping ? keeping(view) : card ? reading(card, view, article.title, address) : `<article><h1>${esc(article.title)}</h1>${way}${article.blocks.map((one) => block(one, address)).join("")}${view.long ? way : ""}${end}</article>`;
   return `<div class="page${view.open && cards.length ? " behind" : ""}${card ? " reads" : ""}">${main}${view.open && cards.length ? pane(cards, view, writer) : ""}</div>`;
 }

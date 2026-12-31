@@ -16,7 +16,7 @@ const start = async (news: unknown) => {
 
 test("a newer version shows what changed, and Later puts it away", async () => {
   await start({ version: "9.1.0", changes: ["Cards can sing"] });
-  await card().filter({ hasText: "Intuo 9.1.0 is ready" }).filter({ hasText: "Cards can sing" }).waitFor();
+  await card().filter({ hasText: "Intuo Notes 9.1.0 is ready" }).filter({ hasText: "Cards can sing" }).waitFor();
   await button("Later").click();
   assert.equal(await card().count(), 0);
 });
@@ -60,7 +60,7 @@ test("the engine has the last words before the app closes for the update", async
   await app.page.keyboard.press("ControlOrMeta+End");
   await app.page.keyboard.type(" kept");
   await button("Update").click();
-  await card().filter({ hasText: "Getting Intuo 9.1.0" }).waitFor();
+  await card().filter({ hasText: "Getting Intuo Notes 9.1.0" }).waitFor();
   assert.match(await text, /kept/);
 });
 
@@ -74,7 +74,7 @@ test("an update that fails says so and offers the download", async () => {
 test("the new version says it's there, on a phone's width too", async () => {
   await app.page.setViewportSize({ width: 375, height: 700 });
   await start({ version: "9.1.0", changes: null });
-  await card().filter({ hasText: "You’re on Intuo 9.1.0" }).waitFor();
+  await card().filter({ hasText: "You’re on Intuo Notes 9.1.0" }).waitFor();
   await atRest(card());
   const { x, width } = (await card().boundingBox())!;
   assert.ok(x >= 0 && x + width <= 375);

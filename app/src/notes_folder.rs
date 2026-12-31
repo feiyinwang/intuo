@@ -22,7 +22,7 @@ pub fn choose(state: &Path, folder: &Path) -> io::Result<()> {
 pub fn explain(app: &AppHandle, state: PathBuf, error: &io::Error) {
     let app = app.clone();
     let buttons = MessageDialogButtons::OkCancelCustom("Choose folder…".into(), "Quit".into());
-    let message = app.dialog().message(format!("The notes folder can't be opened.\n\n{error}")).title("Intuo");
+    let message = app.dialog().message(format!("The notes folder can't be opened.\n\n{error}")).title("Intuo Notes");
     message.buttons(buttons).show(move |wants| {
         if !wants {
             return leaving::leave(&app);

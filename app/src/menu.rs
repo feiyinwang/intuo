@@ -9,8 +9,8 @@ const COMMANDS: [(&str, &str); 2] =
 /// The system's own Quit ends the app without asking the interface for the
 /// last words, so ours takes its place.
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
-    let quit = MenuItemBuilder::with_id("quit", "Quit Intuo").accelerator("CmdOrCtrl+Q").build(app)?;
-    let mut own = SubmenuBuilder::new(app, "Intuo");
+    let quit = MenuItemBuilder::with_id("quit", "Quit Intuo Notes").accelerator("CmdOrCtrl+Q").build(app)?;
+    let mut own = SubmenuBuilder::new(app, "Intuo Notes");
     for (command, label) in COMMANDS {
         own = own.item(&MenuItemBuilder::with_id(command, label).build(app)?);
     }

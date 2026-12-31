@@ -1,4 +1,4 @@
-# Working on Intuo
+# Working on Intuo Notes
 
 1. `npm install && npm run setup` once. The second command turns on the check before each commit.
 2. Find the feature in [MAP.md](MAP.md). One feature, one folder.
@@ -23,6 +23,6 @@ Rules for people:
 - Never reformat a note. Opening and saving without an edit leaves every byte as it was.
 - Every action has a button or menu item. A shortcut is only a shortcut.
 - Everything works at 375 pixels wide.
-- The first line of a commit says what changed for a person. Everyone who has Intuo reads it on the update card.
+- The first line of a commit says what changed for a person. Everyone who has Intuo Notes reads it on the update card.
 
 Before a contribution from outside can be merged, its author has to sign a contributor agreement. That keeps a phone version in the app stores possible. The agreement is not written yet, so please open an issue first.

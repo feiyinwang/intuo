@@ -81,7 +81,7 @@ export function draw({ height, paper, under, things }: Sheet, place: string): HT
   }
   context.globalAlpha = 1;
   write(context, NAME);
-  context.fillText("intuo", x + 6, line + 13);
+  context.fillText("intuo notes", x + 6, line + 13);
   write(context, SMALL);
   context.textAlign = "right";
   context.fillText(place, paper.width - 52, line + 11);
