@@ -1,0 +1,23 @@
+# Everything `npm run check:all` checks, on a clean Mac. Each pull request runs it, and a release waits for it.
+# Speed is left out: how fast a shared machine is says nothing about the app.
+name: Check
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  all:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: rustup component add clippy rustfmt && rustup target add aarch64-apple-ios aarch64-linux-android
+      - run: npm ci
+      - run: npm run check:all -- --no-speed

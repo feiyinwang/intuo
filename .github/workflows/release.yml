@@ -8,18 +8,23 @@ on:
     branches: [main]
     paths: [.github/workflows/release.yml, package-lock.json, Cargo.lock, "app/**", "engine/**", "features/**", "plugins/**", "!**/*.test.ts", "!**/*.stories.ts"]
 permissions:
-  contents: write
+  contents: read
 concurrency: release
 jobs:
+  check:
+    uses: ./.github/workflows/check.yml
   mac:
+    needs: check
+    permissions:
+      contents: write
     # GitHub has too few Macs with Apple chips, and jobs for them end without starting. These build for both chips too.
     runs-on: macos-26-intel
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - run: echo "VERSION=$(jq -r .version app/tauri.conf.json | cut -d. -f1-2).$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
