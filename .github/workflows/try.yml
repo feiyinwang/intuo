@@ -1,37 +1,19 @@
 name: A copy to try
 on: { push: { branches: [claude/disk-window-mac-test] } }
-permissions: { contents: write }
+permissions: { contents: write, actions: read }
 jobs:
-  mac:
-    runs-on: macos-26-intel
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version: 24 }
-      - run: npm ci && npm run build
-      - run: npx tauri build --config app/tauri.conf.json --bundles dmg
-        env: { TAURI_BUNDLER_DMG_IGNORE_CI: "true" }
-      - name: An older copy updates to this one
-        run: |
-          cp target/release/bundle/dmg/*.dmg /tmp/Intuo.dmg
-          INTUO_IMAGE=/tmp/Intuo.dmg cargo test -p intuo-app -- --include-ignored the_app_of_an_image
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: disk, path: /tmp/Intuo.dmg }
   look:
-    needs: mac
     runs-on: macos-26-intel
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@v4
-        with: { name: disk, path: /tmp }
+        with: { name: disk, path: /tmp, run-id: 52991570454, github-token: "${{ github.token }}" }
       - name: What people see
         run: |
           set +e -x
           soon() { perl -e 'alarm shift; exec @ARGV' 20 "$@"; }
           mkdir /tmp/shots
-          shot() { sleep 5; soon screencapture -x "/tmp/shots/$1.png"; }
+          shot() { sleep 25; soon screencapture -x "/tmp/shots/$1.png"; }
           xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" /tmp/Intuo.dmg
           soon open /tmp/Intuo.dmg; shot 1-window
           soon defaults write -g AppleInterfaceStyle Dark; killall Finder; sleep 3; soon open /Volumes/Intuo; shot 2-window-dark
@@ -39,14 +21,14 @@ jobs:
           ls -la /Volumes/Intuo; tiffutil -info /Volumes/Intuo/.background/*
           cp -R /Volumes/Intuo/Intuo.app /Applications/Intuo.app
           xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" /Applications/Intuo.app
-          soon open /Applications/Intuo.app & shot 3-stopped
+          soon open /Applications/Intuo.app & shot 3-stopped; shot 3-stopped-later
           killall CoreServicesUIAgent || true
           soon open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"; shot 4-settings
           killall "System Settings" || true
           echo '<script>location.href="x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"</script>' > /tmp/link.html
-          soon open -a Safari /tmp/link.html; sleep 5; shot 5-safari
+          soon open -a Safari /tmp/link.html; shot 5-safari
           killall Safari || true
-          soon open -a "Google Chrome" --args --no-first-run --no-default-browser-check /tmp/link.html; sleep 5; shot 6-chrome
+          soon open -a "Google Chrome" --args --no-first-run --no-default-browser-check /tmp/link.html; shot 6-chrome
       - name: Keep the pictures on a branch
         if: always()
         run: |
