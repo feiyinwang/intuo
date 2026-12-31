@@ -1,6 +1,6 @@
 name: A copy to try
 on: { push: { branches: [claude/disk-window-mac-test] } }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   mac:
     runs-on: macos-26-intel
@@ -12,29 +12,44 @@ jobs:
       - run: npm ci && npm run build
       - run: npx tauri build --config app/tauri.conf.json --bundles dmg
         env: { TAURI_BUNDLER_DMG_IGNORE_CI: "true" }
+      - name: An older copy updates to this one
+        run: |
+          cp target/release/bundle/dmg/*.dmg /tmp/Intuo.dmg
+          INTUO_IMAGE=/tmp/Intuo.dmg cargo test -p intuo-app -- --include-ignored the_app_of_an_image
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: disk, path: /tmp/Intuo.dmg }
+  look:
+    needs: mac
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: disk, path: /tmp }
       - name: What people see
         run: |
+          set +e -x
+          soon() { perl -e 'alarm shift; exec @ARGV' 20 "$@"; }
           mkdir /tmp/shots
-          shot() { sleep 5; screencapture -x "/tmp/shots/$1.png" || true; }
-          cp target/release/bundle/dmg/*.dmg /tmp/Intuo.dmg
+          shot() { sleep 5; soon screencapture -x "/tmp/shots/$1.png"; }
           xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" /tmp/Intuo.dmg
-          open /tmp/Intuo.dmg; shot 1-window
-          osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to true' || true
-          shot 2-window-dark
-          osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to false' || true
+          soon open /tmp/Intuo.dmg; shot 1-window
+          soon defaults write -g AppleInterfaceStyle Dark; killall Finder; sleep 3; soon open /Volumes/Intuo; shot 2-window-dark
+          soon defaults delete -g AppleInterfaceStyle; killall Finder; sleep 3
           ls -la /Volumes/Intuo; tiffutil -info /Volumes/Intuo/.background/*
           cp -R /Volumes/Intuo/Intuo.app /Applications/Intuo.app
           xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" /Applications/Intuo.app
-          open /Applications/Intuo.app & shot 3-stopped
+          soon open /Applications/Intuo.app & shot 3-stopped
           killall CoreServicesUIAgent || true
-          open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"; shot 4-settings
+          soon open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"; shot 4-settings
           killall "System Settings" || true
           echo '<script>location.href="x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"</script>' > /tmp/link.html
-          open -a Safari /tmp/link.html; sleep 5; shot 5-safari
+          soon open -a Safari /tmp/link.html; sleep 5; shot 5-safari
           killall Safari || true
-          open -a "Google Chrome" --args --no-first-run --no-default-browser-check /tmp/link.html; sleep 5; shot 6-chrome
-      - name: An older copy updates to this one
-        run: INTUO_IMAGE=/tmp/Intuo.dmg cargo test -p intuo-app -- --include-ignored the_app_of_an_image
-      - uses: actions/upload-artifact@v4
+          soon open -a "Google Chrome" --args --no-first-run --no-default-browser-check /tmp/link.html; sleep 5; shot 6-chrome
+      - name: Keep the pictures on a branch
         if: always()
-        with: { name: shots, path: /tmp/shots }
+        run: |
+          cd /tmp/shots && for one in *.png; do sips -s format jpeg "$one" --out "${one%.png}.jpg" >/dev/null; done; rm *.png
+          git init -q && git add . && git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Pictures of the test Mac"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/claude/disk-window-shots
