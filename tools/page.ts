@@ -55,12 +55,12 @@ export async function launch(notes: Record<string, string> | string, size = { wi
   const notesFolder = typeof notes === "string" ? notes : join(folder, "notes");
   const file = (path: string) => join(notesFolder, path);
   mkdirSync(notesFolder, { recursive: true });
-  const now = new Date();
+  let changed = Date.now() / 1000;
   for (const [path, text] of typeof notes === "string" ? [] : Object.entries(notes)) {
     mkdirSync(dirname(file(path)), { recursive: true });
     writeFileSync(file(path), text);
-    // The newest note comes first in some lists, so none is newer by chance.
-    utimesSync(file(path), now, now);
+    // Some lists have the newest note first. Here that is the first one, not the one the disk happens to give.
+    utimesSync(file(path), changed, changed--);
   }
   let port = 0;
   const serve = async () => {
