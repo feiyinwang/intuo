@@ -1,8 +1,10 @@
 import { itemTitle, listLine, nextMarker } from "../write/list-line.ts";
 import { placeId, withoutName } from "../write/place-id.ts";
-import { type Card, headingLevel, isBlank } from "./read-cards.ts";
+import { type Card, headingLevel, headingLevels, isBlank } from "./read-cards.ts";
 
 export type Drop = "into" | "before" | "after";
+
+const SMALLEST = 6;
 
 /** How a note writes one level: a tab, or spaces. */
 export function stepOf(lines: string[], other = "  "): string {
@@ -75,20 +77,47 @@ function joinInto(lines: string[], own: string[], card: Card, target: Card): str
   const step = stepOf([...into, ...lines, ...own]);
   switch (target.form) {
     case "heading":
-      if (card.form === "heading") return [...into, "", ...smaller(words, target.level + 1 - card.level)];
-      return addToSection(into, words);
+      return card.form === "heading" ? addPart(into, words) : addToSection(into, words);
     case "bullet":
-      return [...into, ...asItem(words, card, childIndent(into, step))];
+      return [...into, ...asItem(words, card, childIndent(into, step), step)];
     case "numbers": {
       const last = into.findLast((line) => listLine(line)?.depth === 0)!;
       const number = nextMarker(listLine(last)!.marker);
       const [first, ...rest] = bare(words, card);
-      return [...into, `${number} ${first}`, ...rest.map((line) => (card.form === "bullet" ? line : indented(line, "   ")))];
+      return [...into, `${number} ${first}`, ...(card.form === "bullet" ? rest : inList(rest, "   ", step))];
     }
     case "paragraph":
       if (card.form === "paragraph") return idLast(into, words);
-      return [`- ${into[0]}`, ...into.slice(1).map((line) => indented(line, "  ")), ...asItem(words, card, step)];
+      return [`- ${into[0]}`, ...into.slice(1).map((line) => indented(line, "  ")), ...asItem(words, card, step, step)];
   }
+}
+
+/** Puts a heading with its lines at the end of a section, as a part of it. */
+export function addPart(section: string[], words: string[]): string[] {
+  const by = headingLevel(section[0]!) + 1 - headingLevel(words[0]!);
+  const levels = headingLevels(words);
+  return [...section, "", ...words.map((line, index) => (levels[index]! > 0 ? smaller(levels[index]!, by) + line : line))];
+}
+
+/** What makes a heading so much smaller when it is put in front. One that would get too small becomes an item, which can't end a section. */
+export function smaller(level: number, by: number): string {
+  if (by <= 0) return "";
+  return level + by > SMALLEST ? "- " : "#".repeat(by);
+}
+
+/** What goes in front of each line to put it inside an item. A heading only counts there as an item of its own, and the lines after it go under it. */
+export function fronts(lines: string[], indent: string, step: string): string[] {
+  let under = "";
+  return headingLevels(lines).map((level) => {
+    if (level <= 0) return indent + under;
+    under = step;
+    return `${indent}- `;
+  });
+}
+
+function inList(lines: string[], indent: string, step: string): string[] {
+  const front = fronts(lines, indent, step);
+  return lines.map((line, index) => indented(line, front[index]!));
 }
 
 /** Puts lines at the end of a heading's own text, before its first smaller heading. */
@@ -110,8 +139,8 @@ export function childIndent(card: string[], step: string): string {
 
 const ownIndent = (card: string[]) => listLine(card[0]!)?.indent ?? "";
 
-function asItem(words: string[], card: Card, indent: string): string[] {
-  if (card.form === "bullet" || card.form === "numbers") return words.map((line) => indented(line, indent));
+function asItem(words: string[], card: Card, indent: string, step: string): string[] {
+  if (card.form !== "paragraph") return inList(words, indent, step);
   return [`${indent}- ${words[0]}`, ...words.slice(1).map((line) => indented(line, `${indent}  `))];
 }
 
@@ -131,9 +160,3 @@ function bare(words: string[], card: Card): string[] {
   const item = card.form === "bullet" ? listLine(words[0]!) : null;
   return [words[0]!.slice(item?.start ?? 0), ...words.slice(1)];
 }
-
-function smaller(lines: string[], by: number): string[] {
-  if (by <= 0) return lines;
-  return lines.map((line) => (headingLevel(line) ? "#".repeat(Math.min(6, headingLevel(line) + by)) + line.slice(headingLevel(line)) : line));
-}
-

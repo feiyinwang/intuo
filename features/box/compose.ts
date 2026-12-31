@@ -1,5 +1,5 @@
-import { addToSection, childIndent, stepOf } from "../cards/move-cards.ts";
-import { type Card, headingLevel, isBlank } from "../cards/read-cards.ts";
+import { addPart, addToSection, childIndent, stepOf } from "../cards/move-cards.ts";
+import { type Card, goesOn, headingLevel, isBlank } from "../cards/read-cards.ts";
 import { listLine, nextMarker } from "../write/list-line.ts";
 
 /** What the note's lines become, and which line the sent words start on. */
@@ -80,6 +80,10 @@ export function addToCard(note: string[], card: Card, sent: string): Composed {
       return put([...own, ...added], added[0]!);
     }
     case "heading": {
+      if (headingLevel(words[0]!.text)) {
+        const part = addPart(own, [words[0]!.text, ...items("", words.slice(1))]);
+        return { lines: note.toSpliced(card.first, own.length, ...part), first: card.first + own.length + 1 };
+      }
       const below = own.findIndex((line, index) => index > 0 && headingLevel(line) > 0);
       const part = own.slice(1, below < 0 ? undefined : below).findLast((line) => !isBlank(line));
       const inList = part !== undefined && (listLine(part) !== null || /^\s/.test(part));
@@ -87,7 +91,7 @@ export function addToCard(note: string[], card: Card, sent: string): Composed {
       return put(addToSection(own, added), added[0]!);
     }
     case "paragraph": {
-      if (words.every((row) => row.level === 0 && !listLine(row.text))) return put([...own, ...words.map((row) => row.text)], words[0]!.text);
+      if (words.every((row) => row.level === 0 && goesOn(row.text))) return put([...own, ...words.map((row) => row.text)], words[0]!.text);
       const added = items("", words.map((row) => ({ ...row, level: Math.max(row.level, 1) })));
       return put([`- ${own[0]}`, ...own.slice(1).map((line) => `  ${line}`), ...added], added[0]!);
     }

@@ -18,6 +18,8 @@ test("headings take bullets as they are and other headings one size smaller", ()
   assert.equal(moved("- a\n\n## B\ntext\n\n### C\nx", 0, 1), "## B\ntext\n\n- a\n\n### C\nx");
   assert.equal(moved("## A\none\n\n## B\ntwo\n### C\n", 0, 1), "## B\ntwo\n### C\n\n### A\none\n");
   assert.equal(moved("- a\n\n## Bike\nred", 1, 0), "- a\n  - ## Bike\n    red");
+  assert.equal(moved("- a\n\n## Bike\nred\n### Wheel\nround", 1, 0), "- a\n  - ## Bike\n    red\n  - ### Wheel\n    round");
+  assert.equal(moved("###### A\none\n\n###### B\ntwo", 1, 0), "###### A\none\n\n- ###### B\ntwo");
 });
 
 test("a card inside another keeps one level under its new place", () => {

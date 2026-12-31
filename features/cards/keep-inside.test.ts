@@ -20,6 +20,11 @@ const saved = async (app: App, text: string) => {
 const press = async (app: App, ...keys: string[]) => {
   for (const key of keys) await app.page.keyboard.press(key);
 };
+const paste = (app: App, text: string) => app.page.evaluate((text) => {
+  const data = new DataTransfer();
+  data.setData("text/plain", text);
+  document.activeElement!.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+}, text);
 /** Closes the open card and tells how many cards the note has. */
 async function closed(app: App): Promise<number> {
   await app.page.getByRole("button", { name: "Close", exact: true }).click();
@@ -59,11 +64,7 @@ test("one Undo takes back a line and its place", async (t) => {
 
 test("pasted lines go inside the open card and keep their levels", async (t) => {
   const app = await inCard(t, "- Try it\n- Other\n", "Try it");
-  await app.page.evaluate(() => {
-    const data = new DataTransfer();
-    data.setData("text/plain", "\n- a\n  - b\nplain");
-    document.activeElement!.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
-  });
+  await paste(app, "\n- a\n  - b\nplain");
   await saved(app, "- Try it\n  - a\n    - b\n  plain\n- Other\n");
   assert.equal(await closed(app), 2);
 });
@@ -87,4 +88,42 @@ test("a numbered list goes on as one card, and text outside an open card is writ
   await press(app, "End", "Enter");
   await app.page.keyboard.type("next");
   await saved(app, "1. One\n2. half\n2. Two\n\n- Other\n- next\n");
+});
+
+test("headings written in an open heading are parts of it, one size smaller", async (t) => {
+  const app = await inCard(t, "# Plan\n\n# Other\n\nx\n", "Plan");
+  await press(app, "Enter");
+  await app.page.keyboard.type("# Price");
+  await press(app, "Enter");
+  await app.page.keyboard.type("one dollar");
+  await press(app, "Enter");
+  await app.page.keyboard.type("# Speed");
+  await press(app, "Enter");
+  await app.page.keyboard.type("two a day");
+  await saved(app, "# Plan\n## Price\none dollar\n## Speed\ntwo a day\n\n# Other\n\nx\n");
+  assert.equal(await closed(app), 2);
+});
+
+test("pasted headings keep their order of size, and code stays code", async (t) => {
+  const app = await inCard(t, "## Plan\n\n## Other\n\nx\n", "Plan");
+  await paste(app, "\n# A\n## B\n```\n# code\n```");
+  await saved(app, "## Plan\n### A\n#### B\n```\n# code\n```\n\n## Other\n\nx\n");
+  assert.equal(await closed(app), 2);
+});
+
+test("headings pasted in an open bullet are items of it, with their lines under them", async (t) => {
+  const app = await inCard(t, "- Try it\n- Other\n", "Try it");
+  await paste(app, "\nfirst\n# A\n\ntext\n- b\n![](p.png)\n## C\n| x | y |");
+  await saved(app, "- Try it\n  first\n  - # A\n\n    text\n    - b\n    ![](p.png)\n  - ## C\n    | x | y |\n- Other\n");
+  assert.equal(await closed(app), 2);
+});
+
+test("a heading or a list right under an open paragraph is inside it", async (t) => {
+  for (const [typed, inside] of [["# A", "  - # A"], ["- a", "  - a"]] as const) {
+    const app = await inCard(t, "- First\n\nJust words\n\n# Later\n\nMore\n", "Just words");
+    await press(app, "Enter");
+    await app.page.keyboard.type(typed);
+    await saved(app, `- First\n\n- Just words\n${inside}\n\n# Later\n\nMore\n`);
+    assert.equal(await closed(app), 3);
+  }
 });

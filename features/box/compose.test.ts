@@ -39,6 +39,12 @@ test("words sent into a card go last in it, the way its lines are written", () =
   assert.equal(into("- x\n\nplain\n", 1, "\tunder"), "- x\n\n- plain\n  - under\n");
 });
 
+test("a heading sent into a card stays in it", () => {
+  assert.equal(into("# A\ntext\n\n## B\ny\n\n# C", 0, "# New\none"), "# A\ntext\n\n## B\ny\n\n## New\n- one\n\n# C");
+  assert.equal(into("- x\n\nplain\n\n- y", 1, "# New"), "- x\n\n- plain\n  - # New\n\n- y");
+  assert.equal(into("- a\n- c", 0, "# New"), "- a\n  - # New\n- c");
+});
+
 test("bullets typed in the box are saved the way they look there", () => {
   assert.equal(sent("- a", "Plan\n- one\n\t- two\n- three"), "- a\n- Plan\n  - one\n    - two\n  - three");
   assert.equal(sent("- a", "- one\n\t- two\n- three"), "- a\n- one\n  - two\n- three");

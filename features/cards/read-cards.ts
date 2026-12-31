@@ -11,6 +11,20 @@ const APART = /^(>|\|)/;
 const PICTURE = /^!\[/;
 
 export const headingLevel = (line: string) => HEADING.exec(line)?.[1]!.length ?? 0;
+
+/** The size of the heading on each line: 0 on other lines, and -1 in code, where a # is no heading. */
+export function headingLevels(lines: string[]): number[] {
+  let fence: string | undefined;
+  return lines.map((line) => {
+    if (fence) {
+      if (line.trim().startsWith(fence)) fence = undefined;
+      return -1;
+    }
+    fence = FENCE.exec(line)?.[1];
+    return fence ? -1 : headingLevel(line);
+  });
+}
+
 export const isBlank = (line: string) => !line.trim();
 const isIndented = (line: string) => /^[ \t]/.test(line) && !isBlank(line);
 
@@ -21,6 +35,9 @@ function formOf(line: string): Form | "apart" {
   if (!item || item.indent) return "paragraph";
   return /\d/.test(item.marker) ? "numbers" : "bullet";
 }
+
+/** Whether a line goes on with the paragraph above it. */
+export const goesOn = (line: string) => !isBlank(line) && formOf(line) === "paragraph";
 
 /** The cards of a whole note. None when it is only paragraphs. One heading over everything is the page's title. */
 export function readCards(lines: string[]): Card[] {
@@ -144,7 +161,7 @@ function afterNumbers(lines: string[], at: number, end: number): number {
 
 function afterParagraph(lines: string[], at: number, end: number): number {
   let next = at + 1;
-  while (next < end && !isBlank(lines[next]!) && (formOf(lines[next]!) === "paragraph")) next++;
+  while (next < end && goesOn(lines[next]!)) next++;
   return next;
 }
 
