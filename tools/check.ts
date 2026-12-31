@@ -1,6 +1,7 @@
 /**
  * The gate before each commit. Checks what changed since the last commit:
- * `node tools/check.ts`, or everything with `--all`.
+ * `node tools/check.ts`, or everything with `--all`. `--no-speed` leaves out
+ * the times, for a machine that others use too.
  *
  * INTUO_WORDS: a file outside the repository with words that must not appear.
  */
@@ -14,6 +15,7 @@ import { themeProblems } from "./theme.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const all = process.argv.includes("--all");
+const speed = !process.argv.includes("--no-speed");
 const limits = JSON.parse(readFileSync(join(ROOT, "tools/limits.json"), "utf8")) as Record<string, number>;
 const files = repositoryFiles();
 const git = (...args: string[]) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
@@ -96,7 +98,11 @@ if (!failed && (page || rust)) {
   step("build the page", true, () => command("npx", "vite", "build", "app/ui", "--config", "vite.config.ts", "--mode", "measure"));
   step("build the engine", true, () => command("cargo", "build", "-q", "--release", "-p", "intuo-engine", "--bins"));
   step(`${tests.length} page test files`, tests.length > 0, () => command("node", "--test", "--test-timeout=120000", "--test-reporter=dot", ...tests));
-  step("search speed", rust, () => command("target/release/bench"));
-  step("typing and opening speed", true, () => command("node", "tools/speed.ts"));
+  // The app needs the page that was just built, and most of it exists only on a Mac.
+  const app = rust && process.platform === "darwin";
+  step("app hints", app, () => command("cargo", "clippy", "-q", "-p", "intuo-app", "--all-targets", "--", "-D", "warnings"));
+  step("app tests", app, () => command("cargo", "test", "-q", "-p", "intuo-app"));
+  step("search speed", rust && speed, () => command("target/release/bench"));
+  step("typing and opening speed", speed, () => command("node", "tools/speed.ts"));
 }
 process.exitCode = failed ? 1 : 0;
