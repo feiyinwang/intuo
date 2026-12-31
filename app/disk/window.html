@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- The picture behind the icons in the window of the disk image, 720 by 480 points. The icons lie where app/tauri.conf.json puts them.
+     After a change, make window.tiff again: screenshots at one and two pixels a point, then on a Mac
+     tiffutil -cathidpicheck window.png window@2x.png -out window.tiff. The steps are the same as in README.md and on intuo.site.
+     Once Apple knows the app, take the steps out. -->
+<html lang="en">
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Inter; src: url(../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2); font-weight: 100 900 }
+  body { position: relative; width: 720px; height: 480px; margin: 0; background: #fff; color: #0f0e0d; font: 15px/1.4 Inter }
+  svg { position: absolute; left: 328px; top: 134px }
+  section { position: absolute; inset: 278px 28px 28px; padding: 22px 26px; border-radius: 18px; background: #f2f1f0 }
+  h1 { margin: 0 0 16px; font-size: 18px; font-weight: 600; letter-spacing: -.01em }
+  ol { display: grid; grid-template-columns: 1fr 1.15fr 1.15fr; gap: 20px; margin: 0; padding: 0; list-style: none; counter-reset: step }
+  li { position: relative; padding-left: 36px; counter-increment: step }
+  li::before { content: counter(step); position: absolute; left: 0; top: -2px; width: 25px; border-radius: 50%; background: #0f0e0d; color: #fff; font-size: 13px; font-weight: 600; line-height: 25px; text-align: center }
+  b { font-weight: 600 }
+</style>
+<svg width="64" height="32" fill="none" stroke="#706d66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h54M46 5l12 11-12 11"/></svg>
+<section>
+  <h1>The first time you open it</h1>
+  <ol>
+    <li>macOS stops it. Click <b>Done</b>.</li>
+    <li>Go to System Settings, <b>Privacy &amp; Security</b>.</li>
+    <li>Scroll down, click <b>Open Anyway</b> and type your Mac password.</li>
+  </ol>
+</section>
+</html>
