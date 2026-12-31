@@ -23,6 +23,7 @@
    "features/missing-folder",
    "features/moving",
    "features/notice",
+   "features/open-file",
    "features/page",
    "features/panes",
    "features/picker",
@@ -284,6 +285,7 @@
    "features/links",
    "features/missing-folder",
    "features/moving",
+   "features/open-file",
    "features/page",
    "features/pictures",
    "features/saving",
@@ -455,7 +457,8 @@
   "uses": [
    "features/engine-link",
    "features/look",
-   "features/notice"
+   "features/notice",
+   "features/page"
   ],
   "usedBy": [
    "app"
@@ -537,6 +540,7 @@
    "features/links",
    "features/missing-folder",
    "features/moving",
+   "features/open-file",
    "features/page",
    "features/panes",
    "features/pictures",
@@ -547,6 +551,27 @@
   ],
   "tests": [
    "features/notice/notice.test.ts"
+  ]
+ },
+ {
+  "id": "open-file",
+  "folder": "features/open-file",
+  "name": "Open a file",
+  "zh": "打开 .md 文件",
+  "does": "Opens a markdown file from anywhere on this device. It stays where it is, and what you write is saved in it.",
+  "where": "Open With in Finder, a file dropped on the icon in the Dock, or Open File… in the Intuo Notes menu",
+  "limit": null,
+  "uses": [
+   "features/engine-link",
+   "features/notice",
+   "features/page",
+   "features/panes"
+  ],
+  "usedBy": [
+   "app"
+  ],
+  "tests": [
+   "features/open-file/open-file.test.ts"
   ]
  },
  {
@@ -572,7 +597,9 @@
    "features/calendar",
    "features/combine",
    "features/links",
+   "features/missing-folder",
    "features/moving",
+   "features/open-file",
    "features/panes",
    "features/search",
    "features/share-note",
@@ -600,6 +627,7 @@
    "features/daily",
    "features/links",
    "features/moving",
+   "features/open-file",
    "features/search",
    "features/share-note",
    "features/sidebar",

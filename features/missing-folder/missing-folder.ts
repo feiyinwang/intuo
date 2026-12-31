@@ -1,6 +1,7 @@
 import { chooseFolder, engine, onChangedOutside, onTrouble } from "../engine-link/link.ts";
 import { el, windowHandle, wordButton } from "../look/dom.ts";
 import { clearNotice } from "../notice/notice.ts";
+import { folderName } from "../page/title.ts";
 
 const LOOK_EVERY = 1000;
 
@@ -43,14 +44,13 @@ export async function watchFolder(keep: () => Promise<unknown>, after: () => voi
 }
 
 function screen(folder: string, choose: (() => void) | undefined): HTMLElement {
-  const place = folder.replace(/^\/Users\/[^/]+/, "~");
   return windowHandle(
     el(
       "div",
       { class: "missing", role: "alert" },
       el("div", { class: "missing-cards", ariaHidden: "true" }, el("i"), el("i"), el("i", {}, "?")),
       el("h1", {}, "Your notes folder is missing"),
-      el("p", {}, "Intuo Notes can’t find ", el("strong", {}, place), ". It may have been moved, renamed or deleted, or its disk isn’t connected."),
+      el("p", {}, "Intuo Notes can’t find ", el("strong", {}, folderName(folder)), ". It may have been moved, renamed or deleted, or its disk isn’t connected."),
       el("p", {}, "Your notes open again by themselves once the folder is back. Words that weren’t saved yet are kept."),
       ...(choose ? [wordButton("Choose another folder…", choose, { look: "main" })] : []),
     ),

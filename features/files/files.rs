@@ -2,13 +2,17 @@ use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 /// The only code that touches the disk. Paths are relative to the root, with
 /// `/` between folders, so the same path means the same note on every device.
+/// A file the person opened from elsewhere goes by its whole path.
 #[derive(Clone)]
 pub struct Folder {
     root: PathBuf,
+    /// The folders of files opened from elsewhere: their pictures are there, and they can be renamed.
+    elsewhere: Arc<RwLock<Vec<PathBuf>>>,
 }
 
 static TEMPORARY: AtomicU64 = AtomicU64::new(0);
@@ -28,15 +32,41 @@ impl Folder {
     pub fn existing(root: PathBuf) -> io::Result<Self> {
         let opened = fs::read_dir(&root).and_then(|_| root.canonicalize());
         let root = opened.map_err(|error| io::Error::new(error.kind(), format!("{}: {error}", root.display())))?;
-        Ok(Self { root })
+        Ok(Self { root, elsewhere: Arc::default() })
     }
 
     /// An error when the whole folder went away while the app is open.
     pub fn check(&self) -> io::Result<()> {
-        if self.root.is_dir() {
-            return Ok(());
+        present(&self.root)
+    }
+
+    /// The path to use for a file the person opened, wherever it is.
+    pub fn place_of(&self, file: &Path) -> io::Result<String> {
+        let file = file.canonicalize()?;
+        if let Some(path) = self.relative(&file) {
+            return Ok(path);
         }
-        Err(io::Error::new(io::ErrorKind::NotFound, format!("the notes folder is missing: {}", self.root.display())))
+        let path = file.into_os_string().into_string();
+        let path = path.map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "a file name that is not text"))?;
+        self.allow(&path);
+        Ok(path)
+    }
+
+    /// Lets a file outside the root be used, when `path` is one.
+    pub fn allow(&self, path: &str) {
+        let Some(folder) = Path::new(path).parent().filter(|_| is_elsewhere(path)) else { return };
+        let mut elsewhere = self.elsewhere.write().unwrap();
+        if !elsewhere.iter().any(|one| one == folder) {
+            elsewhere.push(folder.into());
+        }
+    }
+
+    /// The root, or the folder outside it that was allowed for this path.
+    fn base(&self, path: &str) -> Option<PathBuf> {
+        if !is_elsewhere(path) {
+            return Some(self.root.clone());
+        }
+        self.elsewhere.read().unwrap().iter().find(|folder| Path::new(path).starts_with(folder)).cloned()
     }
 
     pub fn root(&self) -> &Path {
@@ -49,12 +79,19 @@ impl Folder {
         Some(parts?.join("/")).filter(|path| !hidden(path))
     }
 
+    /// A disk that went away must not come back as a folder of ours.
+    fn check_for(&self, path: &str) -> io::Result<()> {
+        self.base(path).map_or(Ok(()), |base| present(&base))
+    }
+
     fn full(&self, path: &str) -> io::Result<PathBuf> {
-        let inside = Path::new(path).components().all(|part| matches!(part, Component::Normal(_)));
-        if path.is_empty() || !inside {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, format!("not a path inside the folder: {path}")));
-        }
-        Ok(self.root.join(path))
+        let base = self.base(path).filter(|_| !path.is_empty());
+        let full = base.map(|base| (base.join(path), base)).filter(|(full, base)| {
+            let below = full.strip_prefix(base).map(Path::components);
+            below.is_ok_and(|mut parts| parts.all(|part| matches!(part, Component::Normal(_))))
+        });
+        let wrong = || io::Error::new(io::ErrorKind::InvalidInput, format!("not a path inside the folder: {path}"));
+        full.map(|(full, _)| full).ok_or_else(wrong)
     }
 
     /// Every visible file whose name ends in one of `extensions`.
@@ -90,6 +127,7 @@ impl Folder {
     pub fn read(&self, path: &str) -> io::Result<Option<Vec<u8>>> {
         match fs::read(self.full(path)?) {
             Ok(bytes) => Ok(Some(bytes)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound && is_elsewhere(path) => Ok(None),
             Err(error) if error.kind() == io::ErrorKind::NotFound => self.check().map(|()| None),
             Err(error) => Err(error),
         }
@@ -125,7 +163,7 @@ impl Folder {
         let full = self.full(path)?;
         let target = full.canonicalize().unwrap_or(full);
         let folder = target.parent().unwrap_or(&self.root);
-        self.check()?;
+        self.check_for(path)?;
         fs::create_dir_all(folder)?;
         let number = TEMPORARY.fetch_add(1, Ordering::Relaxed);
         let temporary = folder.join(format!("{TEMPORARY_PREFIX}{}-{number}", std::process::id()));
@@ -176,7 +214,7 @@ impl Folder {
         if new.exists() && !same_file() {
             return Err(io::Error::new(io::ErrorKind::AlreadyExists, format!("{to} is there already")));
         }
-        self.check()?;
+        self.check_for(to)?;
         fs::create_dir_all(new.parent().unwrap_or(&self.root))?;
         fs::rename(old, new)
     }
@@ -187,6 +225,18 @@ impl Folder {
             _ => Ok(()),
         }
     }
+}
+
+fn present(folder: &Path) -> io::Result<()> {
+    if folder.is_dir() {
+        return Ok(());
+    }
+    Err(io::Error::new(io::ErrorKind::NotFound, format!("the folder is missing: {}", folder.display())))
+}
+
+/// Whether a path means a file outside the notes folder.
+pub fn is_elsewhere(path: &str) -> bool {
+    path.starts_with('/')
 }
 
 fn hidden(path: &str) -> bool {
@@ -216,6 +266,25 @@ mod tests {
             assert!(folder.read(path).is_err(), "{path}");
             assert!(folder.replace(path, None, b"x").is_err(), "{path}");
         }
+    }
+
+    #[test]
+    fn a_file_from_elsewhere_can_be_used_once_it_was_opened() {
+        let (folder, other) = (scratch(), scratch());
+        other.replace("a.md", None, b"one").unwrap();
+        let file = other.root().join("a.md");
+        let path = file.to_str().unwrap();
+        assert!(folder.read(path).is_err());
+        assert_eq!(folder.place_of(&file).unwrap(), path);
+        assert!(folder.replace(path, Some(b"one"), b"two").unwrap());
+        assert_eq!(other.read("a.md").unwrap().unwrap(), b"two");
+        assert!(folder.read(&path.replace("a.md", "../a.md")).is_err());
+        fs::remove_dir_all(other.root()).unwrap();
+        assert!(folder.replace(path, None, b"three").is_err());
+        assert!(!other.root().exists());
+
+        folder.replace("b/c.md", None, b"x").unwrap();
+        assert_eq!(folder.place_of(&folder.root().join("b/../b/c.md")).unwrap(), "b/c.md");
     }
 
     #[test]

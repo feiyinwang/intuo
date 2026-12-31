@@ -18,6 +18,7 @@ export type Mention = { path: string; link: string; line: string; about: number 
 export type WebPage = { title: string; about: string; site: string; picture: string; icon: string };
 
 type Calls = {
+  openFile: [{ file: string }, string];
   open: [{ path: string }, Opened];
   draft: [{ path: string }, string];
   keepDraft: [{ path: string; text: string }, null];
@@ -89,8 +90,13 @@ export async function openOutside(address: string): Promise<void> {
   else open(address, "_blank", "noopener");
 }
 
+const onComputer = isTauri() && !/iPhone|iPad|Android/.test(navigator.userAgent);
+
+/** Lets the person pick markdown files, wherever they are. */
+export const chooseFiles = onComputer ? () => invoke<string[]>("choose_files") : undefined;
+
 /** Only a computer lets the person choose where notes are. The app starts again with the new folder. */
-export const chooseFolder = isTauri() && !/iPhone|iPad|Android/.test(navigator.userAgent) ? () => invoke("choose_folder") : undefined;
+export const chooseFolder = onComputer ? () => invoke("choose_folder") : undefined;
 
 /** A version to get, with what is new in it. Without `changes` this app is the new one. */
 export type News = { version: string; changes: string[] | null };
@@ -158,11 +164,11 @@ export function onChangedOutside(tell: (paths: string[]) => void): () => void {
   return () => removeEventListener("changed-outside", hear);
 }
 
-/** Someone clicked on a shared page to keep a card. Tells its address, also when that is what started the app. */
-export function onKeep(tell: (address: string) => void): void {
-  if (!onMac) return void addEventListener("keep", (event) => tell((event as CustomEvent<string>).detail));
-  const ask = async () => (await invoke<string[]>("wanted")).forEach(tell);
-  void listen("keep", ask).then(ask);
+/** Someone opened files with this app, or clicked on a shared page to keep a card. Tells their paths and its address, also when that is what started the app. */
+export function onWanted(tell: (wanted: string[]) => void): void {
+  if (!onMac) return void addEventListener("wanted", (event) => tell((event as CustomEvent<string[]>).detail));
+  const ask = async () => tell(await invoke<string[]>("wanted"));
+  void listen("wanted", ask).then(ask);
 }
 
 /** Someone picked a command in the menu of the computer. */

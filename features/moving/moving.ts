@@ -3,7 +3,7 @@ import { engine } from "../engine-link/link.ts";
 import { showToday } from "../daily/daily.ts";
 import { el } from "../look/dom.ts";
 import { failed, notice } from "../notice/notice.ts";
-import { titleOf } from "../page/title.ts";
+import { isElsewhere, titleOf } from "../page/title.ts";
 import { activePage, movePanes, show } from "../panes/panes.ts";
 import { forget, openNote, openNotes } from "../saving/open-note.ts";
 import { noteName } from "../search/note-name.ts";
@@ -36,7 +36,7 @@ export function renameNote(): void {
   const free = async (): Promise<string | undefined> => {
     const ask = ++asked;
     const name = noteName(title.textContent!);
-    const to = `${from.slice(0, from.lastIndexOf("/") + 1)}${name}.md`;
+    const to = `${from.slice(0, from.lastIndexOf("/") + 1)}${name}${from.slice(from.lastIndexOf("."))}`;
     const [taken] = name && to !== from ? await engine("find", { names: [to] }) : [];
     if (ask !== asked) return undefined;
     hint.textContent = !name ? "A note needs a name." : taken === to ? `“${name}” exists already.` : "Enter to rename. Links to it change too.";
@@ -85,6 +85,7 @@ async function rename(from: string, to: string): Promise<void> {
 export async function deleteNote(): Promise<void> {
   const from = activePage()?.path;
   if (!from) return;
+  if (isElsewhere(from)) return notice(`“${titleOf(from)}” is outside your notes folder. You can delete it where it is.`);
   try {
     const trash = await move(from, null);
     if (!(await movePanes(from, null))) await showToday();

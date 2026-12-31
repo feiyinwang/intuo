@@ -3,8 +3,11 @@ use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
 use tauri::{AppHandle, Emitter};
 
 /// Commands of the interface that need a place a new person can find.
-const COMMANDS: [(&str, &str); 2] =
-    [("Choose the notes folder", "Choose Notes Folder…"), ("All commands", "All Commands…")];
+const COMMANDS: [(&str, &str); 3] = [
+    ("Open a markdown file", "Open File…"),
+    ("Choose the notes folder", "Choose Notes Folder…"),
+    ("All commands", "All Commands…"),
+];
 
 /// The system's own Quit ends the app without asking the interface for the
 /// last words, so ours takes its place.

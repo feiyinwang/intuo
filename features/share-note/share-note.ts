@@ -3,7 +3,7 @@ import { openDialog } from "../look/dialog.ts";
 import { el, wordButton } from "../look/dom.ts";
 import { popup } from "../look/popup.ts";
 import { notice } from "../notice/notice.ts";
-import { titleOf } from "../page/title.ts";
+import { isElsewhere, titleOf } from "../page/title.ts";
 import { askedOf, lookForAsks, lookForChanges, tellBadges } from "./asked.ts";
 import readerLook from "./reader-page.css?inline";
 import { nameOf, readerPage, said, START } from "./reader-page.ts";
@@ -20,6 +20,7 @@ type Head = { title: string; words?: string; button?: string; run?: () => void }
 
 /** Shows the note as readers get it, and lets the writer choose how much of what is behind it they see. */
 export async function shareNote(path: string): Promise<void> {
+  if (isElsewhere(path)) return notice("Only a note in your notes folder can be shared.");
   const wait = el("div", { class: "share-wait", role: "status" }, "Looking at your note…");
   const dialog = openDialog("Share note", "share share-note", wait);
   const asked = lookForAsks().catch(() => {});

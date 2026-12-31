@@ -1,4 +1,4 @@
-use crate::files::{Folder, has_extension};
+use crate::files::{Folder, has_extension, is_elsewhere};
 use base64::Engine as _;
 use percent_encoding::percent_decode_str;
 use std::collections::HashMap;
@@ -90,7 +90,8 @@ fn joined(from: &str, wanted: &str) -> Option<String> {
             _ => parts.push(part),
         }
     }
-    Some(parts.join("/"))
+    let top = if is_elsewhere(from) { "/" } else { "" };
+    Some(format!("{top}{}", parts.join("/")))
 }
 
 #[cfg(test)]
@@ -105,11 +106,17 @@ mod tests {
         for path in ["Ideas/pics/a.png", "Deep/er/海 边.JPG", "a.png", "note.md"] {
             folder.replace(path, None, path.as_bytes()).unwrap();
         }
-        let find = |note, wanted| pictures.find(&folder, note, wanted);
+        let find = |note: &str, wanted: &str| pictures.find(&folder, note, wanted);
         assert_eq!(find("Ideas/Trip.md", "pics/a.png").as_deref(), Some("Ideas/pics/a.png"));
         assert_eq!(find("Ideas/x/Trip.md", "../pics/a.png").as_deref(), Some("Ideas/pics/a.png"));
         assert_eq!(find("Ideas/Trip.md", "a.png").as_deref(), Some("a.png"));
         assert_eq!(find("Trip.md", "海 边.jpg").as_deref(), Some("Deep/er/海 边.JPG"));
+        let other = scratch();
+        other.replace("img/b.png", None, b"b").unwrap();
+        let from = |name| other.root().join(name).to_str().unwrap().to_owned();
+        assert_eq!(find(&from("README.md"), "img/b.png"), None);
+        folder.allow(&from("README.md"));
+        assert_eq!(find(&from("README.md"), "img/b.png"), Some(from("img/b.png")));
         assert_eq!(find("Trip.md", "../../etc/a.svg"), None);
         assert_eq!(find("Trip.md", "note.md"), None);
         let (bytes, kind) = pictures.read(&folder, "Trip.md%0A%E6%B5%B7%20%E8%BE%B9.jpg").unwrap().unwrap();

@@ -2,6 +2,7 @@ import { EditorView, keymap } from "@codemirror/view";
 import { engine, openOutside } from "../engine-link/link.ts";
 import { showLine } from "../cards/card-actions.ts";
 import { linesOf } from "../cards/folds.ts";
+import { isElsewhere } from "../page/title.ts";
 import { activePage, show } from "../panes/panes.ts";
 import type { Span } from "../write/inline.ts";
 import { findPart } from "./find-part.ts";
@@ -14,7 +15,7 @@ export async function pathOf(link: string, from: string): Promise<string> {
   const name = link.split("#")[0]!.trim();
   const [found] = await engine("find", { names: [name] });
   if (found) return found;
-  const folder = name.includes("/") ? "" : from.slice(0, from.lastIndexOf("/") + 1);
+  const folder = name.includes("/") && !isElsewhere(from) ? "" : from.slice(0, from.lastIndexOf("/") + 1);
   return `${folder}${name.replace(/\.md$/i, "")}.md`;
 }
 

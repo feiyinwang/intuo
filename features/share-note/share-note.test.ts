@@ -298,7 +298,7 @@ test("300 cards behind a note open at once", async (t) => {
 test("a card of someone else's page is kept with its picture and where it came from, once", async (t) => {
   await site(t);
   const app = await start(t);
-  const keep = (address: string) => app.page.evaluate((detail) => dispatchEvent(new CustomEvent("keep", { detail })), address);
+  const keep = (address: string) => app.page.evaluate((detail) => dispatchEvent(new CustomEvent("wanted", { detail: [detail] })), address);
   for (const wrong of ["intuo://keep/../c/x", "https://read.intuo.site/n/abcdefghijkl", "intuo://keep/abcdefghijkl/"]) await keep(wrong);
   await keep("intuo://keep/abcdefghijkl/card0001");
   await says(app, "Kept in “Kept from the web”");

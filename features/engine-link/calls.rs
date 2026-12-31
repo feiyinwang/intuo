@@ -1,5 +1,5 @@
 use crate::drafts::Drafts;
-use crate::files::{Folder, has_extension};
+use crate::files::{Folder, has_extension, is_elsewhere};
 use crate::mentions::{mentions, peek};
 use crate::moving;
 use crate::notes::{NOTE, Notes, plain};
@@ -14,13 +14,20 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, RwLock};
+
+/// Files a person may open from elsewhere.
+pub const OPENED: &[&str] = &["md", "markdown"];
 
 /// What the interface may ask for. The window and the test page send the same.
 #[derive(Deserialize)]
 #[serde(tag = "call", rename_all = "camelCase")]
 pub enum Call {
+    /// A markdown file from anywhere on this device. Answers with the path to open it by.
+    OpenFile {
+        file: PathBuf,
+    },
     Open {
         path: String,
     },
@@ -128,9 +135,8 @@ impl Engine {
     pub fn new(notes: PathBuf, state: PathBuf) -> io::Result<Self> {
         let (folder, state) = (Folder::existing(notes)?, Folder::new(state)?);
         let saving = Saving::new(folder.clone(), state.clone());
-        saving.recover();
         let drafts = Drafts::new(state.clone())?;
-        Ok(Self {
+        let engine = Self {
             drafts,
             pictures: Pictures::default(),
             folder,
@@ -138,7 +144,11 @@ impl Engine {
             saving,
             notes: RwLock::default(),
             ready: Default::default(),
-        })
+        };
+        let Settings { open, pinned, .. } = engine.settings()?;
+        open.iter().chain(&pinned).for_each(|path| engine.folder.allow(path));
+        engine.saving.recover();
+        Ok(engine)
     }
 
     pub fn read_all(&self) {
@@ -158,16 +168,17 @@ impl Engine {
         self.notes.read().unwrap()
     }
 
-    pub fn root(&self) -> &std::path::Path {
+    pub fn root(&self) -> &Path {
         self.folder.root()
     }
 
-    pub fn missing_folder(&self) -> Option<&std::path::Path> {
+    pub fn missing_folder(&self) -> Option<&Path> {
         self.folder.check().is_err().then(|| self.root())
     }
 
     pub fn call(&self, call: Call) -> io::Result<Value> {
         Ok(match call {
+            Call::OpenFile { file } => json!(self.open_file(&file)?),
             Call::Open { path } => json!(self.saving.open(&path)?),
             Call::Draft { path } => json!(self.drafts.of(&path)),
             Call::KeepDraft { path, text } => json!(self.drafts.keep(&path, text)?),
@@ -206,6 +217,14 @@ impl Engine {
                 json!(self.state.stash(FILE, &serde_json::to_vec_pretty(&settings)?)?)
             }
         })
+    }
+
+    fn open_file(&self, file: &Path) -> io::Result<String> {
+        let path = self.folder.place_of(file)?;
+        if has_extension(&path, OPENED) && self.folder.is_file(&path) {
+            return Ok(path);
+        }
+        Err(io::Error::new(io::ErrorKind::InvalidInput, format!("not a markdown file: {path}")))
     }
 
     /// Answers with where the note is now and which notes changed with it.
@@ -255,7 +274,11 @@ impl Engine {
         Ok(bytes.map(|bytes| serde_json::from_slice(&bytes)).transpose()?.unwrap_or_default())
     }
 
+    /// Search and links know only what is in the notes folder.
     fn remember(&self, path: &str, text: Option<Arc<str>>) -> bool {
+        if is_elsewhere(path) {
+            return false;
+        }
         let mut notes = self.notes.write().unwrap();
         let known = notes.by_path.get(path).map(|note| &note.text);
         if known == text.as_ref() {

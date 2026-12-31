@@ -70,6 +70,7 @@ impl Saving {
         for file in self.state.list(&["json"]).into_iter().filter(|file| file.starts_with(JOURNAL)) {
             let Ok(Some(bytes)) = self.state.read(&file) else { continue };
             let Ok(unsaved) = serde_json::from_slice::<Unsaved>(&bytes) else { continue };
+            self.notes.allow(&unsaved.path);
             let mut open = Open { agreed: unsaved.base, mine: unsaved.text, on_disk: true };
             if self.write(&unsaved.path, &mut open).is_ok() {
                 recovered.push(unsaved.path);

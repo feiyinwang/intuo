@@ -10,7 +10,7 @@ import { failed, notice } from "../notice/notice.ts";
 import { takeDrops } from "../pictures/add-pictures.ts";
 import { openNote } from "../saving/open-note.ts";
 import { editor } from "../write/editor.ts";
-import { titleOf } from "./title.ts";
+import { folderName, isElsewhere, titleOf } from "./title.ts";
 
 /** `head` holds the title. `writing` is the text the person is typing in: the note, else the box. */
 export type Page = { path: string; head: HTMLElement; dom: HTMLElement; view: EditorView; focus: () => void; writing: () => EditorView; close: () => void };
@@ -43,6 +43,7 @@ export async function openPage(path: string): Promise<Page> {
     dom.append(box.dom);
     takeDrops(dom, box.view);
   } else head.after(el("p", { class: "page-remark" }, "This file isn't plain text in UTF-8, so it can only be read here."));
+  if (isElsewhere(path)) head.after(el("p", { class: "page-remark" }, `In ${folderName(path.slice(0, path.lastIndexOf("/")) || "/")}, outside your notes folder. Saved there as you write.`));
   const close = () => {
     box.close();
     view.destroy();

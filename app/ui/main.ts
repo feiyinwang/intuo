@@ -3,11 +3,13 @@ import { leaveCard, toggleAlone, toggleText } from "../../features/cards/card-ac
 import { addCommands, commandButton, pickCommand, runCommand } from "../../features/commands/commands.ts";
 import { combineCards } from "../../features/combine/combine.ts";
 import { showToday } from "../../features/daily/daily.ts";
-import { chooseFolder, onChangedOutside, onFullScreen, onKeep, onLeaving, onMenu } from "../../features/engine-link/link.ts";
+import { chooseFiles, chooseFolder, onChangedOutside, onFullScreen, onLeaving, onMenu, onWanted } from "../../features/engine-link/link.ts";
 import { links } from "../../features/links/links.ts";
 import { find, findInNote } from "../../features/find/find.ts";
 import { el, icon } from "../../features/look/dom.ts";
+import { openFiles } from "../../features/open-file/open-file.ts";
 import { extendPages } from "../../features/page/page.ts";
+import { isElsewhere } from "../../features/page/title.ts";
 import { activePage, addPaneTool, closePane, goBack, goForward, onPanes, panesElement, show } from "../../features/panes/panes.ts";
 import { openNotes } from "../../features/saving/open-note.ts";
 import { watchFolder } from "../../features/missing-folder/missing-folder.ts";
@@ -92,6 +94,7 @@ addCommands(
   write("Quote", "Mod-Shift-.", quote),
   ...[1, 2, 3, 4, 5, 6].map((level) => write(`Heading ${level}`, `Mod-Alt-${level}`, heading(level))),
   write("Plain text", "Mod-Alt-0", plain),
+  ...(chooseFiles ? [{ name: "Open a markdown file", run: () => void chooseFiles!().then(openFiles) }] : []),
   ...(chooseFolder ? [{ name: "Choose the notes folder", run: () => void openNotes().then((notes) => Promise.all(notes.map((note) => note.settled()))).then(chooseFolder) }] : []),
   { name: "Software map", run: () => void showSoftwareMap() },
   { name: "All commands", keys: ["Mod-p"], run: pickCommand },
@@ -138,7 +141,10 @@ onChangedOutside(async (paths) => {
 onLeaving(keepAll);
 onMenu(runCommand);
 watchVersions(keepAll);
-onKeep((address) => void keepCard(address));
+// Nothing watches the folders of files from elsewhere, so they are read again when the person comes back.
+addEventListener("focus", async () => {
+  for (const note of await openNotes()) if (isElsewhere(note.path)) note.refresh().catch(() => {});
+});
 watchAsks((path) => void shareNote(path));
 
 if (import.meta.env.MODE === "measure") Object.assign(window, { intuo: { show, active: () => activePage()?.view } });
@@ -146,4 +152,10 @@ const asked = new URLSearchParams(location.search).getAll("note");
 const [first, ...rest] = asked.length ? asked : settings.open;
 await (first ? show(first) : showToday());
 for (const path of rest) await show(path, true);
+// After the notes of last time, so that what was asked for is what shows.
+onWanted((wanted) => {
+  const [cards, files] = [true, false].map((ours) => wanted.filter((one) => one.startsWith("intuo:") === ours));
+  for (const address of cards!) void keepCard(address);
+  void openFiles(files!);
+});
 dispatchEvent(new Event("intuo-ready"));
