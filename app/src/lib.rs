@@ -120,7 +120,7 @@ fn window(app: &AppHandle, known: String) -> tauri::Result<()> {
     let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default()).initialization_script(known);
     #[cfg(desktop)]
     let window =
-        window.disable_drag_drop_handler().title("Intuo").inner_size(1100.0, 780.0).min_inner_size(375.0, 400.0);
+        window.disable_drag_drop_handler().title("Intuo Notes").inner_size(1100.0, 780.0).min_inner_size(375.0, 400.0);
     #[cfg(target_os = "macos")]
     let window = window
         .title_bar_style(tauri::TitleBarStyle::Overlay)

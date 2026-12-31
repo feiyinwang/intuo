@@ -26,7 +26,7 @@ export function watchVersions(keep: () => Promise<unknown>): void {
 
 function offer(version: string, changes: string[], keep: () => Promise<unknown>): void {
   const get = async () => {
-    card("loading", `Getting Intuo ${version}`, el("p", {}, "Your words are saved. Intuo closes for a second and opens on this page again."));
+    card("loading", `Getting Intuo Notes ${version}`, el("p", {}, "Your words are saved. Intuo Notes closes for a second and opens on this page again."));
     try {
       await keep();
       await update();
@@ -36,11 +36,11 @@ function offer(version: string, changes: string[], keep: () => Promise<unknown>)
     }
   };
   const row = el("div", { class: "update-row" }, wordButton("Update", get, { look: "main" }), wordButton("Later", close, { look: "plain" }));
-  card("", `Intuo ${version} is ready`, el("ul", {}, ...changes.map((change) => el("li", {}, change))), row);
+  card("", `Intuo Notes ${version} is ready`, el("ul", {}, ...changes.map((change) => el("li", {}, change))), row);
 }
 
 function welcome(version: string): void {
-  card("", `You’re on Intuo ${version}`, el("p", {}, "It opened where you left off."));
+  card("", `You’re on Intuo Notes ${version}`, el("p", {}, "It opened where you left off."));
   const own = shown;
   setTimeout(() => own === shown && close(), SHOWN_FOR);
 }

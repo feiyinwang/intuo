@@ -16,6 +16,6 @@ export default {
 
 export const WithUndo: StoryObj<Args> = {};
 export const OnlyWords: StoryObj<Args> = { args: { text: "Copied", action: "" } };
-const fail = () => failed("Not saved yet", new Error("No space left on device (os error 28)"), "Your words are kept, and Intuo tries again.");
+const fail = () => failed("Not saved yet", new Error("No space left on device (os error 28)"), "Your words are kept, and Intuo Notes tries again.");
 /** The system said “os error 28”. A person reads what that means, and what comes next. */
 export const SomethingFailed: StoryObj<Args> = { parameters: { controls: { disable: true } }, render: () => wordButton("Show again", fail), play: fail };

@@ -34,7 +34,7 @@ export function notice(text: string, action?: { name: string; run: () => void },
 /** What a person can do about an error, by a part of what the system says. */
 const REASONS: [RegExp, string][] = [
   [/os error (28|69|122)\b/, "The disk is full."],
-  [/os error (1|13|30)\b/, "Intuo isn’t allowed to change files there."],
+  [/os error (1|13|30)\b/, "Intuo Notes isn’t allowed to change files there."],
   [/is there already/, "A file with that name is there already."],
   [/can only be read/, "That note can only be read."],
   [/is not UTF-8/, "The file isn’t plain text."],

@@ -2,6 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <!-- The file stays Intuo.app: versions already out look for that name when they update.
+       People see “Intuo Notes”, from names/en.lproj. macOS shows it only while the name of the file is Intuo. -->
+  <key>CFBundleDevelopmentRegion</key>
+  <string>en</string>
+  <key>CFBundleName</key>
+  <string>Intuo Notes</string>
+  <key>LSHasLocalizedDisplayName</key>
+  <true/>
   <key>CFBundleURLTypes</key>
   <array>
     <dict>

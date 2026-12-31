@@ -1,5 +1,5 @@
 ---
-name: Intuo
+name: Intuo Notes
 light:
   paper: "#ffffff"
   frame: "#f2f1f0"
@@ -58,7 +58,7 @@ motion:
   press: "transform 160ms var(--out)"
 ---
 
-# Design of Intuo
+# Design of Intuo Notes
 
 The values above are the only place where the look is decided. `node tools/theme.ts` writes them to `features/look/theme.css`, and the check fails when the two differ. In a style each one is `var(--name)`.
 

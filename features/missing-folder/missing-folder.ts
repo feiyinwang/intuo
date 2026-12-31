@@ -4,7 +4,7 @@ import { clearNotice } from "../notice/notice.ts";
 
 const LOOK_EVERY = 1000;
 
-/** The folder Intuo found missing when it started. It starts again once that is back. */
+/** The folder Intuo Notes found missing when it started. It starts again once that is back. */
 const atStart = (globalThis as { missingFolder?: string }).missingFolder;
 
 /**
@@ -50,7 +50,7 @@ function screen(folder: string, choose: (() => void) | undefined): HTMLElement {
       { class: "missing", role: "alert" },
       el("div", { class: "missing-cards", ariaHidden: "true" }, el("i"), el("i"), el("i", {}, "?")),
       el("h1", {}, "Your notes folder is missing"),
-      el("p", {}, "Intuo can’t find ", el("strong", {}, place), ". It may have been moved, renamed or deleted, or its disk isn’t connected."),
+      el("p", {}, "Intuo Notes can’t find ", el("strong", {}, place), ". It may have been moved, renamed or deleted, or its disk isn’t connected."),
       el("p", {}, "Your notes open again by themselves once the folder is back. Words that weren’t saved yet are kept."),
       ...(choose ? [wordButton("Choose another folder…", choose, { look: "main" })] : []),
     ),

@@ -24,7 +24,7 @@ export function extendPages(more: (path: string) => Extension): void {
 
 export async function openPage(path: string): Promise<Page> {
   const [note, draft] = await Promise.all([openNote(path), engine("draft", { path })]);
-  note.onTrouble = (error) => failed("Not saved yet", error, "Your words are kept, and Intuo tries again.");
+  note.onTrouble = (error) => failed("Not saved yet", error, "Your words are kept, and Intuo Notes tries again.");
   const dom = el("article", { class: "page" });
   const events = cardEvents.of({
     aimed: (write) => box.aim(write),
