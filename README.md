@@ -17,7 +17,7 @@ A fast, small notes app. Your notes are plain markdown files in a folder you cho
 **[Download Intuo Notes](https://github.com/feiyinwang/intuo/releases/latest/download/Intuo.dmg)** (macOS 13.3 or newer, Apple and Intel chips)
 
 1. Open the file and drag Intuo Notes into Applications.
-2. Open Intuo Notes. The first time, macOS says it can't check the app, because it isn't registered with Apple yet. Close that message, go to System Settings, Privacy & Security, scroll down and click **Open Anyway**.
+2. Open Intuo Notes. The first time, macOS stops it, because it isn't registered with Apple yet. Click **Done**, not Move to Trash, go to System Settings, Privacy & Security, scroll down, click **Open Anyway** and type your Mac password.
 3. Your notes are in Documents, Intuo. To use a folder you already have, choose **Intuo Notes, Choose Notes Folder…** in the menu bar.
 4. A markdown file from anywhere else opens too: right-click it in Finder and choose **Open With, Intuo Notes**, or use **Open File…** in the menu bar. It stays where it is, and what you write is saved in it.
 

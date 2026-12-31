@@ -26,6 +26,9 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx tauri build --config app/tauri.conf.json --config "{\"version\":\"$VERSION\"}" --target universal-apple-darwin --bundles dmg
+        env:
+          # without this, Tauri leaves the picture and the places of the icons out of the disk image on GitHub
+          TAURI_BUNDLER_DMG_IGNORE_CI: "true"
       - name: Install it from the file and see that it starts
         run: |
           hdiutil attach -nobrowse -mountpoint /tmp/intuo target/universal-apple-darwin/release/bundle/dmg/*.dmg
