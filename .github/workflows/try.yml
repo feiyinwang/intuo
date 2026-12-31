@@ -3,6 +3,7 @@ on: { push: { branches: [claude/disk-window-mac-test] } }
 permissions: { contents: write, actions: read }
 jobs:
   look:
+    strategy: { matrix: { what: [dark, settings] } }
     runs-on: macos-26-intel
     timeout-minutes: 15
     steps:
@@ -13,25 +14,20 @@ jobs:
           set +e -x
           soon() { perl -e 'alarm shift; exec @ARGV' 20 "$@"; }
           mkdir /tmp/shots
-          shot() { sleep 25; soon screencapture -x "/tmp/shots/$1.png"; }
-          xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" /tmp/Intuo.dmg
-          soon open /tmp/Intuo.dmg; shot 1-window
-          soon defaults write -g AppleInterfaceStyle Dark; killall Finder; sleep 3; soon open /Volumes/Intuo; shot 2-window-dark
-          soon defaults delete -g AppleInterfaceStyle; killall Finder; sleep 3
-          ls -la /Volumes/Intuo; tiffutil -info /Volumes/Intuo/.background/*
-          cp -R /Volumes/Intuo/Intuo.app /Applications/Intuo.app
-          xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" /Applications/Intuo.app
-          soon open /Applications/Intuo.app & shot 3-stopped; shot 3-stopped-later
-          killall CoreServicesUIAgent || true
-          soon open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"; shot 4-settings
-          killall "System Settings" || true
-          echo '<script>location.href="x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"</script>' > /tmp/link.html
-          soon open -a Safari /tmp/link.html; shot 5-safari
-          killall Safari || true
-          soon open -a "Google Chrome" --args --no-first-run --no-default-browser-check /tmp/link.html; shot 6-chrome
+          shot() { sleep $2; soon screencapture -x "/tmp/shots/$1.png"; }
+          if [ ${{ matrix.what }} = dark ]; then
+            defaults write -g AppleInterfaceStyle Dark; killall Finder Dock SystemUIServer; sleep 10; soon open -a Finder; sleep 20
+            soon open /tmp/Intuo.dmg; shot dark-a 25; shot dark-b 40
+          else
+            hdiutil attach -nobrowse -mountpoint /tmp/intuo /tmp/Intuo.dmg
+            cp -R /tmp/intuo/Intuo.app /Applications/Intuo.app
+            xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" /Applications/Intuo.app
+            soon open /Applications/Intuo.app & shot settings-a 60
+            soon open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security"; shot settings-b 60; shot settings-c 40
+          fi
       - name: Keep the pictures on a branch
         if: always()
         run: |
           cd /tmp/shots && for one in *.png; do sips -s format jpeg "$one" --out "${one%.png}.jpg" >/dev/null; done; rm *.png
           git init -q && git add . && git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Pictures of the test Mac"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/claude/disk-window-shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/claude/disk-window-shots-${{ matrix.what }}
