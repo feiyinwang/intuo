@@ -6,6 +6,10 @@ A fast, small notes app. Your notes are plain markdown files in a folder you cho
 
 [![The first screen of intuo.site: "It’s due tomorrow. All you have is notes." above a window of Intuo Notes with idea cards](docs/intuo-site.jpg)](https://intuo.site)
 
+![10,000 notes with 52,000 cards in Intuo Notes: one note after another opens from the list, then one card after another](docs/intuo-speed.gif)
+
+*10,000 made-up notes with 52,000 cards, at real speed, recorded in Chrome on a 4-core cloud computer.*
+
 - Everything is in memory, so search and links answer at once.
 - Your words are safe after a crash, and when another app changes the same note.
 - While it is open, it asks GitHub every 20 seconds for a newer version. Your notes are never sent. Only what you copy a link to goes to read.intuo.site: one card, or a note with as much of the cards behind it as you choose. You can take it away again. While a note is online, Intuo Notes asks there every hour what readers want to see.
