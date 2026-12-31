@@ -21,7 +21,7 @@ jobs:
       - run: rustup component add clippy rustfmt && rustup target add aarch64-apple-ios aarch64-linux-android
       - run: npm ci
       - run: npm run check:all -- --no-speed
-  # Most of the app exists only on a Mac. The page tests are not here: the Macs of GitHub are too slow for them.
+  # Most of the app exists only on a Mac. The page tests are not here: nine of them fail on the Macs of GitHub.
   app:
     runs-on: macos-26-intel
     timeout-minutes: 40
