@@ -1,9 +1,9 @@
-import { ChangeSet, type ChangeSpec, EditorState, type Extension, Prec, type StateCommand, type Transaction } from "@codemirror/state";
+import { ChangeSet, type ChangeSpec, EditorState, type Extension, Prec, type StateCommand, type Text, Transaction } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
 import { listLine } from "../write/list-line.ts";
 import { cardsField, linesOf } from "./folds.ts";
 import { childIndent, fronts, smaller, stepOf } from "./move-cards.ts";
-import { goesOn, headingLevel, headingLevels, isBlank } from "./read-cards.ts";
+import { goesOn, headingLevel, headingLevels, isBlank, isOneCard } from "./read-cards.ts";
 
 /** Whether an item at the edge of the open card would become a card of its own if it stepped out. */
 function atEdge(state: EditorState): boolean {
@@ -29,19 +29,62 @@ const join: StateCommand = ({ state, dispatch }) => {
   return true;
 };
 
-/** What is written in an open card is part of it. Lines that would start a card of their own go inside, in the same step of undo. */
+/** Every edit a person makes in the text. What the app itself rearranges is only a "move". */
+const byHand = (edit: Transaction) => ["input", "delete", "move"].some((kind) => edit.isUserEvent(kind)) && edit.annotation(Transaction.userEvent) !== "move";
+
+/** Deleting and moving lines end at the edge of the open card, since what lies beyond is out of sight. */
+const endAtEdge = EditorState.transactionFilter.of((edit) => {
+  const { open } = edit.startState.field(cardsField);
+  if (!open || !edit.docChanged || !byHand(edit) || edit.isUserEvent("input")) return edit;
+  const parts: { from: number; to: number }[] = [];
+  let beyond = false;
+  let adds = false;
+  edit.changes.iterChanges((from, to, _from, _to, inserted) => {
+    beyond ||= from < open.from || to > open.to;
+    adds ||= inserted.length > 0;
+    parts.push({ from: Math.max(from, open.from), to: Math.min(to, open.to) });
+  });
+  if (!beyond) return edit;
+  const changes = parts.filter(({ from, to }) => from < to);
+  return adds || !changes.length ? [] : { changes, selection: { anchor: changes[0]!.from }, userEvent: edit.annotation(Transaction.userEvent)!, scrollIntoView: true };
+});
+
+/** What is in an open card stays part of it, whatever is written, moved or deleted there. Lines that would start a card of their own go inside, in the same step of undo. */
 const keepInside = EditorState.transactionFilter.of((edit) => {
   const { open } = edit.startState.field(cardsField);
-  if (!open || !edit.docChanged || !(edit.isUserEvent("input") || edit.isUserEvent("delete.dedent"))) return edit;
+  if (!open || !edit.docChanged || !byHand(edit)) return edit;
   const { newDoc } = edit;
   const first = newDoc.lineAt(edit.changes.mapPos(open.from, -1));
   const last = newDoc.lineAt(edit.changes.mapPos(open.to, 1));
   if (first.number === last.number) return edit;
-  const lines = linesOf(newDoc.slice(first.from, last.to));
-  const under = headingLevel(first.text) ? underHeading : listLine(first.text) ? underItem : underParagraph;
-  const changes = ChangeSet.of(under(edit, first.number, lines), newDoc.length);
+  const linesIn = (doc: Text) => linesOf(doc.slice(first.from, doc.length - newDoc.length + last.to));
+  const lines = linesIn(newDoc);
+  if (isBlank(first.text) && isOneCard(lines)) return edit;
+  const under = headingLevel(first.text) ? underHeading : listLine(first.text) ? underItem : edit.isUserEvent("input") ? underParagraph : () => [];
+  const own = ChangeSet.of(under(edit, first.number, lines), newDoc.length);
+  const doc = own.apply(newDoc);
+  const now = linesIn(doc);
+  const changes = isOneCard(now) ? own : own.compose(ChangeSet.of(asOne(doc, first.number, now, own.mapPos(edit.newSelection.main.head, 1), stepOf(linesOf(edit.startState.doc))), doc.length));
   return changes.empty ? edit : [edit, { changes, selection: edit.newSelection.map(changes, 1), sequential: true }];
 });
+
+/** Makes lines one card whose first line can't hold them any more, as when a heading lost its #. The first becomes an item, and those at the edge go under it as they are. */
+function asOne(doc: Text, first: number, lines: string[], cursor: number, step: string): ChangeSpec[] {
+  const [title = ""] = lines;
+  const item = listLine(title);
+  const numbered = /\d/.test(item?.marker ?? "");
+  const levels = headingLevels(lines);
+  const front = fronts(lines, step, step);
+  let goes = false;
+  return lines.flatMap((text, index) => {
+    const { from } = doc.line(first + index);
+    if (!index) return [{ from, to: from + /^\s*/.exec(text)![0].length, insert: item ? "" : "- " }];
+    if (isBlank(text)) return cursor === from && !text ? [{ from, insert: step }] : [];
+    // Code goes along with the line it starts with.
+    goes = (!/^[ \t]/.test(text) && !(numbered && /\d/.test(listLine(text)?.marker ?? ""))) || (goes && levels[index]! < 0 && levels[index - 1]! < 0);
+    return goes ? [{ from, insert: front[index]! }] : [];
+  });
+}
 
 /** A heading as big as the card's own would end the card, so it gets smaller, and the new ones with it. When the card's own changed size, all of them do. */
 function underHeading({ startState, changes, newDoc }: Transaction, first: number, lines: string[]): ChangeSpec[] {
@@ -99,4 +142,4 @@ function touched(changes: ChangeSet, from: number, to: number): boolean {
   return found;
 }
 
-export const insideOpenCard: Extension = [Prec.highest(keymap.of([{ key: "Enter", run: stay }, { key: "Backspace", run: join }])), keepInside];
+export const insideOpenCard: Extension = [Prec.highest(keymap.of([{ key: "Enter", run: stay }, { key: "Backspace", run: join }])), keepInside, endAtEdge]; // The last one runs first.

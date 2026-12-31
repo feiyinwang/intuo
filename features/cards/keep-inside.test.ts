@@ -127,3 +127,18 @@ test("a heading or a list right under an open paragraph is inside it", async (t)
     assert.equal(await closed(app), 3);
   }
 });
+
+test("taking things away doesn't let anything out of an open card", async (t) => {
+  const cases: { note: string; title: string; keys: string[]; becomes: string }[] = [
+    { note: "# Plan\n\none\n\n## Part\ntwo\n\n# Other\n\nx\n", title: "Plan", keys: ["Home", "Delete"], becomes: "- Plan\n\n  one\n\n  - ## Part\n    two\n\n# Other\n\nx\n" },
+    { note: "- First\n\nPlan\nb\nlast\n\n# Other\n\nx\n", title: "Plan", keys: ["ArrowDown", "Backspace"], becomes: "- First\n\n- Plan\n  \n  last\n\n# Other\n\nx\n" },
+    { note: "- First\n- Plan\n  - one\n  - two\n- Other\n", title: "Plan", keys: ["ControlOrMeta+d"], becomes: "- First\n- \n  - one\n  - two\n- Other\n" },
+    { note: "- First\n- Plan\n  - one\n- Other\n", title: "Plan", keys: ["ArrowDown", "Alt+ArrowDown", "End", "Delete"], becomes: "- First\n- Plan\n  - one\n- Other\n" },
+  ];
+  for (const { note, title, keys, becomes } of cases) {
+    const app = await inCard(t, note, title);
+    await press(app, ...keys);
+    await saved(app, becomes);
+    assert.equal(await closed(app), note.startsWith("#") ? 2 : 3);
+  }
+});

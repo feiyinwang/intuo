@@ -50,6 +50,14 @@ export function readCards(lines: string[]): Card[] {
   return under.every((card) => card.form === "paragraph") ? [] : under;
 }
 
+/** Whether these lines are one card and nothing else, wherever they stand in a note. */
+export function isOneCard(lines: string[]): boolean {
+  const first = lines.findIndex((line) => !isBlank(line));
+  if (first < 0) return true;
+  const form = formOf(lines[first]!);
+  return form !== "apart" && !isIndented(lines[first]!) && lines.slice(AFTER[form](lines, first, lines.length)).every(isBlank);
+}
+
 /** The last line of a card's own words, before what is inside it. */
 export function lastOwnLine(lines: string[], card: Card): number {
   if (card.form === "paragraph") return card.last;
@@ -104,6 +112,9 @@ function gathered(lines: string[], cards: Card[]): Card[] {
   return kept;
 }
 
+/** Where each kind of card ends. */
+const AFTER = { heading: afterHeading, bullet: afterItem, numbers: afterNumbers, paragraph: afterParagraph };
+
 function readPart(lines: string[], start: number, end: number): Card[] {
   const cards: Card[] = [];
   for (let at = start; at < end; ) {
@@ -117,7 +128,7 @@ function readPart(lines: string[], start: number, end: number): Card[] {
       at = afterApart(lines, at, end);
       continue;
     }
-    const next = { heading: afterHeading, bullet: afterItem, numbers: afterNumbers, paragraph: afterParagraph }[form](lines, at, end);
+    const next = AFTER[form](lines, at, end);
     if (form !== "paragraph" || cards.length) cards.push({ first: at, last: trimmed(lines, at, next), form, level: headingLevel(line) });
     at = next;
   }
