@@ -211,7 +211,7 @@ test("a link puts only this card online, the same card once, and it can be taken
   await app.start("/?note=Ideas.md");
   await app.cards.first().waitFor();
   const takeAway = async () => {
-    await app.page.keyboard.press("Control+p");
+    await app.page.keyboard.press("ControlOrMeta+p");
     await app.page.getByRole("dialog").getByRole("textbox").fill("Notes and cards that are online");
     await app.page.getByRole("option", { name: "Notes and cards that are online" }).click();
     await app.page.getByRole("option", { name: "Everyone has AI now" }).click();

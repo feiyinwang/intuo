@@ -5,7 +5,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Component, COMPONENTS, FRAMELESS, LONGEST_LABEL, MAINS, OTHER_BUTTONS } from "./components.ts";
+import { type Component, COMPONENTS, FRAMELESS, LONGEST_LABEL, MAINS, OTHER_BUTTONS, TEXT_SIZES } from "./components.ts";
 import { repositoryFiles } from "./map.ts";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -42,6 +42,7 @@ export function broken(path: string, source: string, defined: Set<string>): Foun
   // A mask has no colour, and a feature may name one of its own.
   all(/(?<!(?:--[\w-]+|mask-image|mask):[^;]*)(?:#[0-9a-f]{3,8}\b|\brgba?\([^)]*\))/gi, { rule: "A colour is written by hand", fix: "Use one of DESIGN.md by its job, or add it there." });
   all(/border-radius: *([\d.]+)px/g, { rule: "A corner is written by hand", fix: "Use one of the corners of DESIGN.md." }, ([, size]) => Number(size) > SMALL_CORNER);
+  all(/(?<![\w-])font(?:-size)?:[^;{}]*?([\d.]+)px[^;{}]*/g, { rule: "A text size is not one of the four", fix: `Use ${TEXT_SIZES.join(", ")} pixels, or decide a new one in DESIGN.md first.` }, ([text, size]) => !text.includes("--title-font") && !TEXT_SIZES.includes(Number(size)));
   all(/var\((--[\w-]+)\)/g, { rule: "Nothing gives this variable a value", fix: "Use a name from DESIGN.md." }, ([, name]) => !defined.has(name!));
   return found;
 }

@@ -72,6 +72,9 @@ export const COMPONENTS = {
 
 export const LONGEST_LABEL = 28;
 
+/** In pixels. A title in the serif face has its own size. */
+export const TEXT_SIZES = [12, 14, 16, 18];
+
 /** Buttons that are a row, a chip, a day or a choice in a list, so they are none of the above. */
 export const OTHER_BUTTONS: Record<string, { count: number; what: string }> = {
   "app/ui/main.ts": { count: 1, what: "a row of the sidebar" },

@@ -105,7 +105,7 @@ The writing box keeps its own 28 pixels. Marks smaller than a button, such as a 
 
 ## Size of text
 
-Cards, the Map and the question use 12, 14, 16 and 18 pixels: small facts, second lines and buttons, titles on the Map and words being typed, titles on the page. A title in the large serif face has its own size. The other parts of the app are not decided yet.
+Cards, the Map and the question use 12, 14, 16 and 18 pixels: small facts, second lines and buttons, titles on the Map and words being typed, titles on the page. A title in the large serif face has its own size. The other parts of the app are not decided yet: what they have now stays, and a new size there is one of the four.
 
 ## Buttons
 
