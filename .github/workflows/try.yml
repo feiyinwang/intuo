@@ -1,0 +1,47 @@
+name: A copy to try
+on: { push: { branches: [claude/intuo-notes-mac-test] } }
+permissions: { contents: read }
+jobs:
+  mac:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci && npm run build
+      - run: |
+          VERSION=$(jq -r .version app/tauri.conf.json | cut -d. -f1-2).$(git rev-list --count HEAD~1)
+          npx tauri build --config app/tauri.conf.json --config "{\"version\":\"$VERSION\"}" --bundles dmg
+      - name: What people see
+        run: |
+          ls target/release/bundle/dmg
+          hdiutil attach -nobrowse -mountpoint /tmp/intuo target/release/bundle/dmg/*.dmg
+          ls /tmp/intuo
+          cp -R /tmp/intuo/Intuo.app /Applications/Intuo.app
+          hdiutil detach /tmp/intuo
+          codesign --verify --deep --strict /Applications/Intuo.app
+          plutil -p /Applications/Intuo.app/Contents/Info.plist
+          cat > /tmp/name.swift <<'S'
+          import AppKit
+          let path = "/Applications/Intuo.app"
+          print("Finder:", FileManager.default.displayName(atPath: path))
+          let open = NSWorkspace.shared.runningApplications.first { $0.bundleURL?.path == path }
+          print("running:", open?.localizedName ?? "not running")
+          S
+          mkdir /tmp/notes
+          INTUO_NOTES=/tmp/notes INTUO_STATE=/tmp/state "$(find /Applications/Intuo.app/Contents/MacOS -type f)" & app=$!
+          sleep 10
+          swift /tmp/name.swift | tee /tmp/names
+          screencapture -x /tmp/screen.png || true
+          kill -0 $app && kill $app
+          grep -q "Finder: Intuo Notes" /tmp/names
+      - name: The released version updates to this one
+        run: |
+          image=$(ls "$PWD"/target/release/bundle/dmg/*.dmg)
+          git checkout -q v0.2.60 -- app/src/update.rs
+          INTUO_IMAGE=$image cargo test -p intuo-app -- --include-ignored the_app_of_an_image
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screen, path: /tmp/screen.png }
