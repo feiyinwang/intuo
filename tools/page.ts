@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { type Browser, chromium, type Locator, type Page } from "playwright-core";
@@ -55,9 +55,12 @@ export async function launch(notes: Record<string, string> | string, size = { wi
   const notesFolder = typeof notes === "string" ? notes : join(folder, "notes");
   const file = (path: string) => join(notesFolder, path);
   mkdirSync(notesFolder, { recursive: true });
+  const now = new Date();
   for (const [path, text] of typeof notes === "string" ? [] : Object.entries(notes)) {
     mkdirSync(dirname(file(path)), { recursive: true });
     writeFileSync(file(path), text);
+    // The newest note comes first in some lists, so none is newer by chance.
+    utimesSync(file(path), now, now);
   }
   let port = 0;
   const serve = async () => {
