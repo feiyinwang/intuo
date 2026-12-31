@@ -19,7 +19,7 @@ export async function linkInto(from: Place, into: Place): Promise<{ backs: Back[
   if (!card || !target) throw new Error("that card is gone");
   const lines = from.note.text.toJSON();
   // A thing to do stays in sight over there, so it isn't written down twice.
-  let words = running(lines, card).map(({ text, prose }): Line => ({ text, prose }));
+  let words = running(lines, card).map(({ lead, text, prose }): Line => ({ lead, text, prose }));
   if (!words.length) throw new Error("that card has no words");
   const backs: Back[] = [];
   // A name that no link can hold only costs the way back, not the words.

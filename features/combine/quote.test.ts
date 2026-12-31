@@ -22,8 +22,18 @@ test("every kind of card keeps its words, and lies behind the one that has them 
   assert.equal(dropped("- ![[a.png]]\n- Dough\n\t- warm"), "- ![[a.png]] ^id\n- Dough\n\t- warm\n\t- ![[a.png]]\n\t- [[#^id|↗]]");
   assert.equal(dropped("- Tea\n\n1. One\n2. Two"), "- Tea ^id\n\n1. One\n2. Two\n3. Tea [[#^id|↗]]");
   assert.equal(dropped("- Tea\n\n## Later\nSlow"), "- Tea ^id\n\n## Later\nSlow\n\nTea [[#^id|↗]]");
-  assert.equal(dropped("## Tea\nHot\n\n## Later\nSlow"), "## Tea\nHot\n\n## Later\nSlow\n\nTea\nHot [[#Tea|↗]]");
   assert.equal(dropped("- \n- Dough"), undefined, "nothing to say, so it only moves");
+});
+
+test("a card with headings goes in as it is, and not as a row of bullets", () => {
+  assert.equal(dropped("## Tea\nHot\n\n## Later\nSlow"), "## Tea ^id\nHot\n\n## Later\nSlow\n\n### Tea\nHot [[#^id|↗]]");
+  const tea = "# Tea\n![[a.png]]\n- hot\n  - [ ] buy it\n\n## Green\n| x | y |\n```\n# code\n```\nlast";
+  const inside = "  - # Tea\n    ![[a.png]]\n    - hot\n      - [ ] buy it\n\n  - ## Green\n    | x | y |\n    ```\n    # code\n    ```\n    last [[#Tea|↗]]";
+  assert.equal(dropped(`${tea}\n\n# Dough\n- warm`), `${tea.replace("Tea", "Tea ^id")}\n\n# Dough\n- warm\n\n## ${tea.slice(2).replace("## Green", "### Green")} [[#^id|↗]]`);
+  const named = quoteInto(`- Dough\n\n${tea}`.split("\n"), { first: 2, last: 12, form: "heading", level: 1 }, { first: 0, last: 0, form: "bullet", level: 0 })!;
+  assert.equal(named.quoted.join("\n"), `- Dough\n${inside}\n\n${tea}`);
+  assert.match(named.quoted[named.at]!, /last \[\[/);
+  assert.equal(dropped("- Tea\n\t- # Hot\n\t- milk\n- Dough"), "- Tea ^id\n\t- # Hot\n\t- milk\n- Dough\n\t- Tea\n\t\t- # Hot\n\t\t- milk [[#^id|↗]]");
 });
 
 const NOTE = "- Tea ^teatea\n\t- hot and strong\n- Dough\n\t- twenty minutes\n\t- Tea\n\t- hot and strong [[#^teatea|↗]]\n- Lamp\n";

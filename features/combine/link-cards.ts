@@ -24,10 +24,10 @@ export function shownName(lines: readonly string[], card: Card): string {
   return `${(space > LONGEST / 2 ? cut.slice(0, space) : [...cut].slice(0, -1).join("")).trim()}…`;
 }
 
-/** Makes a card one that Obsidian can jump to too. A heading goes by its words, anything else by a name at the end of its own words. */
-export function nameCard(lines: string[], card: Card): End {
+/** Makes a card one that Obsidian can jump to too. A heading goes by its words, unless those will stand in two places. Anything else goes by a name at the end of its own words. */
+export function nameCard(lines: string[], card: Card, twice = false): End {
   const shown = shownName(lines, card);
-  if (card.form === "heading") return { lines, part: headingPart(lines, card.first), shown };
+  if (card.form === "heading" && !twice) return { lines, part: headingPart(lines, card.first), shown };
   const at = lastOwnLine(lines, card);
   const id = placeId(lines[at]!)?.id ?? newId(lines);
   const named = placeId(lines[at]!) ? lines : lines.with(at, `${lines[at]!.trimEnd()} ^${id}`);
