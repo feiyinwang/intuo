@@ -241,6 +241,30 @@ mod tests {
     }
 
     #[test]
+    fn words_typed_while_another_app_slowly_writes_stay_with_its_words() {
+        let (notes, _, saving) = setup();
+        put(&notes, "a.md", "one\n");
+        saving.open("a.md").unwrap();
+        let mut other = std::fs::File::create(notes.root().join("a.md")).unwrap();
+        let writer = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            std::io::Write::write_all(&mut other, b"one\ntheirs\n").unwrap();
+        });
+        saving.save("a.md", typed("one\n", "mine\none\n")).unwrap();
+        writer.join().unwrap();
+        assert_eq!(read(&notes, "a.md"), "mine\none\ntheirs\n");
+    }
+
+    #[test]
+    fn a_note_emptied_on_purpose_elsewhere_is_empty_here() {
+        let (notes, _, saving) = setup();
+        put(&notes, "a.md", "one\n");
+        saving.open("a.md").unwrap();
+        std::fs::write(notes.root().join("a.md"), "").unwrap();
+        assert_eq!(&*saving.save("a.md", typed("", "")).unwrap().text, "");
+    }
+
+    #[test]
     fn leaving_saves_what_was_only_kept() {
         let (notes, _, saving) = setup();
         put(&notes, "a.md", "one\n");
