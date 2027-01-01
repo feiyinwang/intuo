@@ -7,7 +7,7 @@ import { showToday } from "../../features/daily/daily.ts";
 import { chooseFiles, chooseFolder, onChangedOutside, onFullScreen, onLeaving, onMenu, onWanted } from "../../features/engine-link/link.ts";
 import { links } from "../../features/links/links.ts";
 import { find, findInNote } from "../../features/find/find.ts";
-import { el, icon } from "../../features/look/dom.ts";
+import { el, icon, windowHandle } from "../../features/look/dom.ts";
 import { openFiles } from "../../features/open-file/open-file.ts";
 import { extendPages } from "../../features/page/page.ts";
 import { isElsewhere } from "../../features/page/title.ts";
@@ -129,7 +129,7 @@ document.body.append(
     el("div", { class: "top-space" }),
     commandButton("panel", "Side panel", "Show or hide the side panel with the calendar"),
   ),
-  el("div", { class: "middle" }, left.dom, panesElement(), right.dom),
+  windowHandle(el("div", { class: "middle" }, left.dom, panesElement(), right.dom)),
 );
 showTips();
 

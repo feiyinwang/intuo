@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { launch } from "../../tools/page.ts";
 
@@ -61,4 +62,18 @@ test("the Sidebar button never moves with the sidebar, and makes room for the wi
     assert.equal(level.size, 1, "one row");
     await toggle();
   }
+});
+
+test("the empty top of the window moves it, and a double-click there fills the screen", async (t) => {
+  const { permissions } = JSON.parse(readFileSync(new URL("../capabilities/main.json", import.meta.url), "utf8")) as { permissions: string[] };
+  for (const may of ["start-dragging", "internal-toggle-maximize"]) assert.ok(permissions.includes(`core:window:allow-${may}`), may);
+
+  const app = await launch({ "a.md": "- One\n" });
+  t.after(() => app.close());
+  const { page } = app;
+  await app.start("/?note=a.md");
+  await page.getByRole("button", { name: "Sidebar", exact: true }).waitFor();
+  const isHandle = (x: number, y: number) => page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)!.hasAttribute("data-tauri-drag-region"), [x, y]);
+  for (const y of [2, 12, 30, 50]) assert.ok(await isHandle(600, y), `${y} from the top`);
+  assert.ok(!(await isHandle(600, 300)), "the note");
 });
