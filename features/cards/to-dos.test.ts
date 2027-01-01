@@ -38,6 +38,37 @@ test("an open card that is a to-do has its box too", async (t) => {
   await saved(app, "- [x] Milk\n- Bread\n");
 });
 
+test("a box stands level with its words and close to them, wherever it shows", async (t) => {
+  const app = await open(t, "- [ ] Train\n- Trip\n\t- [ ] Map\n\t- [x] Tent\n");
+  const places = () =>
+    app.page.locator(".tick-box").evaluateAll((boxes) =>
+      boxes.map((box) => {
+        const walk = document.createTreeWalker(box.closest(".cm-line, .card")!, NodeFilter.SHOW_TEXT);
+        const words = document.createRange();
+        while (walk.nextNode()) {
+          const text = walk.currentNode as Text;
+          if (!text.data.trim() || !(box.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+          words.setStart(text, text.data.search(/\S/));
+          words.setEnd(text, words.startOffset + 1);
+          break;
+        }
+        const [own, letter] = [box.getBoundingClientRect(), words.getBoundingClientRect()];
+        return { gap: letter.left - own.right, lower: (own.top + own.bottom - letter.top - letter.bottom) / 2 };
+      }),
+    );
+  const level = async (count: number) => {
+    const all = await places();
+    assert.equal(all.length, count);
+    for (const { gap, lower } of all) assert.ok(gap > 6 && gap < 12 && Math.abs(lower) < 1.5, JSON.stringify(all));
+  };
+  await app.page.locator(".box .cm-content").click();
+  await app.page.keyboard.type("[] Plants");
+  await level(4);
+  await app.cards.filter({ hasText: "Train" }).click({ position: { x: 150, y: 60 } });
+  await app.page.locator(".open-card-first .tick-box").waitFor();
+  await level(5);
+});
+
 test("[] and a space makes a to-do, in the box and in a card", async (t) => {
   const app = await open(t, "- Trip\n  - tent\n");
   await app.page.keyboard.type("[] Milk");

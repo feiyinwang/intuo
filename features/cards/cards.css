@@ -34,7 +34,7 @@
   .open-item.item { --own: calc(var(--depth) * var(--step)); }
   .open-item.item-title { --own: calc((var(--depth) - 1) * var(--step)); color: var(--ink); }
   .open-card-first.item { --own: 0px; text-indent: -0.26em; color: var(--ink); & > .marker:not(:has(.tick-box)) { display: none; } }
-  .open-card-first.item:has(> .marker .tick-box) { --own: var(--step); text-indent: calc(-1 * var(--step)); }
+  .open-card-first.item:has(> .marker .tick-box) { --step: 26px; --own: var(--step); text-indent: calc(-1 * var(--step)); & > .marker { padding: 0; } }
   .open-card-first.done { color: var(--ink-soft); }
   .between-lines { position: absolute; z-index: 4; animation: appear 50ms; }
   .between-lines[hidden] { display: none; }
