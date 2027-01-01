@@ -338,7 +338,8 @@
   "where": "⌘F, or ⌘P",
   "limit": null,
   "uses": [
-   "features/cards"
+   "features/cards",
+   "features/look"
   ],
   "usedBy": [
    "app"
@@ -428,6 +429,7 @@
    "features/cards",
    "features/combine",
    "features/commands",
+   "features/find",
    "features/link-chips",
    "features/links",
    "features/missing-folder",

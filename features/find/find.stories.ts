@@ -9,6 +9,6 @@ export const SomeFound: StoryObj = {
   ...aPage(WALKING),
   play: async ({ loaded, canvasElement, userEvent }) => {
     findInNote(loaded.page.view);
-    await userEvent.type(await part(() => canvasElement.querySelector<HTMLInputElement>('.cm-search [name="search"]')), "walk");
+    await userEvent.type(await part(() => canvasElement.querySelector<HTMLInputElement>(".find-field")), "walk");
   },
 };

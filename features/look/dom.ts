@@ -12,6 +12,8 @@ export function el<Tag extends keyof HTMLElementTagNameMap>(tag: Tag, props: Pro
 export const ICONS = {
   back: "M10 3 5 8l5 5",
   forward: "m6 3 5 5-5 5",
+  previous: "m3.5 10 4.5-4.5 4.5 4.5",
+  next: "m3.5 6 4.5 4.5 4.5-4.5",
   close: "m4 4 8 8m0-8-8 8",
   sidebar: "M2.5 3.5h11v9h-11zM6 3.5v9",
   panel: "M2.5 3.5h11v9h-11zM10 3.5v9",
