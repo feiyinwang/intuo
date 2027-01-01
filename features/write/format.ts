@@ -1,6 +1,7 @@
 import { type ChangeSpec, EditorSelection, type StateCommand } from "@codemirror/state";
 import { listLine } from "./list-line.ts";
 import { selectedLines } from "./keys.ts";
+import { rawBlockAt } from "./raw-blocks.ts";
 
 /** Puts marks around the words, or takes them away. Without a selection it takes the word at the cursor. */
 export const mark = (sign: string): StateCommand => ({ state, dispatch }) => {
@@ -32,7 +33,8 @@ type Rewrite = (words: string, index: number) => string;
 
 /** Gives every selected line a new start. Lines that all have it already lose it. */
 const lineStart = (start: Rewrite, has: (line: string) => boolean): StateCommand => ({ state, dispatch }) => {
-  const lines = selectedLines(state).filter((line, _, all) => all.length === 1 || line.text.trim());
+  const lines = selectedLines(state).filter((line, _, all) => !rawBlockAt(state, line.from) && (all.length === 1 || line.text.trim()));
+  if (!lines.length) return true;
   const off = lines.every((line) => has(line.text));
   const changes: ChangeSpec[] = lines.map((line, index) => {
     const indent = /^\s*/.exec(line.text)![0];
@@ -48,7 +50,7 @@ const markerOf = (line: string) => listLine(line);
 
 export const bullets = lineStart(() => "- ", (line) => /[-*+]/.test(markerOf(line)?.marker ?? "") && !markerOf(line)?.task);
 export const numbers = lineStart((_, index) => `${index + 1}. `, (line) => /\d/.test(markerOf(line)?.marker ?? ""));
-export const toDo = lineStart(() => "- [ ] ", (line) => Boolean(markerOf(line)?.task));
+export const toDo = lineStart((line) => `${/\d/.test(markerOf(line)?.marker ?? "") ? markerOf(line)!.marker : "-"} [ ] `, (line) => Boolean(markerOf(line)?.task));
 export const quote = lineStart(() => "> ", (line) => /^\s*>/.test(line));
 export const heading = (level: number) => lineStart(() => `${"#".repeat(level)} `, (line) => new RegExp(`^#{${level}} `).test(line));
 export const plain = lineStart(() => "", () => true);
