@@ -2,6 +2,7 @@
 export const WALKING = "Walking and thinking.md";
 const ATTENTION = "Attention is a budget.md";
 export const CARDS = "Every kind of card.md";
+export const TO_DOS = "Weekend trip.md";
 export const WORDS = "Words in every size.md";
 
 const notes: Record<string, string> = {
@@ -47,6 +48,7 @@ const notes: Record<string, string> = {
     "",
     "`f/2.8` and a [[Walking and thinking]] link",
   ].join("\n"),
+  [TO_DOS]: ["- Weekend trip", "\t- [x] Call the campsite", "\t- [ ] Book the train", "\t- [ ] Pack the tent", "\tLeave before nine"].join("\n"),
   "Harbour plan.md": ["- Nobody sits on a bench that faces a wall", "\t- The one by the ferry is always full", "- The street is loud before nine"].join("\n"),
   "A quiet index of everything I still want to read about cities.md": "- Jane Jacobs",
 };
