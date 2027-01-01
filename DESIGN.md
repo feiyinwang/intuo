@@ -130,7 +130,7 @@ One of two or three, such as what to share, or who sees what. `choices()` in `fe
 
 The square beside a line of an open card, or of a page without cards. It has the size of an icon button and lies on **frame**, 4 pixels left of the line, level with its first row.
 
-- It shows what the line is: a letter or an icon. It comes with the pointer and goes when you type.
+- It shows what the line is: a letter or an icon. Under the pointer it has the grey of a quiet button, since in the dark **hover** can't be seen on a card. It comes with the pointer and goes when you type.
 - The menu opens when the pointer rests on it for 120 milliseconds, and closes 250 after it left both. A click keeps it open and gives it the keys. Only a click or a key takes the keys away from the note.
 - Held and moved, it takes the line along, with what is inside. A black line shows where it lands, and its left end how far in.
 - First what the line can be, four in a row of 36 pixels. Then what can be done with it, in rows of 32 pixels, 44 for a finger. Only what the line is now is grey, and what the pointer is on.
