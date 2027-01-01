@@ -2,7 +2,7 @@ import { defaultKeymap, deleteLine, history, historyField, historyKeymap } from 
 import { Annotation, type ChangeSet, EditorState, type Extension, Prec, type Text, Transaction } from "@codemirror/state";
 import { drawSelection, EditorView, keymap } from "@codemirror/view";
 import type { OpenNote } from "../saving/open-note.ts";
-import { continueList, deleteBullet, indent, keepOffMarkers, outdent } from "./keys.ts";
+import { bracketsToDo, continueList, deleteBullet, indent, keepOffMarkers, outdent } from "./keys.ts";
 import { liveLook } from "./look.ts";
 import { cleanCopies, freshIds, joinBackward, joinForward, keepBeforeId, noLoneSource } from "./place-id.ts";
 
@@ -35,6 +35,7 @@ export function editor(note: OpenNote, parent: HTMLElement, more: Extension = []
       extensions: [
         more,
         listKeys,
+        bracketsToDo,
         keepOffMarkers,
         keepBeforeId,
         noLoneSource,

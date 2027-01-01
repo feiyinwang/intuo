@@ -1,1 +1,1 @@
-{ "name": "The box", "zh": "底部输入框", "does": "Write an idea and send it into the note as a card. Words you haven't sent stay, also after quitting.", "where": "Bottom of every note" }
+{ "name": "The box", "zh": "底部输入框", "does": "Write an idea and send it into the note as a card. [] and a space makes a to-do. Words you haven't sent stay, also after quitting.", "where": "Bottom of every note" }

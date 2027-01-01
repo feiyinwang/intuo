@@ -37,3 +37,32 @@ test("an open card that is a to-do has its box too", async (t) => {
   await saved(app, "- [x] Milk\n- Bread\n");
 });
 
+test("[] and a space makes a to-do, in the box and in a card", async (t) => {
+  const app = await open(t, "- Trip\n  - tent\n");
+  await app.page.keyboard.type("[] Milk");
+  await press(app, "Enter");
+  await app.page.keyboard.type("Bread");
+  await press(app, "ControlOrMeta+Enter");
+  await saved(app, "- Trip\n  - tent\n- [ ] Milk\n- [ ] Bread\n");
+  await app.cards.filter({ hasText: "Trip" }).click();
+  await app.lines.filter({ hasText: "tent" }).click();
+  await press(app, "End", "Enter");
+  await app.page.keyboard.type("[] map");
+  await saved(app, "- Trip\n  - tent\n  - [ ] map\n- [ ] Milk\n- [ ] Bread\n");
+});
+
+test("⌘L makes the line with the cursor a to-do, in the box or in the open card", async (t) => {
+  const app = await open(t, "- Trip\n  - tent\n");
+  await app.page.locator(".box .cm-content").click();
+  await press(app, "ControlOrMeta+l");
+  await app.page.keyboard.type("Milk");
+  await press(app, "ControlOrMeta+Enter");
+  await saved(app, "- Trip\n  - tent\n- [ ] Milk\n");
+  await app.cards.filter({ hasText: "Trip" }).click();
+  await app.lines.filter({ hasText: "tent" }).click();
+  await press(app, "ControlOrMeta+l");
+  await press(app, "End");
+  await app.page.keyboard.type("!");
+  await saved(app, "- Trip\n  - [ ] tent!\n- [ ] Milk\n");
+});
+

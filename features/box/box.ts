@@ -12,7 +12,7 @@ import { el, iconButton } from "../look/dom.ts";
 import { choosePictures } from "../pictures/add-pictures.ts";
 import { pictures } from "../pictures/pictures.ts";
 import type { OpenNote } from "../saving/open-note.ts";
-import { continueList, deleteBullet } from "../write/keys.ts";
+import { bracketsToDo, continueList, deleteBullet } from "../write/keys.ts";
 import { listLine } from "../write/list-line.ts";
 import { markerOf } from "../write/look.ts";
 import { titleAndRest } from "../write/title-and-rest.ts";
@@ -119,6 +119,7 @@ export class Box {
           keymap.of([...historyKeymap, ...defaultKeymap]),
           this.hint.of(placeholder("Write an idea, or drop a picture")),
           levels,
+          bracketsToDo,
           completeLinks,
           toCard(note.path),
           linkChips,

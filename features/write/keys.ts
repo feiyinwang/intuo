@@ -1,6 +1,9 @@
 import type { ChangeSpec, EditorState, Line, StateCommand } from "@codemirror/state";
+import { isolateHistory } from "@codemirror/commands";
 import { EditorSelection, EditorState as State } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { indentStep, listLine, nextMarker } from "./list-line.ts";
+import { rawBlockAt } from "./raw-blocks.ts";
 import { sourceMark, sourcesOf, tailOf } from "./place-id.ts";
 
 /** Enter goes on with the list. On an empty item it steps out, and at the edge it ends the list. A name at the end stays with the first half. */
@@ -30,6 +33,20 @@ export const continueList: StateCommand = ({ state, dispatch }) => {
   );
   return true;
 };
+
+const BRACKETS = /^(\s*)(?:([-*+]|\d+[.)]) +)?\[( ?|[xX])\]$/;
+
+/** `[]` and a space at the start of a line makes a to-do. */
+export const bracketsToDo = EditorView.inputHandler.of((view, from, to, text) => {
+  const { state } = view;
+  const line = state.doc.lineAt(from);
+  const found = text === " " && from === to && !rawBlockAt(state, from) && BRACKETS.exec(line.text.slice(0, from - line.from));
+  if (!found) return false;
+  const [, indent = "", marker = "-", done] = found;
+  const insert = `${indent}${marker} [${done || " "}] `;
+  view.dispatch({ changes: { from: line.from, to, insert }, selection: { anchor: line.from + insert.length }, annotations: isolateHistory.of("full"), userEvent: "input.type", scrollIntoView: true });
+  return true;
+});
 
 /** Backspace right before the words of an item steps out, then removes the bullet. */
 export const deleteBullet: StateCommand = ({ state, dispatch }) => {
