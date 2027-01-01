@@ -51,7 +51,23 @@ export const COMPONENTS = {
     example: 'notice("New card", { name: "Undo", run: undo })',
   },
   tooltip: { name: "Tooltip", made: "features/tooltip/tooltip.ts", look: "features/tooltip/tooltip.css", not: [], example: 'withTip(button, "Search", "Mod-o")' },
-  menu: { name: "Menu", made: "features/look/popup.ts", look: "features/look/look.css", not: [], example: 'popup(place, rows, "link-menu")' },
+  menu: {
+    name: "Menu",
+    made: "features/look/popup.ts",
+    look: "features/look/look.css",
+    not: [{ when: "A row that is a button has a height or a sign of its own for what is picked", why: "Two menus had rows of 32 and of 40 pixels, one with a tick and one without.", instead: 'the class "menu-row"' }],
+    example: 'popup(place, [el("button", { class: "menu-row", role: "menuitem" }, "Copy")], "")',
+  },
+  choices: {
+    name: "Choices",
+    made: "features/look/choices.ts",
+    look: "features/look/look.css",
+    not: [
+      { when: "What is picked has a black ring", why: "Black is for the main button, and grey for what is picked.", instead: "the grey it comes with" },
+      { when: "More than one can be picked", why: "They look as if one goes when another comes.", instead: "boxes to tick" },
+    ],
+    example: 'choices("What to share", [{ name: "The whole card", on: true, pick }, { name: "Only a part", on: false, pick }])',
+  },
   // No icon button that opens a menu: it shows what its line is, comes with the pointer, and is held to move the line.
   lineMenu: {
     name: "Line menu",
@@ -91,8 +107,9 @@ export const OTHER_BUTTONS: Record<string, { count: number; what: string }> = {
   "features/calendar/calendar.ts": { count: 1, what: "days, weeks and months" },
   "features/link-chips/link-chips.ts": { count: 2, what: "a chip, a link with its picture" },
   "features/links/backlinks.ts": { count: 2, what: "a number, a sentence that links here" },
-  "features/share/share.ts": { count: 3, what: "lines to tick, choices, a card that is online" },
-  "features/share-note/share-note.ts": { count: 2, what: "what readers see of all cards, or of one" },
+  "features/look/choices.ts": { count: 1, what: "one of a few" },
+  "features/share/share.ts": { count: 1, what: "lines to tick" },
+  "features/share-note/share-note.ts": { count: 1, what: "what readers see of one card" },
   "features/sidebar/sidebar.ts": { count: 1, what: "a row" },
   "plugins/map/board.ts": { count: 4, what: "steps into a card, the empty place" },
   "plugins/map/invite.ts": { count: 1, what: "a sentence of another note" },

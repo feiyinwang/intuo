@@ -1,4 +1,5 @@
 import { copyLink, openOutside } from "../engine-link/link.ts";
+import { choices } from "../look/choices.ts";
 import { openDialog } from "../look/dialog.ts";
 import { el, wordButton } from "../look/dom.ts";
 import { popup } from "../look/popup.ts";
@@ -59,7 +60,7 @@ class Window {
     this.dialog = dialog;
     this.path = path;
     this.reading = reading;
-    const host = el("div", { class: "note-page" });
+    const host = el("div", { class: "note-page card-frame" });
     const root = host.attachShadow({ mode: "open" });
     root.append(el("style", {}, readerLook), this.page);
     this.page.onclick = (event) => this.click(event);
@@ -127,10 +128,10 @@ class Window {
       : this.live ? `Online since ${said(shared!.since)}${behind ? `, with ${count(behind, "card")} behind it` : ""}.`
       : behind ? `${behind === 1 ? "One of your cards is" : `${behind} of your cards are`} behind this note.`
       : "Readers see only the article. Cards that you drop in or combine show here as what is behind it."));
-    parts.push(...this.heads().map((one) => head(one, this.busy)));
-    if (behind) {
-      const levels = LEVELS.map(([choice, name, words]) => el("button", { role: "radio", ariaChecked: `${this.level === choice}`, disabled: this.busy, onclick: () => void this.setLevel(choice) }, el("i", {}), el("span", {}, el("b", {}, name), el("small", {}, words))));
-      parts.push(el("div", { class: "note-levels", role: "radiogroup", ariaLabel: "What readers see of your cards" }, ...levels));
+    // Only the question, so that both answers are in sight.
+    if (!this.sure) parts.push(...this.heads().map((one) => head(one, this.busy)));
+    if (behind && !this.sure) {
+      parts.push(choices("What readers see of your cards", LEVELS.map(([choice, name, words]) => ({ name, words, on: this.level === choice, off: this.busy, pick: () => void this.setLevel(choice) }))));
       if (this.level !== "hidden") parts.push(el("p", { class: "note-hint" }, "Click a card in the preview to change only that one."));
     }
     parts.push(this.sure || !reading ? this.goodbye() : this.go());
@@ -311,10 +312,10 @@ class Window {
     // A card with nothing more inside is shown whole by its title.
     const rows = IN_MENU.filter(([choice]) => (behind ? !(behind.whole && choice === "title") : choice !== "open"));
     const now = behind?.whole && card.choice === "title" ? "open" : card.choice;
-    const list = popup(place.getBoundingClientRect(), rows.map(([choice, words]) => el("button", { role: "menuitemradio", ariaChecked: `${now === choice}`, onclick: () => (list.hidePopover(), now !== choice && void this.one(card, choice)) }, words)), "note-menu");
+    const list = popup(place.getBoundingClientRect(), rows.map(([choice, words]) => el("button", { class: "menu-row", role: "menuitemradio", ariaChecked: `${now === choice}`, onclick: () => (list.hidePopover(), now !== choice && void this.one(card, choice)) }, words)), "note-menu");
     list.role = "menu";
     list.ariaLabel = nameOf({ title: card.title, date: behind?.date ?? "" });
-    list.querySelector("button")?.focus();
+    (list.querySelector<HTMLElement>('[aria-checked="true"]') ?? list.querySelector("button"))?.focus();
     list.onkeydown = ({ key }) => {
       const step = { ArrowDown: 1, ArrowUp: -1 }[key];
       const all = [...list.querySelectorAll("button")];
@@ -327,7 +328,7 @@ const leftOut = (lost: number) => (lost === 1 ? "One picture was left out." : `$
 
 function head({ title, words, button: name, run }: Head, off: boolean): HTMLElement {
   const act = name && run ? [Object.assign(wordButton(name, run, { small: true }), { disabled: off })] : [];
-  return el("div", { class: "note-head", role: "status" }, el("div", {}, el("b", {}, title), ...(words ? [el("small", {}, words)] : [])), ...act);
+  return el("div", { class: "note-head card-frame still", role: "status" }, el("div", {}, el("b", {}, title), ...(words ? [el("small", {}, words)] : [])), ...act);
 }
 
 function button(name: string, run: () => Promise<void>, look: "main" | "plain", off = false): HTMLButtonElement {

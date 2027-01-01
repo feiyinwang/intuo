@@ -57,6 +57,26 @@ button, .pressable { transition: var(--press); }
   background: var(--paper); color: var(--ink); border: 0; border-radius: var(--corner-panel); box-shadow: var(--raised);
 }
 
+/* A row of a menu that is a button. What is picked is grey, as what the pointer is on. */
+.menu-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 32px; padding: 0 8px; border-radius: var(--corner-part);
+  &:is(:hover, :focus, [aria-checked="true"]) { background: var(--hover); outline: none; }
+}
+@media (pointer: coarse) { .menu-row { height: 44px; } }
+
+/* One of a few, all in sight. The grey is that of a quiet button, since in the dark --hover can't be seen on a sheet. */
+.choices { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; &:has(small) { grid-template-columns: none; } }
+.choices button {
+  min-height: var(--button); padding: 0 12px; border-radius: var(--corner-panel); box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; line-height: 20px; font-weight: 600;
+  &:is(:hover, [aria-checked="true"]) { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+  &:disabled { opacity: 0.35; background: none; }
+  &:has(small) { display: flex; align-items: center; gap: 12px; padding-block: 10px; text-align: start; }
+  & small { display: block; font-size: 14px; font-weight: 500; color: var(--ink-soft); }
+  & > i { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--sheet); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+  &[aria-checked="true"] > i { box-shadow: inset 0 0 0 6px var(--strong); }
+}
+@media (pointer: coarse) { .choices button { min-height: 44px; } }
+
 .dialog {
   width: min(520px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 32px); margin: auto; padding: 20px 24px 24px; border: 0; border-radius: var(--corner-sheet);
   background: var(--sheet); color: var(--ink); box-shadow: var(--raised); animation: grow 200ms var(--soft-out);

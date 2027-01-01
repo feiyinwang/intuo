@@ -276,7 +276,7 @@ test("a card that is gone from the notes can't be opened, and its title can be t
   await says(app, "“People read fast”, 9 asked");
   await button(app, "Remove its title too").click();
   await app.page.getByText("One card is not in your notes any more").waitFor({ state: "detached" });
-  await app.page.locator(".note-levels button:enabled").first().waitFor();
+  await app.page.locator(".share-note .choices button:enabled").first().waitFor();
   assert.equal(web.title("People"), undefined);
 });
 

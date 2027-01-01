@@ -1,4 +1,5 @@
 import { copyCard, openOutside, savePictures, showSaved } from "../engine-link/link.ts";
+import { type Choice, choices } from "../look/choices.ts";
 import { openDialog } from "../look/dialog.ts";
 import { el, iconButton, icon, wordButton } from "../look/dom.ts";
 import { clearNotice, notice } from "../notice/notice.ts";
@@ -17,8 +18,6 @@ const SITE = "intuo.site";
 /** Where the head of a person mostly is in an upright photo. */
 const FROM_TOP = 0.1;
 const LONGEST_NAME = 60;
-
-type Choice = { label: string; on: boolean; off?: boolean; looks?: HTMLElement; pick: () => void };
 
 /** Shows what others will get to see, and copies it. */
 export async function shareCard(path: string, lines: string[], first: number, last: number): Promise<void> {
@@ -139,7 +138,7 @@ class Sharing {
     const before = this.view.querySelector(".share-page")?.scrollTop ?? 0;
     const inside = el("div");
     inside.attachShadow({ mode: "open" }).append(el("style", {}, readerLook), page);
-    const host = el("div", { class: "share-page", role: "region", ariaLabel: "What people see", tabIndex: 0 }, inside);
+    const host = el("div", { class: "share-page card-frame", role: "region", ariaLabel: "What people see", tabIndex: 0 }, inside);
     this.view.replaceChildren(el("p", { class: "note-label" }, "What people see"), host);
     host.scrollTop = before;
   }
@@ -178,29 +177,30 @@ class Sharing {
     const nothing = !this.story.title && !this.lines().length;
     const parts: HTMLElement[] = [el("h2", {}, "Share card")];
     const say = (words: string) => parts.push(el("p", {}, words));
+    const ask = (label: string, all: Choice[]) => parts.push(el("div", { class: "share-label", ariaHidden: "true" }, label), choices(label, all));
     if (nothing) say(lost ? "There is nothing to share. The picture on this card could not be found." : "There is nothing on this card yet.");
     else if (lost) say(lost === 1 ? "One picture could not be found, so it is left out." : `${lost} pictures could not be found, so they are left out.`);
     if (asPictures && this.tooLong && wishes.lines) say("This card is too long to share whole. Tick what you want to show.");
     else if (asPictures && count > 1) say(`This ${wishes.lines ? "part" : "card"} is long, so it becomes ${count} pictures.`);
 
     if (asPictures && layout.canFill) {
-      parts.push(choices("Picture", [
-        { label: "Whole", on: !wishes.fill, looks: this.small("contain"), pick: () => this.change({ fill: false }) },
-        { label: "Fill the card", on: wishes.fill, looks: this.small("cover"), pick: () => this.change({ fill: true }) },
-      ]));
+      ask("Picture", [
+        { name: "Whole", on: !wishes.fill, looks: this.small("contain"), pick: () => this.change({ fill: false }) },
+        { name: "Fill the card", on: wishes.fill, looks: this.small("cover"), pick: () => this.change({ fill: true }) },
+      ]);
       if (wishes.fill) say("Drag the picture to choose what shows.");
     }
     if (asPictures && (layout.canPart || !wishes.together)) {
-      parts.push(choices("Pictures", [
-        { label: "Together", on: wishes.together, pick: () => this.change({ together: true }) },
-        { label: "One by one", on: !wishes.together, pick: () => this.change({ together: false }) },
-      ]));
+      ask("Pictures", [
+        { name: "Together", on: wishes.together, pick: () => this.change({ together: true }) },
+        { name: "One by one", on: !wishes.together, pick: () => this.change({ together: false }) },
+      ]);
     }
     if (this.several && this.lines().length > 1) {
-      parts.push(choices("What to share", [
-        { label: "The whole card", on: !wishes.lines, off: asPictures && this.tooLong, pick: () => this.change({ lines: null }) },
-        { label: "Only a part", on: wishes.lines !== null, pick: () => this.change({ lines: wishes.lines ?? this.firstLines() }) },
-      ]));
+      ask("What to share", [
+        { name: "The whole card", on: !wishes.lines, off: asPictures && this.tooLong, pick: () => this.change({ lines: null }) },
+        { name: "Only a part", on: wishes.lines !== null, pick: () => this.change({ lines: wishes.lines ?? this.firstLines() }) },
+      ]);
       if (wishes.lines) parts.push(this.ticks(wishes.lines));
     }
 
@@ -298,13 +298,4 @@ function button(name: string, run: () => Promise<void>, look: "main" | "quiet" |
   }, { look });
   one.dataset.name = name;
   return one;
-}
-
-function choices(name: string, all: Choice[]): HTMLElement {
-  const buttons = all.map(({ label, on, off = false, looks, pick }) => {
-    const one = el("button", { role: "radio", ariaChecked: `${on}`, disabled: off, onclick: pick }, ...(looks ? [looks] : []), label);
-    one.dataset.name = label;
-    return one;
-  });
-  return el("div", { class: "share-choice", role: "radiogroup", ariaLabel: name }, el("div", { class: "share-label", ariaHidden: "true" }, name), ...buttons);
 }

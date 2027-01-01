@@ -116,7 +116,15 @@ Cards, the Map and the question use 12, 14, 16 and 18 pixels: small facts, secon
 
 ## Components
 
-Eleven parts are used again and again: icon button, button with words, choice tabs, card, combine question, notice, tooltip, menu, line menu, dialog, search list. `tools/components.ts` says where each is made and what it is not for. `node tools/rules.ts` holds the app against it and against this file. It runs in the check, and after each edit of an agent. `tools/known.json` lists what is older than the rules, and only gets shorter.
+Twelve parts are used again and again: icon button, button with words, choice tabs, card, combine question, notice, tooltip, menu, choices, line menu, dialog, search list. `tools/components.ts` says where each is made and what it is not for. `node tools/rules.ts` holds the app against it and against this file. It runs in the check, and after each edit of an agent. `tools/known.json` lists what is older than the rules, and only gets shorter.
+
+### Choices
+
+One of two or three, such as what to share, or who sees what. `choices()` in `features/look/choices.ts`.
+
+- What is picked is grey. Black stays with the main button.
+- Each is as high as a button. One with a line of explanation shows a round dot too.
+- In a menu, rows use the class `menu-row`: 32 pixels, 44 for a finger, grey for what is picked, no tick.
 
 ### Line menu
 

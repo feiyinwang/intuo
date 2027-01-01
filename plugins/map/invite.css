@@ -1,5 +1,5 @@
 .map-invite {
-  position: absolute; z-index: 1; left: 60px; bottom: -19px; display: flex; align-items: center; gap: 9px; height: 38px; max-width: min(560px, calc(100% - 120px)); padding: 0 16px 0 13px;
+  position: absolute; z-index: 1; left: 60px; bottom: calc(var(--button) / -2); display: flex; align-items: center; gap: 9px; height: var(--button); max-width: min(560px, calc(100% - 120px)); padding: 0 16px 0 13px;
   border-radius: var(--corner-full); background: var(--sheet); box-shadow: var(--raised); font-size: 14px; color: var(--ink); white-space: nowrap; animation: invited 240ms var(--out) backwards;
   & > span { overflow: hidden; text-overflow: ellipsis; }
   & b { font-weight: 600; color: var(--map-deep); }

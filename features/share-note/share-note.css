@@ -1,15 +1,15 @@
-.share.share-note { width: min(1080px, calc(100vw - 32px)); height: min(680px, calc(100vh - 32px)); &.alone { width: min(460px, calc(100vw - 32px)); height: auto; & .share-side { width: 100%; } } }
+.share.share-note { width: min(1080px, calc(100vw - 32px)); height: min(680px, calc(100vh - 32px)); &.alone { width: min(460px, calc(100vw - 32px)); height: fit-content; & .share-side { width: 100%; } } }
 .share-note .share-side { width: 340px; overflow-y: auto; }
 .note-preview { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 18px 0 0 24px; background: var(--card); overflow: clip; & .note-label { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-soft); } }
 /* The page as on a larger window, made smaller. */
-.note-page { --small: 0.72; flex: none; width: calc(100% / var(--small)); height: calc((100% - 30px) / var(--small)); transform: scale(var(--small)); transform-origin: 0 0; overflow: hidden; border-radius: var(--corner-card) 0 0; background: var(--paper); box-shadow: 0 0 0 1px var(--edge), 0 8px 30px -12px var(--shade); }
+.note-page { --small: 0.72; flex: none; width: calc(100% / var(--small)); height: calc((100% - 30px) / var(--small)); transform: scale(var(--small)); transform-origin: 0 0; overflow: hidden; border-radius: var(--corner-card) 0 0; background: var(--paper); }
 
-.note-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 14px -8px 0; padding: 12px 14px; border-radius: var(--corner-card); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); & b { display: block; font-weight: 600; overflow-wrap: anywhere; } & small { display: block; font-size: 14px; line-height: 20px; color: var(--ink-soft); } & > div { min-width: 0; flex: 1 1 140px; } }
-.note-levels { flex: none; display: grid; gap: 8px; margin-top: 16px; & button { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--corner-card); box-shadow: inset 0 0 0 1px var(--line); text-align: start; &:hover { background: var(--card); } } & b { display: block; font-weight: 600; } & small { display: block; font-size: 14px; line-height: 20px; color: var(--ink-soft); font-weight: 450; } & i { flex: none; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line-strong); } & [aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--strong); & i { box-shadow: inset 0 0 0 6px var(--strong); } } }
+.note-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding: 12px 14px; & b { display: block; font-weight: 600; overflow-wrap: anywhere; } & small { display: block; font-size: 14px; line-height: 20px; color: var(--ink-soft); } & > div { min-width: 0; flex: 1 1 140px; } }
+.share-note .choices { margin-top: 16px; }
 .share-note .share-side .note-hint { font-size: 14px; line-height: 20px; }
 .share-note .share-go { & .note-hint { margin: -4px 0 0; text-align: center; } & .button.main { width: 100%; } }
 .note-ways { display: flex; justify-content: center; }
-.note-menu { min-width: 190px; & button { display: flex; justify-content: space-between; gap: 16px; width: 100%; min-height: 40px; padding: 0 12px; align-items: center; border-radius: var(--corner-part); font-size: 14px; &:is(:hover, :focus-visible) { background: var(--hover); outline: none; } } & [aria-checked="true"]::after { content: "✓"; } }
+.note-menu { min-width: 190px; }
 
 .share-note-button { --asked: light-dark(#97301d, #f0a08f); position: relative; color: var(--ink); & b { position: absolute; top: -5px; inset-inline-end: -7px; min-width: 18px; padding: 0 5px; border-radius: var(--corner-full); background: var(--asked); color: var(--paper); font-size: 12px; line-height: 18px; font-weight: 600; text-align: center; &:empty { inset: 1px 1px auto auto; min-width: 9px; width: 9px; height: 9px; padding: 0; } } }
 

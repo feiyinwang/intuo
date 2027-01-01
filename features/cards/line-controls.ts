@@ -250,7 +250,7 @@ export const lineControls = ViewPlugin.fromClass(
     }
 
     private row(sign: Icon, words: string, run: () => void, keys = ""): HTMLElement {
-      return el("button", { role: "menuitem", onclick: () => this.run(run) }, icon(sign), words, ...(keys ? [el("kbd", {}, shownKeys(keys))] : []));
+      return el("button", { class: "menu-row", role: "menuitem", onclick: () => this.run(run) }, icon(sign), words, ...(keys ? [el("kbd", {}, shownKeys(keys))] : []));
     }
 
     private run(act: () => void): void {

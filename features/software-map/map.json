@@ -299,7 +299,8 @@
    "features/share",
    "features/sidebar",
    "features/update",
-   "plugins/map"
+   "plugins/map",
+   "tools"
   ],
   "tests": [
    "features/engine-link/calls.rs"
@@ -608,7 +609,8 @@
    "features/search",
    "features/share-note",
    "features/sidebar",
-   "plugins/map"
+   "plugins/map",
+   "tools"
   ],
   "tests": []
  },
@@ -836,7 +838,8 @@
    "app",
    "engine",
    "features/engine-link",
-   "features/share"
+   "features/share",
+   "tools"
   ],
   "tests": [
    "features/share-note/article.test.ts",
@@ -1005,8 +1008,11 @@
    "engine",
    "features/box",
    "features/cards",
+   "features/engine-link",
    "features/look",
    "features/notice",
+   "features/page",
+   "features/share-note",
    "plugins/map"
   ],
   "usedBy": [],
