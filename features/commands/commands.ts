@@ -2,7 +2,12 @@ import { type Icon, iconButton } from "../look/dom.ts";
 import { pick } from "../picker/picker.ts";
 
 /** `keys` like "Mod-Shift-o". Mod is ⌘ on a Mac and Ctrl elsewhere. */
-export type Command = { name: string; keys?: string[]; run: () => void };
+export type Command = {
+  name: string;
+  keys?: string[];
+  /** False when there was nothing to do, so the keys keep their usual meaning. */
+  run: () => unknown;
+};
 
 const commands: Command[] = [];
 const byKey = new Map<string, Command>();
@@ -51,9 +56,9 @@ addEventListener(
     const key = /^(?:Key|Digit)/.test(event.code) ? event.code.replace(/^(?:Key|Digit)/, "").toLowerCase() : event.code === "Period" ? "." : event.key;
     const command = byKey.get(`Mod-${event.shiftKey ? "Shift-" : ""}${event.altKey ? "Alt-" : ""}${key}`);
     if (!command) return;
+    if (command.run() === false) return;
     event.preventDefault();
     event.stopPropagation();
-    command.run();
   },
   true,
 );

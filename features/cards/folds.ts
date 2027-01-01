@@ -75,19 +75,20 @@ function afterEdit(before: State, transaction: Transaction): State {
   const { changes, newDoc } = transaction;
   const next = moved(before, (at, side) => changes.mapPos(at, side));
   const inFold = before.folds.some((fold) => changes.touchesRange(fold.from, fold.to));
-  const edges = before.open && (next.open?.to !== before.open.to || next.open?.from !== before.open.from);
-  if (!inFold) {
-    if (!edges) return { ...next, looks: before.looks.map(changes) };
-    const linesBefore = transaction.startState.doc.lines;
-    if (next.open && linesBefore === newDoc.lines) return { ...next, looks: before.looks.map(changes) };
-    return dressed(newDoc, next);
-  }
+  if (!inFold) return !before.open || (next.open && insideLines(transaction)) ? { ...next, looks: before.looks.map(changes) } : dressed(newDoc, next);
   const now = foldsOf(newDoc, null);
   const starts = new Map(now.map((fold) => [fold.from, fold]));
   const folds = next.folds.flatMap((fold) => (fold.inner ? [fold] : (starts.get(newDoc.lineAt(fold.from).from) ?? [])));
   // What another card was just made from goes behind it, and comes back when that one is gone.
   if (!next.open && next.folds.length && tuckedOf(now) !== tuckedOf(before.folds)) return dressed(newDoc, { ...next, folds: now });
   return dressed(newDoc, { ...next, folds });
+}
+
+/** Whether no line came, went or moved. A line of an open card carries its look at its start, which a line that is written anew loses. */
+function insideLines({ changes, startState }: Transaction): boolean {
+  let inside = true;
+  changes.iterChanges((from, to, _from, _to, inserted) => (inside &&= inserted.lines === 1 && to <= startState.doc.lineAt(from).to));
+  return inside;
 }
 
 const tuckedOf = (folds: Fold[]) => folds.filter((fold) => fold.tucked).length;
@@ -165,6 +166,12 @@ export function closeCards(state: EditorState): StateEffect<Cards> {
 
 export function showAsText(): StateEffect<Cards> {
   return setCards.of({ folds: [], open: null, alone: false, aimed: null });
+}
+
+/** The cards as they are, each where a line that moved took it. */
+export function foldsAt(state: EditorState, place: (at: number) => number): StateEffect<Cards> {
+  const cards = moved(plainCards(state), place);
+  return setCards.of({ ...cards, folds: cards.folds.sort((a, b) => a.from - b.from) });
 }
 
 export function showAlone(state: EditorState, alone: boolean): StateEffect<Cards> {

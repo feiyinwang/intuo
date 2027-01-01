@@ -164,6 +164,11 @@ function afterItem(lines: string[], at: number, end: number): number {
   return next;
 }
 
+/** The last line of an item of a list, with what is inside it. */
+export function itemEnd(lines: string[], at: number, end: number): number {
+  return trimmed(lines, at, (/^\s/.test(lines[at]!) ? untilOutdent : afterItem)(lines, at, end));
+}
+
 function afterNumbers(lines: string[], at: number, end: number): number {
   let next = afterItem(lines, at, end);
   while (next < end && formOf(lines[next]!) === "numbers") next = afterItem(lines, next, end);

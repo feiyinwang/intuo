@@ -1,5 +1,6 @@
 import { calendar } from "../../features/calendar/calendar.ts";
 import { leaveCard, toggleAlone, toggleText } from "../../features/cards/card-actions.ts";
+import { cardWithKeys, moveToDo, type Where } from "../../features/cards/move-to-do.ts";
 import { addCommands, commandButton, pickCommand, runCommand } from "../../features/commands/commands.ts";
 import { combineCards } from "../../features/combine/combine.ts";
 import { showToday } from "../../features/daily/daily.ts";
@@ -60,6 +61,14 @@ const roomForWindowButtons = (room: boolean) => document.documentElement.classLi
 roomForWindowButtons(onMac);
 if (onMac) onFullScreen((full) => roomForWindowButtons(!full));
 const write = (name: string, key: string, command: StateCommand) => ({ name, keys: [key], run: onPage((page) => command(page.writing())) });
+const move = (name: string, key: string, where: Where) => ({
+  name,
+  keys: [key],
+  run: onPage((page) => {
+    const card = cardWithKeys(page.view);
+    return moveToDo(card === null ? page.writing() : page.view, where, card);
+  }),
+});
 const onPage = (run: (page: NonNullable<ReturnType<typeof activePage>>) => unknown) => () => activePage() && run(activePage()!);
 
 addCommands(
@@ -91,6 +100,10 @@ addCommands(
   write("Bullet list", "Mod-Shift-8", bullets),
   write("Numbered list", "Mod-Shift-7", numbers),
   write("To-do", "Mod-l", toDo),
+  move("Move to-do up", "Mod-ArrowUp", "up"),
+  move("Move to-do down", "Mod-ArrowDown", "down"),
+  move("Move to-do to the top", "Mod-Alt-ArrowUp", "top"),
+  move("Move to-do to the bottom", "Mod-Alt-ArrowDown", "bottom"),
   write("Quote", "Mod-Shift-.", quote),
   ...[1, 2, 3, 4, 5, 6].map((level) => write(`Heading ${level}`, `Mod-Alt-${level}`, heading(level))),
   write("Plain text", "Mod-Alt-0", plain),

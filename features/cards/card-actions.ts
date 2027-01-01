@@ -1,5 +1,5 @@
 import { isolateHistory } from "@codemirror/commands";
-import { type ChangeSpec, Facet, Text } from "@codemirror/state";
+import { Facet, Text } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { aimAt, cardAt, cardsField, closeCards, foldAfter, holderOfOpen, linesOf, looseCards, openCard, openInner, showAlone, showAsText } from "./folds.ts";
 import { quoteInto } from "../combine/quote.ts";
@@ -129,7 +129,7 @@ export function rewrite(view: EditorView, lines: string[], openFrom: number | nu
 }
 
 /** The one stretch where two texts differ. */
-export function difference(from: Text, to: Text): ChangeSpec {
+export function difference(from: Text, to: Text): { from: number; to: number; insert: string } {
   const [a, b] = [from.toString(), to.toString()];
   const most = Math.min(a.length, b.length);
   let start = 0;
