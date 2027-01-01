@@ -168,10 +168,11 @@ export function showAsText(): StateEffect<Cards> {
   return setCards.of({ folds: [], open: null, alone: false, aimed: null });
 }
 
-/** The cards as they are, each where a line that moved took it. */
-export function foldsAt(state: EditorState, place: (at: number) => number): StateEffect<Cards> {
+/** The cards as they are, each where a line that moved took it. The open one got so many letters longer, and lines only moved inside it. */
+export function foldsAt(state: EditorState, place: (at: number) => number, longer: number): StateEffect<Cards> {
   const cards = moved(plainCards(state), place);
-  return setCards.of({ ...cards, folds: cards.folds.sort((a, b) => a.from - b.from) });
+  const { open } = state.field(cardsField);
+  return setCards.of({ ...cards, open: open && { from: open.from, to: open.to + longer }, folds: cards.folds.sort((a, b) => a.from - b.from) });
 }
 
 export function showAlone(state: EditorState, alone: boolean): StateEffect<Cards> {

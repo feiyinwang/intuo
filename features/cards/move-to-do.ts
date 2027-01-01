@@ -10,7 +10,7 @@ import { isBlank, itemEnd } from "./read-cards.ts";
 
 export type Where = "up" | "down" | "top" | "bottom";
 /** Line numbers from 0, both included. */
-type Stretch = { first: number; last: number };
+export type Stretch = { first: number; last: number };
 
 /** Where the closed card starts that has the keys. */
 export function cardWithKeys(view: EditorView): number | null {
@@ -29,15 +29,32 @@ export function moveToDo(view: EditorView, where: Where, card: number | null = n
   const unseen = new Set(cards?.folds.filter((fold) => fold.tucked).map((fold) => lineOf(fold.from)));
   const chosen = { first: lineOf(card ?? main.from), last: lineOf(card ?? main.to) };
   if (state.readOnly || rawBlockAt(state, card ?? main.from)) return false;
-  const order = orderAfter(linesOf(doc), chosen, within, where, unseen);
+  const order = toDoOrder(linesOf(doc), chosen, within, where, unseen);
   if (!order) return false;
   if (order.every(({ line }, index) => line === index)) return true;
+  putInOrder(view, order, card === null ? "follow" : "leave");
+  if (card !== null) cardShown(view, view.state.doc.line(order.findIndex(({ line }) => line === lineOf(card)) + 1).from)?.focus();
+  return true;
+}
+
+/** Lines in their new order. `line` is where one stood before, and null for a new one. */
+export type Order = { line: number | null; text: string }[];
+
+/** Gives the note these lines, as one step to undo. What is folded goes where its lines went, and so does the cursor: followed, out of sight, or not at all. */
+export function putInOrder(view: EditorView, order: Order, cursor: "follow" | "keep" | "leave"): void {
+  const { state } = view;
+  const { doc } = state;
+  const { main } = state.selection;
+  const cards = state.field(cardsField, false);
 
   const next = Text.of(order.map(({ text }) => text));
   const newLine = new Map(order.map(({ line }, index) => [line, index + 1]));
-  const moved = (at: number) => {
+  const moved = (at: number): number => {
     const from = doc.lineAt(at);
-    const to = next.line(newLine.get(from.number - 1)!);
+    const number = newLine.get(from.number - 1);
+    // A line that went leaves its place to the one below.
+    if (!number) return from.number < doc.lines ? moved(from.to + 1) : next.length;
+    const to = next.line(number);
     // Counted from the end, since a number in front may have got longer.
     return Math.max(to.to - (from.to - at), to.from);
   };
@@ -46,20 +63,23 @@ export function moveToDo(view: EditorView, where: Where, card: number | null = n
   const inFold = cards?.folds.some((fold) => fold.from <= changes.to && fold.to >= changes.from);
   glide(view, {
     changes,
-    ...(card === null && { selection: EditorSelection.range(moved(main.anchor), moved(main.head)), scrollIntoView: true }),
-    ...(inFold && { effects: foldsAt(state, moved) }),
+    ...(cursor !== "leave" && { selection: EditorSelection.range(moved(main.anchor), moved(main.head)), scrollIntoView: cursor === "follow" }),
+    ...(inFold && { effects: foldsAt(state, moved, next.length - doc.length) }),
     annotations: isolateHistory.of("full"),
     userEvent: "move",
   });
-  if (card !== null) cardShown(view, moved(card))?.focus();
-  return true;
 }
 
-/** The lines in their new order, each with its old number. In a numbered list the numbers stay where they were. Null when the first chosen line is not in a to-do. */
-export function orderAfter(lines: string[], chosen: Stretch, within: Stretch, where: Where, unseen: ReadonlySet<number> = new Set()): { line: number; text: string }[] | null {
-  let at = chosen.first;
+/** The same, for the to-do that the first chosen line is in. Null when it is in none. */
+function toDoOrder(lines: string[], { first, last }: Stretch, within: Stretch, where: Where, unseen: ReadonlySet<number>): Order | null {
+  let at = first;
   while (at > within.first && !listLine(lines[at]!) && /^\s/.test(lines[at]!)) at--;
-  if (!listLine(lines[at]!)?.task) return null;
+  return listLine(lines[at]!)?.task ? orderAfter(lines, { first: at, last }, within, where, unseen) : null;
+}
+
+/** The lines after items moved among those beside them, each with its old number. In a numbered list the numbers stay where they were. */
+export function orderAfter(lines: string[], chosen: Stretch, within: Stretch, where: Where, unseen: ReadonlySet<number> = new Set()): { line: number; text: string }[] {
+  const at = chosen.first;
   const items = itemsBeside(lines, at, within);
   const from = items.findIndex((item) => item.first === at);
   const count = items.filter((item) => item.first >= at && item.first <= Math.max(chosen.last, at)).length;
@@ -85,7 +105,7 @@ export function orderAfter(lines: string[], chosen: Stretch, within: Stretch, wh
 }
 
 /** The items of the same list that are as deep as the one at a line, that one too. */
-function itemsBeside(lines: string[], at: number, within: Stretch): Stretch[] {
+export function itemsBeside(lines: string[], at: number, within: Stretch): Stretch[] {
   const own = listLine(lines[at]!)!;
   const isBeside = (line: number) => {
     const item = listLine(lines[line]!);

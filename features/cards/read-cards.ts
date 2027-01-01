@@ -87,7 +87,7 @@ export function innerCards(lines: string[], card: Card): Card[] {
 }
 
 /** Where the part under a heading that is written as a list item ends. The items beside it belong to it too. */
-function afterTitle(lines: string[], at: number, end: number): number | null {
+export function afterTitle(lines: string[], at: number, end: number): number | null {
   const level = itemTitle(lines[at]!)?.level;
   if (!level) return null;
   const depth = listLine(lines[at]!)!.depth;

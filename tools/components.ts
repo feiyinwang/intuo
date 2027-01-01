@@ -75,6 +75,7 @@ export const LONGEST_LABEL = 28;
 /** Buttons that are a row, a chip, a day or a choice in a list, so they are none of the above. */
 export const OTHER_BUTTONS: Record<string, { count: number; what: string }> = {
   "app/ui/main.ts": { count: 1, what: "a row of the sidebar" },
+  "features/cards/line-controls.ts": { count: 2, what: "what a line is, and what can be done with it" },
   "features/calendar/calendar.ts": { count: 1, what: "days, weeks and months" },
   "features/link-chips/link-chips.ts": { count: 2, what: "a chip, a link with its picture" },
   "features/links/backlinks.ts": { count: 2, what: "a number, a sentence that links here" },

@@ -1,9 +1,9 @@
 import type { Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
-import { betweenLines } from "./between-lines.ts";
 import { cardEvents, leaveCard, toggleAlone } from "./card-actions.ts";
 import { cardsField, undoFolds } from "./folds.ts";
 import { insideOpenCard } from "./keep-inside.ts";
+import { lineControls } from "./line-controls.ts";
 import { openPaper } from "./open-paper.ts";
 
 const PINCH = 1.1;
@@ -44,4 +44,4 @@ const pinching = EditorView.domEventHandlers({
   },
 } as Parameters<typeof EditorView.domEventHandlers>[0]);
 
-export const cards: Extension = [cardsField, undoFolds, insideOpenCard, noHiddenCursor, openPaper, betweenLines, pinching, keymap.of([{ key: "Escape", run: leaveCard }])];
+export const cards: Extension = [cardsField, undoFolds, insideOpenCard, noHiddenCursor, openPaper, lineControls, pinching, keymap.of([{ key: "Escape", run: leaveCard }])];

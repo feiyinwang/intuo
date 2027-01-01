@@ -1,5 +1,6 @@
 import { calendar } from "../../features/calendar/calendar.ts";
 import { leaveCard, toggleAlone, toggleText } from "../../features/cards/card-actions.ts";
+import { changeLine } from "../../features/cards/line-controls.ts";
 import { cardWithKeys, moveToDo, type Where } from "../../features/cards/move-to-do.ts";
 import { addCommands, commandButton, pickCommand, runCommand } from "../../features/commands/commands.ts";
 import { combineCards } from "../../features/combine/combine.ts";
@@ -100,6 +101,7 @@ addCommands(
   write("Bullet list", "Mod-Shift-8", bullets),
   write("Numbered list", "Mod-Shift-7", numbers),
   write("To-do", "Mod-l", toDo),
+  { name: "Change or move this line", run: onPage((page) => changeLine(page.view)) },
   move("Move to-do up", "Mod-ArrowUp", "up"),
   move("Move to-do down", "Mod-ArrowDown", "down"),
   move("Move to-do to the top", "Mod-Alt-ArrowUp", "top"),

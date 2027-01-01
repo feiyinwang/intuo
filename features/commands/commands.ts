@@ -12,7 +12,7 @@ export type Command = {
 const commands: Command[] = [];
 const byKey = new Map<string, Command>();
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
-const SIGNS: Record<string, string> = { ArrowLeft: "←", ArrowRight: "→", Enter: "↵", Escape: "Esc", ...(MAC ? { Mod: "⌘", Shift: "⇧", Alt: "⌥" } : { Mod: "Ctrl ", Shift: "Shift ", Alt: "Alt " }) };
+const SIGNS: Record<string, string> = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Enter: "↵", Escape: "Esc", ...(MAC ? { Mod: "⌘", Shift: "⇧", Alt: "⌥" } : { Mod: "Ctrl ", Shift: "Shift ", Alt: "Alt " }) };
 
 export function addCommands(...more: Command[]): void {
   commands.push(...more);

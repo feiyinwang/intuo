@@ -4,6 +4,7 @@
   font: 500 20px/1.4 var(--text-font);
   letter-spacing: -0.02em;
   color: var(--ink);
+  --step: 36px;
   &.cm-focused { outline: none; }
   .cm-scroller { flex-direction: column; font: inherit; overflow: auto; }
   .cm-content { width: 100%; max-width: 740px; margin: 0 auto; padding: 14px 40px 40vh; flex-shrink: 0; caret-color: var(--ink); }
@@ -12,13 +13,12 @@
   .cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground { background: var(--selection); }
 
   .item {
-    --step: 36px;
     padding-inline-start: calc((var(--depth) + 1) * var(--step));
     text-indent: calc(-1 * var(--step));
   }
   .item.deeper { color: var(--ink-soft); }
   .item.done { color: var(--ink-soft); }
-  .marker { display: inline-block; width: calc(var(--step, 36px) - 5px); text-indent: 0; color: var(--ink-soft); }
+  .marker { display: inline-block; width: calc(var(--step) - 5px); text-indent: 0; color: var(--ink-soft); }
   .bullet { padding-inline-start: 0.9em; }
   /* Drawn here, since Safari and Chrome set their own boxes at different heights. Its middle is that of a capital letter, 0.36em up. */
   .tick-box {

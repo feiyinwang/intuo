@@ -119,12 +119,12 @@ test("the mouse closes an open card, beside it or on its button", async (t) => {
   assert.equal((await titles(app)).length, 4, "a click on another card only closes");
 });
 
-test("a small plus adds a line between two lines, and one at the end of an inner card", async (t) => {
+test("the menu beside a line adds one below it, and the plus one at the end of an inner card", async (t) => {
   const app = await open(t);
   await card(app, "Buy a bike").click();
-  const line = (await app.lines.filter({ hasText: "check the size" }).boundingBox())!;
-  await app.page.mouse.move(line.x + line.width / 2, line.y + line.height - 2);
-  await app.page.getByRole("button", { name: "Add a line here" }).click();
+  await app.lines.filter({ hasText: "check the size" }).hover();
+  await app.page.locator(".line-chip:visible").click();
+  await app.page.getByRole("menuitem", { name: "Add a line below" }).click();
   await app.page.keyboard.type("two locks");
   const one = TRIP.replace("check the size", "check the size\n\t- two locks");
   await saved(app, one);

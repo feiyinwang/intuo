@@ -144,14 +144,24 @@ export function deleteCard(view: EditorView, from: number): void {
   if (!card) return;
   const lines = linesOf(view.state.doc);
   const { first, until } = gap(lines, card);
-  const [title = "", ...inside] = lines.slice(card.first, card.last + 1).filter((line) => line.trim());
-  const also = inside.length ? ` and the ${inside.length === 1 ? "line" : `${inside.length} lines`} inside` : "";
   rewrite(view, lines.toSpliced(first, until - first), openAbove(view, from));
   view.focus();
   for (const { aimed, did } of tell(view)) {
     aimed(false);
-    did(`Deleted ${plainWords(title) || "the card"}${also}`);
+    did(deletedWords(lines.slice(card.first, card.last + 1), "the card"));
   }
+}
+
+/** What the notice says when these lines went. */
+export function deletedWords(lines: string[], other: string): string {
+  const [title = "", ...inside] = lines.filter((line) => line.trim());
+  const also = inside.length ? ` and the ${inside.length === 1 ? "line" : `${inside.length} lines`} inside` : "";
+  return `Deleted ${shortName(title, other)}${also}`;
+}
+
+function shortName(line: string, other: string): string {
+  const name = plainWords(line) || other;
+  return name.length > LONGEST_NAME ? `${name.slice(0, LONGEST_NAME)}…` : name;
 }
 
 /** The start of the open card, if a change at `from` leaves it where it is. */
@@ -206,8 +216,7 @@ export const keptIn = (place: string) => `Added. The card stays in ${place}.`;
 
 /** What the notice says when a card went into the one that starts with this line. */
 export function putInside(line: string): string {
-  const name = plainWords(line) || "the card";
-  return `Put inside ${name.length > LONGEST_NAME ? `${name.slice(0, LONGEST_NAME)}…` : name}`;
+  return `Put inside ${shortName(line, "the card")}`;
 }
 
 export function keyOnCard(view: EditorView, card: HTMLElement, from: number, event: KeyboardEvent, enter: (view: EditorView, from: number) => void): void {
