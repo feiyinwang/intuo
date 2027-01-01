@@ -20,6 +20,9 @@ const GAP = 4;
 const TALL = 60;
 const DRAG_AFTER = 6;
 const SCROLL_EDGE = 40;
+/** A pointer that only passes by opens nothing, and one that crosses to the menu has time for it. */
+const OPEN_AFTER = 120;
+const CLOSE_AFTER = 250;
 
 const SIGNS: Record<Shown, Icon | "T" | "H1" | "H2" | "H3" | "H4" | "H5" | "H6"> = { text: "T", h1: "H1", h2: "H2", h3: "H3", h4: "H4", h5: "H5", h6: "H6", bullet: "bullets", numbers: "numbers", toDo: "toDo", quote: "quote", fixed: "more" };
 const NAMES: Record<Kind, string> = { text: "Text", h1: "Heading 1", h2: "Heading 2", h3: "Heading 3", bullet: "Bullets", numbers: "Numbers", toDo: "To-do", quote: "Quote" };
@@ -64,14 +67,16 @@ function asKind(view: EditorView, part: Part, block: Block, kind: Kind): Transac
   return kindOf(line) === kind && indentOf(line) === indentOf(text) && (!part.open || staysWhole(part.lines, after, part.within)) ? change : null;
 }
 
-/** The chip beside a line: what the line is, to hold for moving it, and with a menu. It shows under the pointer, or where a finger tapped. */
+/** The chip beside a line: what the line is, to hold for moving it, and with a menu. It shows under the pointer, or where a finger tapped, and the menu opens when the pointer rests on it. */
 export const lineControls = ViewPlugin.fromClass(
   class {
     readonly view: EditorView;
-    readonly chip = iconButton("more", "Change or move this line", () => this.toggle(), {});
+    readonly chip = iconButton("more", "Change or move this line", () => this.press(), {});
     private readonly mark = el("div", { class: "drop-line", hidden: true });
     private line = 0;
-    private menu: HTMLElement | undefined;
+    /** `stays` once it was clicked or has the keys. Before that it goes when the pointer does. */
+    private menu: { dom: HTMLElement; stays: boolean; end: AbortController } | undefined;
+    private resting: ReturnType<typeof setTimeout> | undefined;
     /** Ends a drag and leaves everything as it was. */
     private letGo: (() => void) | undefined;
     private dragged = false;
@@ -82,13 +87,17 @@ export const lineControls = ViewPlugin.fromClass(
       this.chip.classList.add("line-chip");
       this.chip.hidden = true;
       this.chip.tabIndex = -1;
+      // Its menu says it.
+      delete this.chip.dataset.tip;
       this.chip.ariaHasPopup = "menu";
       this.chip.onmousedown = (event) => event.preventDefault();
       this.chip.onpointerdown = (event) => this.hold(event);
+      this.chip.onpointerenter = ({ pointerType, buttons }) => pointerType === "mouse" && !buttons && this.rest(true);
+      this.chip.onpointerleave = () => this.rest(false);
       view.scrollDOM.append(this.chip, this.mark);
       view.scrollDOM.addEventListener("mousemove", (event) => this.follow(event.target as Element, event.clientY, event.buttons));
       view.scrollDOM.addEventListener("mouseleave", () => this.hide());
-      view.scrollDOM.addEventListener("scroll", () => this.menu?.hidePopover());
+      view.scrollDOM.addEventListener("scroll", () => this.close());
       // A finger has no hover, so the line it tapped gets the chip.
       view.scrollDOM.addEventListener("pointerup", ({ pointerType, target, clientY }) => pointerType === "touch" && setTimeout(() => this.follow(target as Element, clientY, 0)));
     }
@@ -98,13 +107,13 @@ export const lineControls = ViewPlugin.fromClass(
       // A phone's keyboard moves the page right after the tap, and the chip goes along with its line.
       if (!docChanged && sameCards) return geometryChanged && !this.chip.hidden ? this.view.requestMeasure({ key: this, read: () => null, write: () => this.show(this.line + 1) }) : undefined;
       if (docChanged) this.letGo?.();
-      if (docChanged) this.menu?.hidePopover();
+      if (docChanged) this.close();
       if (!this.letGo) this.hide();
     }
 
     destroy(): void {
       this.letGo?.();
-      this.menu?.hidePopover();
+      this.close();
       this.chip.remove();
       this.mark.remove();
     }
@@ -146,41 +155,68 @@ export const lineControls = ViewPlugin.fromClass(
 
     /** For those who have no pointer: the menu of the line with the cursor. */
     atCursor(): void {
-      if (this.show(this.view.state.doc.lineAt(this.view.state.selection.main.head).number - 1)) this.toggle();
+      this.close();
+      if (this.show(this.view.state.doc.lineAt(this.view.state.selection.main.head).number - 1)) this.press();
     }
 
-    private toggle(): void {
+    /** A click keeps the menu open and gives it the keys, and another one closes it. */
+    private press(): void {
       if (this.dragged) return;
-      if (this.menu) return this.menu.hidePopover();
+      if (this.menu?.stays) return this.close();
+      if (!this.menu) this.open();
+      if (!this.menu) return;
+      const { dom, end } = this.menu;
+      this.menu.stays = true;
+      const before = document.activeElement as HTMLElement | null;
+      end.signal.addEventListener("abort", () => dom.contains(document.activeElement) && before?.focus({ preventScroll: true }));
+      (dom.querySelector<HTMLElement>('[aria-checked="true"]') ?? dom.querySelector("button"))?.focus({ preventScroll: true });
+    }
+
+    /** The pointer came to the chip or its menu, or left them. */
+    private rest(here: boolean): void {
+      clearTimeout(this.resting);
+      if (here && !this.menu) this.resting = setTimeout(() => !this.chip.hidden && !this.letGo && !this.view.composing && this.open(), OPEN_AFTER);
+      if (!here && this.menu && !this.menu.stays) this.resting = setTimeout(() => this.close(), CLOSE_AFTER);
+    }
+
+    private open(): void {
       const part = partOf(this.view);
       const block = part && blockAt(part, this.line);
       if (!block) return;
-      const before = document.activeElement as HTMLElement | null;
-      const menu = popup(this.chip.getBoundingClientRect(), this.rows(part, block), "line-menu");
-      this.menu = menu;
+      const dom = popup(this.chip.getBoundingClientRect(), this.rows(part, block), "line-menu", "manual");
+      const end = new AbortController();
+      this.menu = { dom, stays: false, end };
       this.chip.ariaExpanded = "true";
-      menu.role = "menu";
-      menu.ariaLabel = this.chip.ariaLabel;
-      menu.addEventListener("toggle", (event) => {
-        if ((event as ToggleEvent).newState !== "closed") return;
-        this.menu = undefined;
-        this.chip.ariaExpanded = null;
-        this.hide();
-      });
-      const all = [...menu.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
-      menu.onkeydown = (event) => {
+      dom.role = "menu";
+      dom.ariaLabel = this.chip.ariaLabel;
+      dom.onpointerenter = () => this.rest(true);
+      dom.onpointerleave = () => this.rest(false);
+      const all = [...dom.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+      const options = { signal: end.signal, capture: true };
+      addEventListener("pointerdown", ({ target }) => !dom.contains(target as Node) && !this.chip.contains(target as Node) && this.close(), options);
+      addEventListener("keydown", (event) => {
         const at = all.indexOf(document.activeElement as HTMLButtonElement);
         const inKinds = all[at]?.role === "menuitemradio";
         const rows = all.findIndex(({ role }) => role === "menuitem");
-        const to = { ArrowRight: at + 1, ArrowLeft: at - 1, ArrowDown: inKinds ? rows : at + 1, ArrowUp: at - 1 }[event.key];
-        if (event.key === "Escape") menu.hidePopover();
+        const to = at < 0 ? undefined : { ArrowRight: at + 1, ArrowLeft: at - 1, ArrowDown: inKinds ? rows : at + 1, ArrowUp: at - 1 }[event.key];
+        if (event.key === "Escape") this.close();
         else if (to === undefined) return;
         else all[(to + all.length) % all.length]!.focus();
         event.preventDefault();
         event.stopPropagation();
-      };
-      (menu.querySelector<HTMLElement>('[aria-checked="true"]') ?? all[0])?.focus({ preventScroll: true });
-      menu.addEventListener("beforetoggle", (event) => (event as ToggleEvent).newState === "closed" && menu.contains(document.activeElement) && before?.focus({ preventScroll: true }));
+      }, options);
+    }
+
+    private close(): void {
+      clearTimeout(this.resting);
+      if (!this.menu) return;
+      const { dom, end } = this.menu;
+      this.menu = undefined;
+      end.abort();
+      dom.hidePopover();
+      this.chip.ariaExpanded = null;
+      // Under the pointer it stays, or coming back would open the menu that was just closed.
+      if (!this.chip.matches(":hover")) this.hide();
     }
 
     private rows(part: Part, block: Block): HTMLElement[] {
@@ -218,7 +254,7 @@ export const lineControls = ViewPlugin.fromClass(
     }
 
     private run(act: () => void): void {
-      this.menu?.hidePopover();
+      this.close();
       act();
     }
 
@@ -246,7 +282,8 @@ export const lineControls = ViewPlugin.fromClass(
     private hold(down: PointerEvent): void {
       const { view } = this;
       this.dragged = false;
-      if (down.button || view.state.readOnly || this.menu) return;
+      if (!this.menu) clearTimeout(this.resting);
+      if (down.button || view.state.readOnly) return;
       const part = partOf(view);
       const block = part && blockAt(part, this.line);
       if (!block) return;
@@ -307,6 +344,7 @@ export const lineControls = ViewPlugin.fromClass(
         if (!this.dragged) {
           if (Math.hypot(move.clientX - down.clientX, move.clientY - down.clientY) < DRAG_AFTER) return;
           this.dragged = true;
+          this.close();
           this.chip.hidden = true;
           document.body.append(hand);
           this.held = Decoration.set(Array.from({ length: block.last + 1 - block.first }, (_, index) => heldLine.range(state.doc.line(block.first + index + 1).from)));

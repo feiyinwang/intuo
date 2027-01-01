@@ -116,7 +116,18 @@ Cards, the Map and the question use 12, 14, 16 and 18 pixels: small facts, secon
 
 ## Components
 
-Ten parts are used again and again: icon button, button with words, choice tabs, card, combine question, notice, tooltip, menu, dialog, search list. `tools/components.ts` says where each is made and what it is not for. `node tools/rules.ts` holds the app against it and against this file. It runs in the check, and after each edit of an agent. `tools/known.json` lists what is older than the rules, and only gets shorter.
+Eleven parts are used again and again: icon button, button with words, choice tabs, card, combine question, notice, tooltip, menu, line menu, dialog, search list. `tools/components.ts` says where each is made and what it is not for. `node tools/rules.ts` holds the app against it and against this file. It runs in the check, and after each edit of an agent. `tools/known.json` lists what is older than the rules, and only gets shorter.
+
+### Line menu
+
+The square beside a line of an open card, or of a page without cards. It has the size of an icon button and lies on **frame**, 4 pixels left of the line, level with its first row.
+
+- It shows what the line is: a letter or an icon. It comes with the pointer and goes when you type.
+- The menu opens when the pointer rests on it for 120 milliseconds, and closes 250 after it left both. A click keeps it open and gives it the keys. Only a click or a key takes the keys away from the note.
+- Held and moved, it takes the line along, with what is inside. A black line shows where it lands, and its left end how far in.
+- First what the line can be, four in a row of 36 pixels. Then what can be done with it, in rows of 32 pixels, 44 for a finger. Only what the line is now is grey, and what the pointer is on.
+- What the line can't be is pale. What can't be done is left out.
+- A finger taps the line to get the square. The command “Change or move this line” opens the menu by the keys.
 
 ## Movement
 

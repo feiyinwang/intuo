@@ -48,7 +48,7 @@ const notes: Record<string, string> = {
     "",
     "`f/2.8` and a [[Walking and thinking]] link",
   ].join("\n"),
-  [TO_DOS]: ["- Weekend trip", "\t- [x] Call the campsite", "\t- [ ] Book the train", "\t- [ ] Pack the tent", "\tLeave before nine"].join("\n"),
+  [TO_DOS]: ["- Weekend trip", "\t- [x] Call the campsite", "\t- [ ] Book the train", "\t- [ ] Pack the tent", "\t- Bring a map", "\tLeave before nine"].join("\n"),
   "Harbour plan.md": ["- Nobody sits on a bench that faces a wall", "\t- The one by the ferry is always full", "- The street is loud before nine"].join("\n"),
   "A quiet index of everything I still want to read about cities.md": "- Jane Jacobs",
 };

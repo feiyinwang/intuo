@@ -91,6 +91,61 @@ test("an open card with a small closed one inside keeps both when its last line 
   await saved(app, "- Trip\n\t- food\n\t- train!\n\t- tent\n\t\t- poles\n- Other\n");
 });
 
+test("the menu opens when the pointer rests on the chip, goes when it leaves, and leaves the keys where they are", async (t) => {
+  const app = await open(t, LIST, "Trip");
+  const list = app.page.getByRole("menu");
+  await line(app, "train").click();
+  await app.page.keyboard.press("End");
+  await line(app, "food").hover();
+  await chip(app).hover();
+  await list.waitFor();
+  await app.page.waitForTimeout(400);
+  assert.equal(await app.page.locator(".tip").count(), 0, "no words on top of the menu");
+  await list.getByRole("menuitem", { name: "Copy" }).hover();
+  await app.page.waitForTimeout(400);
+  assert.ok(await list.isVisible(), "there is time to cross over");
+  await line(app, "Trip").hover();
+  await list.waitFor({ state: "detached" });
+  await line(app, "food").hover();
+  await chip(app).hover();
+  await list.waitFor();
+  await app.page.keyboard.type("!");
+  await saved(app, LIST.replace("train", "train!"));
+  await list.waitFor({ state: "detached" });
+  await line(app, "food").hover();
+  await chip(app).hover();
+  await list.waitFor();
+  await app.page.keyboard.press("Escape");
+  await list.waitFor({ state: "detached" });
+  assert.ok(await app.page.locator(".open-card").count(), "Escape only closed the menu");
+  const { x, y } = (await chip(app).boundingBox())!;
+  await app.page.mouse.move(x + 8, y + 8);
+  await app.page.waitForTimeout(400);
+  assert.equal(await list.count(), 0, "closed stays closed until the pointer comes back");
+  await line(app, "food").hover();
+  await chip(app).hover();
+  await list.waitFor();
+  await chip(app).click();
+  await line(app, "Trip").hover();
+  await app.page.waitForTimeout(400);
+  assert.ok(await list.isVisible(), "a click keeps it");
+  assert.equal(await app.page.evaluate(() => document.activeElement?.ariaLabel), "Bullets", "and gives the keys to what the line is now");
+  await app.page.keyboard.press("Escape");
+});
+
+test("a line can be dragged while its menu is open", async (t) => {
+  const app = await open(t, LIST, "Trip");
+  await line(app, "food").hover();
+  await chip(app).hover();
+  await app.page.getByRole("menu").waitFor();
+  const [from, to] = [(await chip(app).boundingBox())!, (await line(app, "train").boundingBox())!];
+  await app.page.mouse.down();
+  await app.page.mouse.move(from.x + 14, to.y + 4, { steps: 4 });
+  assert.equal(await app.page.getByRole("menu").count(), 0);
+  await app.page.mouse.up();
+  await saved(app, "- Trip\n\t- food\n\t- train\n\t- tent\n- Other\n");
+});
+
 test("a line changes its kind, and what would cut the card in two is off", async (t) => {
   const app = await open(t, `${LIST}\n1. One\n2. Two\n3. Three\n`, "Trip");
   await choose(app, "tent", "To-do");

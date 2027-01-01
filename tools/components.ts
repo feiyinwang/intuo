@@ -52,6 +52,18 @@ export const COMPONENTS = {
   },
   tooltip: { name: "Tooltip", made: "features/tooltip/tooltip.ts", look: "features/tooltip/tooltip.css", not: [], example: 'withTip(button, "Search", "Mod-o")' },
   menu: { name: "Menu", made: "features/look/popup.ts", look: "features/look/look.css", not: [], example: 'popup(place, rows, "link-menu")' },
+  // No icon button that opens a menu: it shows what its line is, comes with the pointer, and is held to move the line.
+  lineMenu: {
+    name: "Line menu",
+    made: "features/cards/line-controls.ts",
+    look: "features/cards/cards.css",
+    not: [
+      { when: "The thing is no line of text", why: "The square means that this line can be moved and changed.", instead: "iconButton and popup, as a closed card has buttons of its own" },
+      { when: "What is picked is black or has a ring", why: "The first version had both, and no other menu does.", instead: "var(--hover), for what the pointer is on and what is picked" },
+      { when: "It is the only way to do something", why: "A finger has no hover.", instead: "a command as well, as in changeLine(view)" },
+    ],
+    example: "EditorView extensions: [lineControls]",
+  },
   dialog: {
     name: "Dialog",
     made: "features/look/dialog.ts",
