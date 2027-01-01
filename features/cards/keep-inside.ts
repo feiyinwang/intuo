@@ -1,5 +1,6 @@
 import { ChangeSet, type ChangeSpec, EditorState, type Extension, Prec, type StateCommand, type Text, Transaction } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
+import { plainLine } from "../write/keys.ts";
 import { listLine } from "../write/list-line.ts";
 import { cardsField, linesOf } from "./folds.ts";
 import { childIndent, fronts, smaller, stepOf } from "./move-cards.ts";
@@ -14,10 +15,10 @@ function atEdge(state: EditorState): boolean {
   return Boolean(first && item && line.from > open!.from && line.to <= open!.to && item.depth <= (/\d/.test(first.marker) ? 0 : 1));
 }
 
-/** Enter on an empty item there stays, since there is nowhere further out to go. */
-const stay: StateCommand = ({ state }) => {
+/** Enter on an empty item there makes it plain text, since there is nowhere further out to go. */
+const endList: StateCommand = ({ state, dispatch }) => {
   const line = state.doc.lineAt(state.selection.main.head);
-  return atEdge(state) && listLine(line.text)!.start === line.length;
+  return atEdge(state) && listLine(line.text)!.start === line.length && plainLine({ state, dispatch });
 };
 
 /** Backspace before the words of an item there puts them behind the line above. */
@@ -142,4 +143,4 @@ function touched(changes: ChangeSet, from: number, to: number): boolean {
   return found;
 }
 
-export const insideOpenCard: Extension = [Prec.highest(keymap.of([{ key: "Enter", run: stay }, { key: "Backspace", run: join }])), keepInside, endAtEdge]; // The last one runs first.
+export const insideOpenCard: Extension = [Prec.highest(keymap.of([{ key: "Enter", run: endList }, { key: "Backspace", run: join }])), keepInside, endAtEdge]; // The last one runs first.

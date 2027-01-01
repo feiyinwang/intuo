@@ -46,7 +46,7 @@ test("nothing steps out of an open card: Enter on an empty line, Shift-Tab and B
   const app = await inCard(t, "- Try it\n\t- a\n\t\t- b\n- Other\n", "Try it");
   await press(app, "Enter", "Enter", "Shift+Tab");
   await app.page.keyboard.type("x");
-  await saved(app, "- Try it\n\t- x\n\t- a\n\t\t- b\n- Other\n");
+  await saved(app, "- Try it\n\tx\n\t- a\n\t\t- b\n- Other\n");
   await press(app, "Backspace", "Backspace");
   await saved(app, "- Try it\n\t- a\n\t\t- b\n- Other\n");
   await app.page.keyboard.type("!");

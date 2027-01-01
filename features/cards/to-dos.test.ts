@@ -83,6 +83,22 @@ test("[] and a space makes a to-do, in the box and in a card", async (t) => {
   await saved(app, "- Trip\n  - tent\n  - [ ] map\n- [ ] Milk\n- [ ] Bread\n");
 });
 
+test("Enter on an empty to-do in a card makes it plain text, and Undo brings the box back", async (t) => {
+  const app = await open(t, "- Trip\n\t- [ ] tent\n\t- [ ] map\n- Other\n");
+  await app.cards.filter({ hasText: "Trip" }).click({ position: { x: 150, y: 20 } });
+  await app.lines.filter({ hasText: "tent" }).click();
+  await press(app, "End", "Enter", "Enter");
+  await app.page.keyboard.type("gas");
+  await saved(app, "- Trip\n\t- [ ] tent\n\tgas\n\t- [ ] map\n- Other\n");
+  await press(app, "Enter");
+  await app.page.keyboard.type("food");
+  await saved(app, "- Trip\n\t- [ ] tent\n\tgas\n\tfood\n\t- [ ] map\n- Other\n");
+  await app.lines.filter({ hasText: "map" }).click();
+  await press(app, "End", "Enter", "Enter", "ControlOrMeta+z");
+  await app.page.keyboard.type("salt");
+  await saved(app, "- Trip\n\t- [ ] tent\n\tgas\n\tfood\n\t- [ ] map\n\t- [ ] salt\n- Other\n");
+});
+
 test("⌘L makes the line with the cursor a to-do, in the box or in the open card", async (t) => {
   const app = await open(t, "- Trip\n  - tent\n");
   await app.page.locator(".box .cm-content").click();

@@ -6,20 +6,17 @@ import { indentStep, listLine, nextMarker } from "./list-line.ts";
 import { rawBlockAt } from "./raw-blocks.ts";
 import { sourceMark, sourcesOf, tailOf } from "./place-id.ts";
 
-/** Enter goes on with the list. On an empty item it steps out, and at the edge it ends the list. A name at the end stays with the first half. */
+/** Enter goes on with the list. On an empty item it steps out, and at the edge it ends the list. An empty to-do becomes plain text at once. A name at the end stays with the first half. */
 export const continueList: StateCommand = ({ state, dispatch }) => {
   const { main } = state.selection;
   const line = state.doc.lineAt(main.head);
   const item = listLine(line.text);
   const own = tailOf(line.text);
   const named = own && main.from >= line.from && main.to <= line.from + own.from ? own : null;
-  if ((!item && !named) || state.selection.ranges.length > 1 || main.from < line.from + (item?.start ?? 0)) return false;
-  if (item?.start === line.length) {
-    if (item.indent) return outdent({ state, dispatch });
-    dispatch(state.update({ changes: { from: line.from, to: line.to }, userEvent: "delete" }));
-    return true;
-  }
-  const start = item ? `\n${item.indent}${nextMarker(item.marker)} ${item.task && "[ ] "}` : "\n";
+  const indent = /^[ \t]*/.exec(line.text)![0];
+  if ((!item && !named && !indent) || state.selection.ranges.length > 1 || main.from < line.from + (item?.start ?? indent.length)) return false;
+  if (item?.start === line.length) return item.indent && !item.task ? outdent({ state, dispatch }) : plainLine({ state, dispatch });
+  const start = item ? `\n${item.indent}${nextMarker(item.marker)} ${item.task && "[ ] "}` : `\n${indent}`;
   const insert = named ? `${line.text.slice(named.from)}${start}` : start;
   // Words from another card that are split in two came from there, both of them.
   const stays = named && main.to < line.from + named.from ? sourcesOf(line.text).map((one) => ` ${sourceMark(one)}`).join("") : "";
@@ -31,6 +28,13 @@ export const continueList: StateCommand = ({ state, dispatch }) => {
       userEvent: "input",
     }),
   );
+  return true;
+};
+
+/** Takes the sign of an empty item away. The line stays as far in as it is. */
+export const plainLine: StateCommand = ({ state, dispatch }) => {
+  const line = state.doc.lineAt(state.selection.main.head);
+  dispatch(state.update({ changes: { from: line.from + listLine(line.text)!.indent.length, to: line.to }, annotations: isolateHistory.of("full"), userEvent: "delete" }));
   return true;
 };
 
