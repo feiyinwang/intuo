@@ -35,10 +35,17 @@ export const COMPONENTS = {
     not: [{ when: "Anything but Drop in and Combine", why: "The tabs mean that two cards meet.", instead: "wordButton" }],
     example: "const { dom, show } = choiceTabs()",
   },
+  tickBox: {
+    name: "Tick box",
+    made: "the class tick-box",
+    look: "features/look/card-and-tick.css",
+    not: [{ when: "A box to tick has a size of its own", why: "Three places had 16, 20 and 24 pixels.", instead: 'the class "tick-box", and a row of 44 pixels where a finger has to hit it' }],
+    example: 'el("label", {}, el("input", { type: "checkbox", class: "tick-box" }), "Match case")',
+  },
   card: {
     name: "Card",
     made: "the class card-frame",
-    look: "features/look/look.css",
+    look: "features/look/card-and-tick.css",
     not: [{ when: "A card draws its own edge", why: "Four places did, with three different corners.", instead: 'the class "card-frame", with "still" for one that lies still' }],
     example: 'el("div", { class: "card-front card-frame" }, …)',
   },

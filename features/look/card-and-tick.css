@@ -1,0 +1,12 @@
+/* Also on the website, where shared notes are read: its `shared/take-reader.mjs` copies this file. */
+
+/* A card, wherever it is shown. One that lies still has no shadow. */
+.card-frame { border-radius: var(--corner-card); background: var(--sheet); box-shadow: var(--rest); &.still { background: var(--card); box-shadow: none; } }
+
+/* A box to tick: a checkbox, or a mark in a row that is one. Drawn here, since Safari and Chrome set their own boxes at different heights.
+   In a line its middle is that of a capital letter, 0.36em up. Turned, the tick hangs 1.6 pixels too low, so it moves up by that. Whole pixels for the rest, since Safari rounds the others. */
+.tick-box {
+  appearance: none; display: inline-block; flex: none; position: relative; font-size: inherit; width: 16px; height: 16px; margin: 0; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--line-strong); vertical-align: calc(0.36em - 8px);
+  &::before { content: ""; position: absolute; box-sizing: border-box; inset: 5px 3px; border: solid var(--on-strong); border-width: 0 0 1.8px 1.8px; rotate: -45deg; translate: 0 -1.6px; visibility: hidden; }
+  &:is(:checked, [aria-checked="true"] > *) { background: var(--strong); box-shadow: none; &::before { visibility: visible; } }
+}

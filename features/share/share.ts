@@ -1,7 +1,7 @@
 import { copyCard, openOutside, savePictures, showSaved } from "../engine-link/link.ts";
 import { type Choice, choices } from "../look/choices.ts";
 import { openDialog } from "../look/dialog.ts";
-import { el, iconButton, icon, wordButton } from "../look/dom.ts";
+import { el, iconButton, wordButton } from "../look/dom.ts";
 import { clearNotice, notice } from "../notice/notice.ts";
 import { type Behind, cardOf, shownLines, targetsIn } from "../share-note/article.ts";
 import readerLook from "../share-note/reader-page.css?inline";
@@ -227,7 +227,7 @@ class Sharing {
       this.change({ lines: next });
     };
     const rows = this.lines().map((line) => {
-      const row = el("button", { class: "share-line", role: "checkbox", ariaChecked: `${chosen.has(line)}`, onclick: () => tick(line) }, el("i", {}, icon("tick")), el("span", {}, this.nameOf(line)));
+      const row = el("button", { class: "share-line", role: "checkbox", ariaChecked: `${chosen.has(line)}`, onclick: () => tick(line) }, el("i", { class: "tick-box" }), el("span", {}, this.nameOf(line)));
       row.dataset.name = `${line}`;
       return row;
     });

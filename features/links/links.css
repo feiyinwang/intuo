@@ -3,8 +3,7 @@
 .cm-editor .url { cursor: pointer; }
 .cm-editor .cm-tooltip { border: 0; background: none; z-index: 30; }
 
-.link-menu { width: min(420px, calc(100vw - 16px)); font-size: 15px; line-height: 22.5px; padding: 4px; }
-.link-menu > * { min-height: 34.5px; padding: 6px 10px; border-radius: var(--corner-part); }
+.link-menu { width: min(420px, calc(100vw - 16px)); font-size: 15px; }
 .peek {
   position: static; width: min(440px, calc(100vw - 16px)); max-width: none; max-height: 380px; margin-top: 6px; padding: 16px 20px; font: 500 15px/24px var(--text-font);
   border-radius: var(--corner-sheet); background: color-mix(in srgb, var(--paper) 86%, transparent); backdrop-filter: blur(16px);

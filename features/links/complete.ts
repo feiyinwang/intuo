@@ -91,7 +91,7 @@ class Menu {
 
   private show(from: number): void {
     const rows = this.found.map(({ title, detail }, index) =>
-      el("div", { class: "picker-row", role: "option", onpointermove: () => this.mark(index), onpointerdown: (event) => (event.preventDefault(), this.take(index)) }, el("span", { class: "picker-title" }, title), el("span", { class: "picker-detail" }, detail)),
+      el("div", { class: "menu-row", role: "option", onpointermove: () => this.mark(index), onpointerdown: (event) => (event.preventDefault(), this.take(index)) }, el("span", { class: "picker-title" }, title), el("span", { class: "picker-detail" }, detail)),
     );
     const at = this.view.coordsAtPos(from);
     if (!at) return this.close();

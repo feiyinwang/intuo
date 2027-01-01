@@ -68,7 +68,7 @@ const esc = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt
 
 const LOGO = '<svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><rect x="12" y="14" width="6" height="72" rx="3" opacity=".2"/><rect x="26" y="14" width="10" height="72" rx="5" opacity=".36"/><rect x="44" y="14" width="15" height="72" rx="7.5" opacity=".62"/><rect x="67" y="14" width="22" height="72" rx="11"/></svg>';
 const sign = (path: string) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>`;
-const [BACK, FORWARD, CLOSE, TICK, NOTES] = ["M10 3 5 8l5 5", "m6 3 5 5-5 5", "m4 4 8 8m0-8-8 8", "m4 8.5 2.7 2.7L12 5.5", "M5.2 2.4h6.4a2 2 0 0 1 2 2v5.6M3.6 5.2h5.6a1.200 1.200 0 0 1 1.200 1.200v6a1.200 1.200 0 0 1-1.200 1.200H3.600a1.200 1.200 0 0 1-1.200-1.200v-6a1.200 1.200 0 0 1 1.200-1.200z"].map(sign) as [string, string, string, string, string];
+const [BACK, FORWARD, CLOSE, NOTES] = ["M10 3 5 8l5 5", "m6 3 5 5-5 5", "m4 4 8 8m0-8-8 8", "M5.2 2.4h6.4a2 2 0 0 1 2 2v5.6M3.6 5.2h5.6a1.200 1.200 0 0 1 1.200 1.200v6a1.200 1.200 0 0 1-1.200 1.200H3.600a1.200 1.200 0 0 1-1.200-1.200v-6a1.200 1.200 0 0 1 1.200-1.200z"].map(sign) as [string, string, string, string];
 
 const TAGS: Record<string, string> = { b: "strong", i: "em", s: "s", c: "code" };
 const SAFE = /^(?:https?:|mailto:)/i;
@@ -115,7 +115,7 @@ function smallCard(blocks: Block[], address: (name: string) => string): string {
   const least = Math.min(...rest.map((one) => (one.kind === "item" ? one.depth : Infinity)));
   const lines = (named ? rest : blocks).map((one) => block(one.kind !== "item" ? one : one.depth > least || one.sign ? { ...one, depth: one.depth - least } : { kind: "text", runs: one.runs }, address));
   const all = `${named ? `<h2>${first.kind === "item" && first.sign ? `${esc(first.sign)} ` : ""}${words(first.runs)}</h2>` : ""}${lines.join("")}`;
-  return `<section class="k">${rowsOf(blocks) > ROWS ? `<div class="start">${all}</div><button type="button" class="more" data-do="whole" aria-expanded="false">Show all</button>` : all}</section>`;
+  return `<section class="k card-frame">${rowsOf(blocks) > ROWS ? `<div class="start">${all}</div><button type="button" class="more" data-do="whole" aria-expanded="false">Show all</button>` : all}</section>`;
 }
 
 /** A card behind the card shows about so many rows of text at first. A little more than that is shown whole. */
@@ -144,11 +144,11 @@ function face(card: Card, view: View, writer: Writer | undefined, news: boolean)
   const words = `<h3>${esc(nameOf(card))}</h3>${tag}${card.body?.length ? `<p>${esc(inside(card))}</p>` : ""}`;
   if (writer) {
     const asked = open ? 0 : writer.asked[card.id];
-    return `<section class="k mine${open ? "" : " shut"}" data-do="change" data-card="${card.id}" tabindex="0" role="button" aria-haspopup="menu" aria-label="${esc(nameOf(card))}, ${open ? "open" : "only the title"}">${words}${card.whole ? "<small>this is the whole card</small>" : ""}${asked ? `<b class="tag">${atMost(asked)} asked</b>` : ""}</section>`;
+    return `<section class="k card-frame mine${open ? "" : " shut"}" data-do="change" data-card="${card.id}" tabindex="0" role="button" aria-haspopup="menu" aria-label="${esc(nameOf(card))}, ${open ? "open" : "only the title"}">${words}${card.whole ? "<small>this is the whole card</small>" : ""}${asked ? `<b class="tag">${atMost(asked)} asked</b>` : ""}</section>`;
   }
   return open
-    ? `<button type="button" class="k${view.reading === card.id ? " now" : ""}" data-do="read" data-card="${card.id}">${words}</button>`
-    : `<section class="k shut">${words}</section>`;
+    ? `<button type="button" class="k card-frame${view.reading === card.id ? " now" : ""}" data-do="read" data-card="${card.id}">${words}</button>`
+    : `<section class="k card-frame shut">${words}</section>`;
 }
 
 function mailForm({ step, email }: View): string {
@@ -184,7 +184,7 @@ function foot(cards: Card[], view: View): string {
   // They saw the notes open before the email went out.
   if (!waiting.length) return lost || view.mail ? `<div class="foot">${lost}${view.mail ? forget + failed : ""}</div>` : "";
   if (view.step === "mailed" || view.mail) {
-    const news = `<button type="button" class="news" role="checkbox" aria-checked="${view.news}" data-do="news"><i>${TICK}</i>Keep my email for news about Intuo Notes</button>`;
+    const news = `<button type="button" class="news" role="checkbox" aria-checked="${view.news}" data-do="news"><i class="tick-box"></i>Keep my email for news about Intuo Notes</button>`;
     return part("We’ll email you", `<p>${view.news ? "One more step for the news: confirm it in your inbox." : `Once, when ${waiting.length === 1 ? "the note opens" : "the notes open"}. Then we delete your email.`}</p>${news}${choices(forget)}${failed}`);
   }
   const day = waiting.map(({ id }) => view.mine[id]!).sort().at(-1)!;
@@ -226,7 +226,7 @@ function keeping({ keeping, kept }: View): string {
 function report({ report }: View): string {
   if (report === "sent") return '<p class="done">✓ Thank you. We will look at it.</p>';
   if (report === "") return "";
-  return `<section class="k"><h3>What is wrong?</h3>${report === "failed" ? '<p class="bad">That didn’t go through. Try again.</p>' : ""}<button class="b" data-do="reported" data-kind="private">It shows private information</button><button class="b" data-do="reported" data-kind="other">It is something else</button></section>`;
+  return `<section class="k card-frame"><h3>What is wrong?</h3>${report === "failed" ? '<p class="bad">That didn’t go through. Try again.</p>' : ""}<button class="b" data-do="reported" data-kind="private">It shows private information</button><button class="b" data-do="reported" data-kind="other">It is something else</button></section>`;
 }
 
 const HOME = "https://intuo.site";
@@ -238,7 +238,7 @@ export function cardPage(title: string, all: Block[], address: (name: string) =>
   // As on the card in the app, what it begins with stands above its title.
   const end = blocks.findIndex(({ kind }) => kind !== "picture");
   const top = blocks.slice(0, end < 0 ? blocks.length : end);
-  const card = `<div class="alone"><main>${top.length ? body(top, address) : ""}${title ? `<h1>${esc(title)}</h1>` : ""}${inside.length ? wayTo(count(inside.length, "note"), open) : ""}${top.length < blocks.length ? body(blocks.slice(top.length), address) : ""}<a class="made" href="${HOME}">${LOGO}intuo notes</a></main><footer><a href="${HOME}">Made from notes in Intuo Notes. Get the app</a></footer></div>`;
+  const card = `<div class="alone"><main class="card-frame">${top.length ? body(top, address) : ""}${title ? `<h1>${esc(title)}</h1>` : ""}${inside.length ? wayTo(count(inside.length, "note"), open) : ""}${top.length < blocks.length ? body(blocks.slice(top.length), address) : ""}<a class="made" href="${HOME}">${LOGO}intuo notes</a></main><footer><a href="${HOME}">Made from notes in Intuo Notes. Get the app</a></footer></div>`;
   return inside.length ? `<div class="page${open ? " behind" : ""}">${card}<aside${open ? "" : " hidden"} aria-label="Notes behind this card" tabindex="-1">${notesHead(inside.length)}${inside.map((one) => smallCard(one, address)).join("")}</aside></div>` : card;
 }
 

@@ -4,9 +4,9 @@
   --frame: light-dark(#f2f1f0, #0f0e0d);
   --sheet: light-dark(#ffffff, #292725);
   --card: light-dark(#f7f6f4, #21201f);
-  --hover: light-dark(#e4e3e0, #2a2927);
+  --hover: light-dark(#e4e3e0, #383634);
   --ink: light-dark(#0f0e0d, #fafaf9);
-  --ink-soft: light-dark(#64615b, #9d9993);
+  --ink-soft: light-dark(#64615b, #a39f99);
   --count: light-dark(#33312c, #cccac6);
   --strong: light-dark(#0f0e0d, #fafaf9);
   --on-strong: light-dark(#fafaf9, #0f0e0d);

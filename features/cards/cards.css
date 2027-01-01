@@ -36,7 +36,7 @@
   .open-card-first.item { --own: 0px; text-indent: -0.26em; color: var(--ink); & > .marker:not(:has(.tick-box)) { display: none; } }
   .open-card-first.item:has(> .marker .tick-box) { --step: 26px; --own: var(--step); text-indent: calc(-1 * var(--step)); & > .marker { padding: 0; } }
   .open-card-first.done { color: var(--ink-soft); }
-  .line-chip { position: absolute; z-index: 4; background: var(--frame); font: 600 12px/1 var(--text-font); letter-spacing: 0; cursor: grab; touch-action: none; animation: appear 80ms; &:is(:hover, [aria-expanded="true"]) { background: color-mix(in srgb, var(--ink) 15%, transparent); } &::after { content: ""; position: absolute; inset: -4px; } }
+  .line-chip { position: absolute; z-index: 4; background: var(--frame); font: 600 12px/1 var(--text-font); letter-spacing: 0; cursor: grab; touch-action: none; animation: appear 80ms; &:is(:hover, [aria-expanded="true"]) { background: var(--hover); } &::after { content: ""; position: absolute; inset: -4px; } }
   .line-chip[hidden], .drop-line[hidden] { display: none; }
   .drop-line { position: absolute; z-index: 4; height: 2px; margin-top: -1px; border-radius: 2px; background: var(--ink); pointer-events: none; }
   .held { opacity: 0.35; }

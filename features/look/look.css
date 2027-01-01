@@ -48,8 +48,7 @@ button, .pressable { transition: var(--press); }
 :is(.button, .icon-button).main:disabled { opacity: 1; background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink-soft); }
 @media (pointer: coarse) { .button { min-height: 44px; } }
 
-/* A card, wherever it is shown. One that lies still has no shadow. */
-.card-frame { border-radius: var(--corner-card); background: var(--sheet); box-shadow: var(--rest); &.still { background: var(--card); box-shadow: none; } }
+/* Where a held card lands. */
 :is(.aimed, .drop-into, .near) > .card-frame { box-shadow: var(--target); }
 
 .popup {
@@ -57,18 +56,18 @@ button, .pressable { transition: var(--press); }
   background: var(--paper); color: var(--ink); border: 0; border-radius: var(--corner-panel); box-shadow: var(--raised);
 }
 
-/* A row of a menu that is a button. What is picked is grey, as what the pointer is on. */
+/* A row of a menu. What is picked is grey, as what the pointer is on. Where the keys stay in the text, only one row is grey, and the pointer moves that. */
 .menu-row {
   display: flex; align-items: center; gap: 10px; width: 100%; height: 32px; padding: 0 8px; border-radius: var(--corner-part);
-  &:is(:hover, :focus, [aria-checked="true"]) { background: var(--hover); outline: none; }
+  &:is(button:hover, :focus, [aria-checked="true"], [aria-selected="true"]) { background: var(--hover); outline: none; }
 }
 @media (pointer: coarse) { .menu-row { height: 44px; } }
 
-/* One of a few, all in sight. The grey is that of a quiet button, since in the dark --hover can't be seen on a sheet. */
+/* One of a few, all in sight. */
 .choices { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; &:has(small) { grid-template-columns: none; } }
 .choices button {
   min-height: var(--button); padding: 0 12px; border-radius: var(--corner-panel); box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; line-height: 20px; font-weight: 600;
-  &:is(:hover, [aria-checked="true"]) { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+  &:is(:hover, [aria-checked="true"]) { background: var(--hover); }
   &:disabled { opacity: 0.35; background: none; }
   &:has(small) { display: flex; align-items: center; gap: 12px; padding-block: 10px; text-align: start; }
   & small { display: block; font-size: 14px; font-weight: 500; color: var(--ink-soft); }

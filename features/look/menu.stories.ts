@@ -5,7 +5,7 @@ import { popup } from "./popup.ts";
 
 type Args = { rows: string[] };
 const open = (button: HTMLElement, { rows }: Args) =>
-  popup(button.getBoundingClientRect(), rows.map((words, index) => el("div", { class: "picker-row", role: "option", ariaSelected: `${index === 0}` }, el("span", { class: "picker-title" }, words))), "link-menu");
+  popup(button.getBoundingClientRect(), rows.map((words, index) => el("div", { class: "menu-row", role: "option", ariaSelected: `${index === 0}` }, el("span", { class: "picker-title" }, words))), "link-menu");
 
 export default {
   title: "Components/Menu",

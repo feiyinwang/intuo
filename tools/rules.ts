@@ -37,8 +37,9 @@ export function broken(path: string, source: string, defined: Set<string>): Foun
   if (path !== COMPONENTS.iconButton.look) {
     all(/(?<!not\()\.icon-button[^{};,]*\{[^{}]*?(?<![\w-])(width|height|border-radius):/g, no(COMPONENTS.iconButton));
     all(/\.button[^{};,]*\{[^{}]*?(?<![\w-])(height|min-height|border-radius|font-size|background):/g, no(COMPONENTS.wordButton));
-    all(/var\(--rest\)/g, no(COMPONENTS.card));
   }
+  if (path !== COMPONENTS.card.look) all(/var\(--rest\)/g, no(COMPONENTS.card));
+  if (path !== COMPONENTS.tickBox.look) all(/\.tick-box[^{};,]*\{[^{}]*?(?<![\w-])(width|height|border-radius):/g, no(COMPONENTS.tickBox));
   all(/box-shadow:[^;]*var\(--edge\)[^;]*var\(--shade\)/g, no(COMPONENTS.card));
   // A mask has no colour, and a feature may name one of its own.
   all(/(?<!(?:--[\w-]+|mask-image|mask):[^;]*)(?:#[0-9a-f]{3,8}\b|\brgba?\([^)]*\))/gi, { rule: "A colour is written by hand", fix: "Use one of DESIGN.md by its job, or add it there." });
