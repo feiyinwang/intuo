@@ -250,7 +250,9 @@ export function changed({ lines, within, open }: Part, block: Block, kind: Kind)
   const mark = item?.marker ?? "-";
   switch (kind) {
     case "text":
-      return nested ? null : words;
+      // In a numbered card it goes as far in as the words of the numbers. One with lines inside has to hold them.
+      if (indent || !nested) return indent + words;
+      return block.last > block.first ? null : " ".repeat(mark.length + 1) + words;
     case "quote":
       return nested ? null : `> ${words}`;
     case "bullet":

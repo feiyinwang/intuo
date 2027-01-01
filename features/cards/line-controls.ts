@@ -56,7 +56,8 @@ function asKind(view: EditorView, part: Part, block: Block, kind: Kind): Transac
   const text = block.kind === "fixed" ? null : changed(part, block, kind);
   if (text === null) return null;
   const lines = part.lines.with(block.first, text);
-  const order = recounted(lines.map((text, line) => ({ line, text })), lines, part.within, [block.first]);
+  // It may have left one numbered list and come into another.
+  const order = [part.lines, lines].reduce((order, lines) => recounted(order, lines, part.within, [block.first]), lines.map((text, line): Order[number] => ({ line, text })));
   const change = { changes: changesOf(view, order), annotations: isolateHistory.of("full"), userEvent: "input" };
   const after = linesOf(view.state.update(change).newDoc);
   const line = after[block.first]!;
@@ -93,7 +94,9 @@ export const lineControls = ViewPlugin.fromClass(
     }
 
     update({ docChanged, geometryChanged, startState, state }: ViewUpdate): void {
-      if (!docChanged && !geometryChanged && startState.field(cardsField) === state.field(cardsField)) return;
+      const sameCards = startState.field(cardsField) === state.field(cardsField);
+      // A phone's keyboard moves the page right after the tap, and the chip goes along with its line.
+      if (!docChanged && sameCards) return geometryChanged && !this.chip.hidden ? this.view.requestMeasure({ key: this, read: () => null, write: () => this.show(this.line + 1) }) : undefined;
       if (docChanged) this.letGo?.();
       if (docChanged) this.menu?.hidePopover();
       if (!this.letGo) this.hide();

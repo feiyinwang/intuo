@@ -99,9 +99,15 @@ test("a line changes its kind, and what would cut the card in two is off", async
   await saved(app, `${LIST.replace("- tent", "- ## tent")}\n1. One\n2. Two\n3. Three\n`);
   await choose(app, "tent", "Bullets");
   await saved(app, `${LIST}\n1. One\n2. Two\n3. Three\n`);
-  assert.deepEqual(await off(app, "tent"), ["Text", "Quote"]);
+  assert.deepEqual(await off(app, "tent"), ["Quote"]);
+  await choose(app, "tent", "Text");
+  await saved(app, `${LIST.replace("- tent", "tent")}\n1. One\n2. Two\n3. Three\n`);
+  await choose(app, "tent", "Bullets");
   await app.page.getByRole("button", { name: "Close", exact: true }).click();
   await app.cards.filter({ hasText: "One" }).click();
+  await choose(app, "Two", "Text");
+  await saved(app, `${LIST}\n1. One\n   Two\n2. Three\n`);
+  await app.page.keyboard.press("ControlOrMeta+z");
   await choose(app, "Two", "To-do");
   await saved(app, `${LIST}\n1. One\n2. [ ] Two\n3. Three\n`);
   assert.ok((await off(app, "Three")).includes("Bullets"));
@@ -193,11 +199,14 @@ test("without a pointer a command opens the menu, and a tap shows the chip, also
     const { left, top, height } = one.getBoundingClientRect();
     one.dispatchEvent(new PointerEvent("pointerup", { pointerType: "touch", bubbles: true, clientX: left + 50, clientY: top + height / 2 }));
   });
+  await chip(app).waitFor();
+  await app.page.setViewportSize({ width: 375, height: 560 });
+  await app.page.waitForTimeout(300);
   const own = (await chip(app).boundingBox())!;
   assert.ok(own.x >= 0, JSON.stringify(own));
   await chip(app).click();
   const place = (await list.boundingBox())!;
-  assert.ok(place.x >= 0 && place.x + place.width <= 375 && place.y >= 0 && place.y + place.height <= 700, JSON.stringify(place));
+  assert.ok(place.x >= 0 && place.x + place.width <= 375 && place.y >= 0 && place.y + place.height <= 560, JSON.stringify(place));
 });
 
 test("a file that can't be changed only offers to copy", async (t) => {
