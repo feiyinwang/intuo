@@ -7,5 +7,9 @@
   "features/pictures/pictures.css | #000c": 1,
   "features/share/share.css | #fff": 1,
   "features/share/share.css | #f1f0ed": 1,
-  "features/share/share.css | #c9c7c2": 1
+  "features/share/share.css | #c9c7c2": 1,
+  "features/cards/cards.css | box-shadow: 0 0 0 1px var(--edge), 0 4px 10px -6px var(--shade)": 1,
+  "features/share-note/reader-page.css | box-shadow: 0 0 0 1px var(--edge), 0 8px 20px -14px var(--shade)": 1,
+  "features/share-note/reader-page.css | box-shadow: 0 0 0 1px var(--edge), 0 24px 48px -24px var(--shade)": 1,
+  "plugins/map/map.css | box-shadow: 0 0 0 1px var(--edge), 0 4px 10px -6px var(--shade)": 1
 }

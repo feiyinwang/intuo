@@ -4,7 +4,7 @@
  * Ends with 2 when something is wrong, which an agent hears right after its edit.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { type Component, COMPONENTS, FRAMELESS, LONGEST_LABEL, MAINS, OTHER_BUTTONS } from "./components.ts";
 import { repositoryFiles } from "./map.ts";
 
@@ -39,6 +39,7 @@ export function broken(path: string, source: string, defined: Set<string>): Foun
     all(/\.button[^{};,]*\{[^{}]*?(?<![\w-])(height|min-height|border-radius|font-size|background):/g, no(COMPONENTS.wordButton));
     all(/var\(--rest\)/g, no(COMPONENTS.card));
   }
+  all(/box-shadow:[^;]*var\(--edge\)[^;]*var\(--shade\)/g, no(COMPONENTS.card));
   // A mask has no colour, and a feature may name one of its own.
   all(/(?<!(?:--[\w-]+|mask-image|mask):[^;]*)(?:#[0-9a-f]{3,8}\b|\brgba?\([^)]*\))/gi, { rule: "A colour is written by hand", fix: "Use one of DESIGN.md by its job, or add it there." });
   all(/border-radius: *([\d.]+)px/g, { rule: "A corner is written by hand", fix: "Use one of the corners of DESIGN.md." }, ([, size]) => Number(size) > SMALL_CORNER);
@@ -60,8 +61,13 @@ export function ruleProblems(write = false): string[] {
       if (count[key] > (known[key] ?? 0)) problems.push(`${path}:${line} ${text}\n  ${rule}. ${fix}`);
     }
   }
-  const stories = repositoryFiles().filter((path) => path.endsWith(".stories.ts")).map((path) => readFileSync(join(ROOT, path), "utf8"));
+  const storyPaths = repositoryFiles().filter((path) => path.endsWith(".stories.ts"));
+  const stories = storyPaths.map((path) => readFileSync(join(ROOT, path), "utf8"));
   for (const { name } of Object.values(COMPONENTS)) if (!stories.some((story) => story.includes(`title: "Components/${name}"`))) problems.push(`${name} has no story. Add one beside it with the title "Components/${name}".`);
+  // What has no story is never seen beside the rest.
+  for (const folder of new Set(paths.filter((path) => path.endsWith(".css") && !path.startsWith("app/ui/")).map((path) => dirname(path)))) {
+    if (!storyPaths.some((path) => dirname(path) === folder)) problems.push(`${folder} has a look but no story. Add one beside it, with each state a person can see.`);
+  }
   const left = Object.fromEntries(Object.entries(known).flatMap(([key, most]) => (count[key] ? [[key, Math.min(most, count[key])]] : [])));
   const shorter = JSON.stringify(left) !== JSON.stringify(known);
   if (shorter && write) writeFileSync(KNOWN, `${JSON.stringify(left, null, 2)}\n`);

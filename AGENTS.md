@@ -46,6 +46,11 @@ For people and for coding agents. Every change follows these 25 principles. What
     3. Put existing components together.
     4. Make a new one, and say in the commit why the first three were not enough.
 
+    The Storybook shows them all: `npm run storybook`. Use it for every change that a person can see, without being asked:
+    1. **Before:** look at the components the change could use, and at the parts nearest to it.
+    2. **After:** give each new part or state a story, and look at it beside those, in light and dark.
+    3. **In the answer:** say what was compared, and what still differs.
+
 ## Read the diff with these questions
 
 - Is there a wrapper, option or file that only one place uses?
