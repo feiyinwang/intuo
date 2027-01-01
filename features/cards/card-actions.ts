@@ -242,7 +242,7 @@ let dragged = false;
 /** Follows the pointer: the middle of a card joins, or combines after a rest, and its edges reorder. */
 export function dragCard(view: EditorView, card: HTMLElement, from: number, down: PointerEvent): void {
   dragged = false;
-  if (down.button !== 0 || down.pointerType === "touch" || (down.target as Element).closest(".icon-button")) return;
+  if (down.button !== 0 || down.pointerType === "touch" || (down.target as Element).closest(".icon-button, .tick-box")) return;
   let over: { element: HTMLElement; drop: Drop; at: number } | undefined;
   const rest = new Rest((small) => {
     card.style.transformOrigin = `${down.clientX - began.left}px ${down.clientY - began.top}px`;

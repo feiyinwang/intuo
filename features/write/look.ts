@@ -39,6 +39,24 @@ class Marker extends WidgetType {
   }
 }
 
+/** The box of a to-do, to tick and to clear. `line` says where its line starts. */
+export function tickBox(view: EditorView, done: boolean, line: () => number): HTMLInputElement {
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.className = "tick-box";
+  box.checked = done;
+  box.ariaLabel = "Done";
+  box.disabled = view.state.readOnly;
+  box.onmousedown = (event) => event.preventDefault();
+  box.onclick = (event) => event.stopPropagation();
+  box.onchange = () => {
+    const { from, text } = view.state.doc.lineAt(line());
+    const at = from + text.indexOf("[") + 1;
+    view.dispatch({ changes: { from: at, to: at + 1, insert: done ? " " : "x" }, userEvent: "input" });
+  };
+  return box;
+}
+
 class Checkbox extends WidgetType {
   readonly done: boolean;
   constructor(done: boolean) {
@@ -51,16 +69,7 @@ class Checkbox extends WidgetType {
   toDOM(view: EditorView): HTMLElement {
     const marker = document.createElement("span");
     marker.className = "marker";
-    const box = marker.appendChild(document.createElement("input"));
-    box.type = "checkbox";
-    box.checked = this.done;
-    box.ariaLabel = "Done";
-    box.onmousedown = (event) => event.preventDefault();
-    box.onchange = () => {
-      const line = view.state.doc.lineAt(view.posAtDOM(marker));
-      const at = line.from + line.text.indexOf("[") + 1;
-      view.dispatch({ changes: { from: at, to: at + 1, insert: this.done ? " " : "x" }, userEvent: "input" });
-    };
+    marker.append(tickBox(view, this.done, () => view.posAtDOM(marker)));
     return marker;
   }
 }

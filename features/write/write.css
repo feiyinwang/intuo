@@ -20,7 +20,7 @@
   .item.done { color: var(--ink-soft); }
   .marker { display: inline-block; width: calc(var(--step, 36px) - 5px); text-indent: 0; color: var(--ink-soft); }
   .bullet { padding-inline-start: 0.9em; }
-  .marker input { accent-color: var(--ink); width: 16px; height: 16px; margin: 0; vertical-align: -2px; }
+  .tick-box { accent-color: var(--ink); width: 16px; height: 16px; margin: 0; vertical-align: -2px; }
 
   .item-title {
     padding: 14px 0 3px calc(var(--depth) * var(--step)); text-indent: -0.26em; color: var(--ink); font-size: 18px; line-height: 1.3; font-weight: 600;

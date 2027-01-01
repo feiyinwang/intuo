@@ -135,7 +135,7 @@
   "folder": "features/cards",
   "name": "Cards",
   "zh": "卡片",
-  "does": "Folds each idea of a note into a small stack of paper, two in a row. Click to lay it open over the note, drag onto another to join, drag beside to reorder, plus to add, bin to delete.",
+  "does": "Folds each idea of a note into a small stack of paper, two in a row. Click to lay it open over the note, drag onto another to join, drag beside to reorder, plus to add, bin to delete. To-dos have a box to tick.",
   "where": "In a note, for its bullets, lists and headings",
   "limit": null,
   "uses": [
@@ -168,6 +168,7 @@
    "features/cards/move-cards.test.ts",
    "features/cards/no-word-lost.test.ts",
    "features/cards/read-cards.test.ts",
+   "features/cards/to-dos.test.ts",
    "features/cards/tucked.test.ts"
   ]
  },

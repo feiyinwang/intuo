@@ -9,11 +9,13 @@
   .card.slip { height: 103px; }
   .card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .card:hover, .card.drop-into { translate: 0 -4px; & .sheet { transform: var(--fanned); } }
-  .card:active:not(:has(.icon-button:active)) .card-front { scale: 0.97; }
+  .card:active:not(:has(:is(.icon-button, .tick-box):active)) .card-front { scale: 0.97; }
   .card-front { transition: scale 160ms var(--out); }
   .card-title { flex: none; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.02em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
   .sentence .card-title { font-weight: 500; -webkit-line-clamp: 5; }
   .slip .card-title { -webkit-line-clamp: 3; }
+  .card .tick-box { margin-inline-end: 8px; }
+  .card-title:has(.tick-box:checked) { color: var(--ink-soft); }
   .card-preview { flex: 1; min-height: 0; margin-top: 8px; overflow: hidden; color: var(--ink-soft); font-size: 14px; line-height: 20px; mask-image: linear-gradient(#000 calc(100% - 40px), #0000); }
   .card-preview p { margin: 0; overflow-wrap: anywhere; }
   .card-preview p:not(:first-child) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -31,7 +33,9 @@
   .open-card.item { --own: calc((var(--depth) + 1) * var(--step)); padding-inline-start: var(--own); }
   .open-item.item { --own: calc(var(--depth) * var(--step)); }
   .open-item.item-title { --own: calc((var(--depth) - 1) * var(--step)); color: var(--ink); }
-  .open-card-first.item { --own: 0px; text-indent: -0.26em; color: var(--ink); & > .marker { display: none; } }
+  .open-card-first.item { --own: 0px; text-indent: -0.26em; color: var(--ink); & > .marker:not(:has(.tick-box)) { display: none; } }
+  .open-card-first.item:has(> .marker .tick-box) { --own: var(--step); text-indent: calc(-1 * var(--step)); }
+  .open-card-first.done { color: var(--ink-soft); }
   .between-lines { position: absolute; z-index: 4; animation: appear 50ms; }
   .between-lines[hidden] { display: none; }
 

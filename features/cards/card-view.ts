@@ -3,6 +3,8 @@ import { el, iconButton } from "../look/dom.ts";
 import { addressOf, notePath, picturesIn } from "../pictures/picture.ts";
 import { linkLine } from "../write/link-line.ts";
 import { listLine } from "../write/list-line.ts";
+import { tickBox } from "../write/look.ts";
+import { plainWords } from "../write/plain-words.ts";
 import { titleAndRest } from "../write/title-and-rest.ts";
 import { picturesBehind } from "./behind.ts";
 import { cardAt, linesOf } from "./folds.ts";
@@ -89,13 +91,20 @@ export class CardRow extends WidgetType {
   private card(view: EditorView, row: HTMLElement, { at, text, behind }: Shown): HTMLElement {
     const from = () => view.posAtDOM(row) + at;
     const enter = this.inner ? enterInner : enterCard;
-    const { title, rest } = titleAndRest(behind.length ? text.split("\n").filter((line) => linkLine(line) !== "From").join("\n") : text);
-    const lines = text.split("\n").slice(1).filter((line) => line.trim() && !linkLine(line));
+    const [first = "", ...others] = text.split("\n");
+    const { title, rest } = titleAndRest(first);
+    const preview = [...rest.map((words) => ({ words, line: 0 })), ...others.flatMap((line, index) => (behind.length && linkLine(line) === "From" ? [] : { words: plainWords(line), line: index + 1 }))].filter(({ words }) => words);
+    /** Words of a line, with the box to tick in front when the line is a to-do. */
+    const shown = (words: string, line: number) => {
+      const task = listLine(line ? others[line - 1]! : first)?.task;
+      return task ? [tickBox(view, task === "x", () => view.state.doc.line(view.state.doc.lineAt(from()).number + line).from), words] : [words];
+    };
+    const lines = others.filter((line) => line.trim() && !linkLine(line));
     const path = view.state.facet(notePath);
     const picture = text.split("\n").flatMap(picturesIn)[0];
     const image = picture && el("img", { class: "card-picture", src: addressOf(path, picture.source), alt: "", draggable: false });
     if (image) image.onerror = () => image.remove();
-    const looks = ["card", isSlip(text) ? "slip" : "", !rest.length && title.length > SENTENCE ? "sentence" : "", at === this.aimed ? "aimed" : ""];
+    const looks = ["card", isSlip(text) ? "slip" : "", !preview.length && title.length > SENTENCE ? "sentence" : "", at === this.aimed ? "aimed" : ""];
     const card = el(
       "div",
       { class: looks.filter(Boolean).join(" "), tabIndex: 0, role: "button", ariaLabel: `Open card: ${title}`, onclick: () => enter(view, from()), onkeydown: (event) => keyOnCard(view, card, from(), event, enter) },
@@ -104,8 +113,8 @@ export class CardRow extends WidgetType {
         "div",
         { class: "card-front card-frame" },
         ...(image ? [image] : behind.length ? [picturesBehind(path, behind)] : []),
-        el("div", { class: "card-title" }, title),
-        ...(rest.length ? [el("div", { class: "card-preview" }, ...rest.slice(0, PREVIEW_LINES).map((words) => el("p", {}, words.slice(0, PREVIEW_LETTERS))))] : []),
+        el("div", { class: "card-title" }, el("span", {}, ...shown(title, 0))),
+        ...(preview.length ? [el("div", { class: "card-preview" }, ...preview.slice(0, PREVIEW_LINES).map(({ words, line }) => el("p", {}, ...(line ? shown(words.slice(0, PREVIEW_LETTERS), line) : [words.slice(0, PREVIEW_LETTERS)]))))] : []),
         ...(lines.length || behind.length ? [el("div", { class: "card-count" }, [...(lines.length ? [countOf(lines)] : []), ...(behind.length ? [behind.length === 1 ? "1 card" : `${behind.length} cards`] : [])].join(", "))] : []),
       ),
       cardButtons(view, title, from, this.inner ? addInside : aim),
